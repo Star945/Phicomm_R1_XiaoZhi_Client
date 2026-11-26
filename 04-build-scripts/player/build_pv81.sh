@@ -1242,7 +1242,7 @@ ord() {  # ord <说明> <先出现的串> <后出现的串>
     echo "  FAIL $1（顺序不对：[$2] 应在 [$3] 之前）"; FAIL=1
   else echo "  OK   $1"; fi
 }
-ord '小智进程在连接设置前' '小智进程 <span'  'class="ttl">连接设置'
+ord '小智进程在设备状态前' '小智进程 <span'  '设备状态 <span'
 ord '连接设置在设备状态前' 'class="ttl">连接设置' '设备状态 <span'
 ord '设备状态在赞赏卡之上' '设备状态 <span'  "showQR('donate')"
 # ★ 重排最怕把 section 起始标签弄丢 —— 漏了就四个页的内容同时显示
