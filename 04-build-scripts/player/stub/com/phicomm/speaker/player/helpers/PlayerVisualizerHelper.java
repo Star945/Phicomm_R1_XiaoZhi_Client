@@ -24,4 +24,8 @@ public class PlayerVisualizerHelper {
 
     public synchronized void disable() {
     }
+
+    public boolean getUserEnable() {
+        return false;
+    }
 }

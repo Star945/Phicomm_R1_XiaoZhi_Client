@@ -501,9 +501,9 @@ public final class XiaoZhiWs {
             tools.put(tool("list", "列出**本地曲库**概况：有哪些歌手（各多少首）、带序号的样例、电台列表。用户问「本地歌曲里有什么」「本地有多少首」「能放什么」「有哪些歌手」时用；想知道某个歌手具体有哪些歌请用 search。★ 返回里「本地共 N 首」才是本地曲库的数量，「另收录了 M 首在线听过的歌」不属于本地 —— 转述时别把两者混在一起。",
                     null));
 
-            tools.put(tool("pause", "暂停当前正在播放的音乐", null));
+            tools.put(tool("pause", "暂停当前正在播放的音乐/有声书/电台。用户说「暂停」「暂停播放」「停一下」「先停一下」时**必须调用这个工具**，不要只口头回复。", null));
             tools.put(tool("play", "继续播放（接暂停处）。只有用户说「继续/接着放」、且之前确实在播时才用；这不会选歌，要播新歌请用 play_song", null));
-            tools.put(tool("stop", "停止播放", null));
+            tools.put(tool("stop", "停止当前正在播放的音乐/有声书/电台。用户说「停止播放」「别放了」「不要放歌了」「关掉音乐」「停止音乐」「别播了」时**必须调用这个工具**，不要只口头回复。", null));
             tools.put(tool("next", "下一曲。**正在播有声书/节目时也用它**：队列里有下一首就直接切，到播放列表末尾会自动续拉下一集——用户说「下一集」「下一回」「播下一集」用它或 ab_next 都行；如果当前没在播，用户说「播放音乐」请用 random，用这个不会开始播放。⚠️ 它**不是**选歌/凑数量工具：用户要「放 5 首」请用 random 或 play_artist 的 count，连续调 next 只会不停切歌", null));
             tools.put(tool("prev", "上一曲。**只有在音乐正在播放时**才用", null));
             tools.put(tool("volume", "设置音量 0~100",
@@ -822,6 +822,10 @@ public final class XiaoZhiWs {
                         // 本地对高置信度短语兜一道，保证真的退出 LISTENING。
                         if (isQuitCommand(t)) {
                             requestQuit("stt:" + t);
+                        } else if (isStopPlaybackCommand(t)) {
+                            // 云端常只口头回复「好的已停止」而不调 self.r1player.stop/pause，
+                            // 导致歌不停或 2.5s 后被 MusicResume 自动续播 ⇒ 本地高置信度兜底停播。
+                            requestStopPlayback("stt:" + t);
                         }
                     }
                 });
@@ -939,6 +943,81 @@ public final class XiaoZhiWs {
             }
         }
         return false;
+    }
+
+    /**
+     * 本地 STT 停播兜底：高置信度「停止播放 / 别放了 / 暂停」指令。
+     * 防止云端模型只口头答应而不调 MCP stop/pause，导致音乐继续播放或被 MusicResume 2.5s 后接回。
+     */
+    private void requestStopPlayback(final String why) {
+        MusicResume.noteUserPause();
+        Log.i(TAG, "stop playback requested (" + why + ") -> local pause fallback");
+        SessionLog.i("stop playback requested (" + why + ") -> local pause fallback");
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    SessionLog.i("stt stop playback => "
+                            + PlayerBridge.dispatch("pause", new JSONObject()));
+                } catch (Throwable t) {
+                    Log.w(TAG, "stt stop playback: " + t);
+                }
+            }
+        }, "stt-stop-play").start();
+    }
+
+    static boolean isStopPlaybackCommand(String raw) {
+        if (raw == null) {
+            return false;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (Character.isLetterOrDigit(c)) {
+                sb.append(c);
+            }
+        }
+        String t = sb.toString().toLowerCase();
+        if (t.length() < 2 || t.length() > 16) {
+            return false;
+        }
+        String[] blockers = {"怎么", "什么", "为什么", "多少", "吗", "能不能", "可以吗",
+                "定时", "分钟", "小时", "闹钟", "夜灯", "氛围灯", "灯",
+                "对话", "聊天", "播报", "唤醒", "下一首", "上一首", "换一首"};
+        for (int i = 0; i < blockers.length; i++) {
+            if (t.contains(blockers[i])) {
+                return false;
+            }
+        }
+        String[] strong = {"停止播放", "停止音乐", "停止放歌", "停止放音乐", "停止听歌", "停止听书",
+                "暂停播放", "暂停音乐", "暂停一下", "先暂停",
+                "别放了", "不要放了", "别放歌", "不要放歌",
+                "别播了", "不要播了", "别播放", "不要播放",
+                "关掉音乐", "关闭音乐", "关音乐", "不听歌", "不听了", "停播"};
+        for (int i = 0; i < strong.length; i++) {
+            if (t.contains(strong[i])) {
+                return true;
+            }
+        }
+        // 短口令：去可选前缀/语气尾后整段精确匹配（避免误伤长句）
+        String s = t;
+        String[] prefixes = {"你好小智", "小智小智", "小智", "请帮我", "帮我", "请", "先把", "先"};
+        for (int i = 0; i < prefixes.length; i++) {
+            if (s.startsWith(prefixes[i])) {
+                s = s.substring(prefixes[i].length());
+            }
+        }
+        String[] suffixes = {"一会儿", "吧", "了", "啦", "啊", "呀", "哦"};
+        boolean trimmed = true;
+        while (trimmed) {
+            trimmed = false;
+            for (int i = 0; i < suffixes.length; i++) {
+                if (s.endsWith(suffixes[i]) && s.length() > suffixes[i].length()) {
+                    s = s.substring(0, s.length() - suffixes[i].length());
+                    trimmed = true;
+                }
+            }
+        }
+        return "暂停".equals(s) || "停止".equals(s) || "停一下".equals(s) || "停止一下".equals(s);
     }
 
     private OkHttpClient getClient() {

@@ -146,8 +146,54 @@ public final class Amb {
     private static long sLastAmbTs = 0;
     private static boolean sPlayCache = false;
     private static long sPlayCacheTs = 0;
+    /** 最近是否通过 native set_color 写亮过 A 组（此时 LedLight.mColor 仍停在 0，关灯必须直写黑）。 */
+    private static volatile boolean sWroteLit = false;
+    /** 关夜灯延后恢复原厂氛围灯时，是否真的需要恢复（用户原本显式关闭=0 时不强开）。 */
+    private static volatile boolean sRestoreFactory = true;
 
     private Amb() {
+    }
+
+    /** 绕过 LedLight.mColor==0 去重缓存，直接把 A 组 15 颗氛围灯写黑。 */
+    private static void forceBlackA() {
+        try {
+            LedLight.set_color(ALL, 0);
+        } catch (Throwable t) {
+            writeLedColor(ALL, 0);
+        }
+    }
+
+    /** 检查原厂氛围灯总开关是否允许亮（用户显式关总开关后绝不自驱点亮）。 */
+    private static boolean factoryAmbientAllowed() {
+        try {
+            if (Boot.app == null) {
+                return false;
+            }
+            PlayerVisualizerHelper h = PlayerVisualizerHelper.obtain(Boot.app);
+            if (h != null) {
+                return h.getUserEnable();
+            }
+            return SPHelper.getIntValue(Boot.app, K_FACTORY, 0) != 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 播放暂停 / 停止时主动收掉氛围灯：
+     * 1) 立刻清播放缓存，防止 3s 自驱兜底误判仍在播；
+     * 2) 非夜灯态下关闭 519 律动灯效并释放 Visualizer（避免小智 TTS 在 session 0 上震亮灯）；
+     * 3) 直写黑 A 组，绕过 LedLight.mColor==0 缓存导致的关不掉问题。
+     */
+    public static void onPlaybackStopped() {
+        sPlayCache = false;
+        sPlayCacheTs = System.currentTimeMillis();
+        if (sNightAmb) {
+            return;
+        }
+        stopMusicLight();
+        sWroteLit = false;
+        forceBlackA();
     }
 
     /**
@@ -176,6 +222,10 @@ public final class Amb {
             return true;
         }
         if (!sOn) {
+            if (sWroteLit && (base & 0xFFFFFF) == 0) {
+                sWroteLit = false;
+                forceBlackA();
+            }
             return false;
         }
         sHits++;
@@ -195,13 +245,21 @@ public final class Amb {
                 return true;
             }
             /* 原厂这一帧要灭灯。两种可能，处理相反：
-               ① 真的该灭（没播歌 / 暂停了）⇒ 交回原厂；
-               ② 在播歌却连续只见黑帧 ⇒ 原厂总开关是关的，自驱顶上。 */
-            if (playingUi(now) && (now - sLastLiveTs) > BLIND_MS) {
-                write(sAutoHue, DEF_S, DEF_V, now);
-                sBlind++;
-                sTook++;
-                return true;
+               ① 真的该灭（没播歌 / 暂停了 / 用户已关氛围灯总开关）⇒ 交回原厂并直写黑；
+               ② 在播歌且总开关开着却连续只见黑帧 ⇒ 原厂输出异常，自驱顶上。 */
+            if (factoryAmbientAllowed()) {
+                if (playingUi(now) && (now - sLastLiveTs) > BLIND_MS) {
+                    write(sAutoHue, DEF_S, DEF_V, now);
+                    sBlind++;
+                    sTook++;
+                    return true;
+                }
+            }
+            if (sWroteLit) {
+                /* ★ 绕过 LedLight.mColor==0 去重：七彩/单色直调 native set_color，
+                   mColor 一直停在 0，原厂 setColor(0x7FFF, 0) 会被 mColor==0 吞掉导致关不掉。 */
+                sWroteLit = false;
+                forceBlackA();
             }
             return false;
         } catch (Throwable t) {
@@ -241,6 +299,7 @@ public final class Amb {
         if (sSolo) {
             float h = (sSoloHue >= 0f) ? sSoloHue : h0;
             int c = vivid(h, s, v);
+            sWroteLit = true;
             for (int i = 0; i < N; i++) {
                 LedLight.set_color(1L << i, c);
             }
@@ -261,6 +320,7 @@ public final class Amb {
             sLastShuffle = now;
             sInit = true;
         }
+        sWroteLit = true;
         for (int i = 0; i < N; i++) {
             /* ★★ 多彩配色（不出白）+ 砍掉 alpha：原厂/小飞传下去的都是 0x00RRGGBB。
                ★ sHue 不变（没到换色点），但 v 用的是**这一帧**的音量 ⇒ 跟着音乐明暗。 */
@@ -359,6 +419,8 @@ public final class Amb {
             } catch (Throwable t) {
                 // 灯写不动就算了，别把开关操作带崩
             }
+            sWroteLit = false;
+            forceBlackA();
         }
     }
 
@@ -412,6 +474,8 @@ public final class Amb {
             } catch (Throwable t) {
                 // 灯写不动就算了
             }
+            sWroteLit = false;
+            forceBlackA();
         }
     }
 
@@ -1225,6 +1289,12 @@ public final class Amb {
         if (isOn()) {
             sQuietAmbOn = true;
         }
+        if (sQuietFactory < 0 && Boot.app != null) {
+            try {
+                sQuietFactory = SPHelper.getIntValue(Boot.app, K_FACTORY, -1);
+            } catch (Throwable ignored) {
+            }
+        }
         /* ★ pl-1.6.60：档位也要记，而且**同样只能单调累加**（同上，会走两趟）。
            只记「非原厂」的档位 —— 原本就是原厂档的话，关夜灯什么都不用接。 */
         int m = mode();
@@ -1254,6 +1324,7 @@ public final class Amb {
      * device 后清场写黑 ⇒ 恢复被随后的写黑盖掉。</p>
      */
     private static synchronized void restoreAmbient() {
+        sRestoreFactory = (sQuietFactory != 0);
         try {
             if (Boot.app != null) {
                 /* ★ pl-1.6.59：**不再无条件**把原厂氛围灯拨到开。
@@ -1307,7 +1378,7 @@ public final class Amb {
             new android.os.Handler(lo).postDelayed(new Runnable() {
                 public void run() {
                     try {
-                        if (!sNightAmb && Boot.app != null) {
+                        if (!sNightAmb && sRestoreFactory && Boot.app != null) {
                             SPHelper.setIntValue(Boot.app, K_FACTORY, 1);
                             sendFactoryAmbient(true);
                         }

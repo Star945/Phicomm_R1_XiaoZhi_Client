@@ -1530,6 +1530,7 @@ public final class SessionController implements
                 serverFarewell = false;
                 farewellActive = false;
                 main.removeCallbacks(ttsStaleCheck);
+                R1Lights.busyOff();
                 setState(State.LISTENING);
                 ws.sendStartListening();
                 // v1.3.49：硬件尾巴已被 abort() 冲掉 → 立刻放行上行接住唤醒词与后文。

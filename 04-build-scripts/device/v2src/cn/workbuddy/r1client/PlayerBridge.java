@@ -861,7 +861,37 @@ public final class PlayerBridge {
      *              **已经在出声就立刻收手**（正常情况下第 1 次就满足 ⇒ 只发 1 条）。
      *              真没起来才补下一条（所以 times 只是兜底上限，正常跑不满）。
      */
+    /** kickPlay 代数：暂停/停止或新一轮起播时递增，立刻作废在途补踢线程（防刚停又被踢活）。 */
+    private static volatile int kickGen = 0;
+
+    private static void cancelKickPlay() {
+        kickGen++;
+    }
+
+    /** 通知 player 侧立刻记账「用户暂停/停止」并收掉氛围灯（复用 toppause 入口，不阻断调用线程）。 */
+    private static void notifyPlayerPauseAsync() {
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    HttpURLConnection c = (HttpURLConnection)
+                            new URL("http://127.0.0.1:8080/api/act?op=toppause").openConnection();
+                    try {
+                        c.setConnectTimeout(1500);
+                        c.setReadTimeout(2500);
+                        c.setRequestMethod("GET");
+                        c.getResponseCode();
+                    } finally {
+                        c.disconnect();
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "notifyPlayerPauseAsync: " + t);
+                }
+            }
+        }, "pb-sync-pause").start();
+    }
+
     private static void kickPlay(final String why, final long delayMs, final int times) {
+        final int myGen = ++kickGen;
         new Thread(new Runnable() {
             public void run() {
                 for (int i = 0; i < times; i++) {
@@ -869,6 +899,11 @@ public final class PlayerBridge {
                         Thread.sleep(i == 0 ? firstKickDelay(delayMs) : 1000);
                     } catch (Throwable t) {
                         // ignore
+                    }
+                    if (myGen != kickGen) {
+                        SessionLog.i("kick play (" + why + ") #" + (i + 1)
+                                + " canceled (paused/stopped/replaced)");
+                        break;
                     }
                     boolean ok = msg(3, null);
                     if (ok) {
@@ -4294,6 +4329,7 @@ public final class PlayerBridge {
      * 说完由 {@link MusicResume} 接回。没在播时发这条是空转，无害。
      */
     public static boolean pauseMusic() {
+        cancelKickPlay();
         boolean ok = msg(2, null);
         if (ok) {
             noteStopped();          // v1.3.136：写盘（让路暂停也是真暂停）
@@ -7216,6 +7252,8 @@ public final class PlayerBridge {
                 return "OK 继续播放";
             }
             if ("pause".equals(op)) {
+                cancelKickPlay();
+                notifyPlayerPauseAsync();
                 if (msg(2, null)) {
                     return "OK 已暂停";
                 }
@@ -7224,6 +7262,8 @@ public final class PlayerBridge {
                 return "OK 已暂停";
             }
             if ("stop".equals(op)) {
+                cancelKickPlay();
+                notifyPlayerPauseAsync();
                 if (msg(4, null)) {
                     return "OK 已停止";
                 }

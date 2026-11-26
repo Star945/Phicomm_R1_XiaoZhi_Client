@@ -604,6 +604,7 @@ public final class PCtl {
         sUserPausedTs = System.currentTimeMillis();
         DevCtl.srvPosFinal();          /* ★ pl-1.6.156：暂停 ⇒ device 立即结算上报服务端 */
         DevCtl.usrIntent(true);        /* ★ pl-1.6.157：告诉 MusicResume「用户手动暂停」⇒ 小智说完话不自动恢复 */
+        Amb.onPlaybackStopped();
         if (playerStatus(p) != 2) {
             return ok(true, "暂停");
         }
@@ -611,11 +612,13 @@ public final class PCtl {
     }
 
     public static String stop() {
+        sUserPaused = true;
+        sUserPausedTs = System.currentTimeMillis();
         DevCtl.srvPosFinal();          /* ★ pl-1.6.156：停止 ⇒ device 立即结算上报服务端 */
         DevCtl.usrIntent(true);        /* ★ pl-1.6.157：显式停止同样不自动恢复 */
         boolean r = ep() != null && ep().stop();
         forgetRadio();                 // pl-1.6.25：停播 ⇒ 「电台」记账作废
-        noteResume();                  // pl-1.6.27：主动暂停记账一并作废
+        Amb.onPlaybackStopped();
         return ok(r, "停止");
     }
 
@@ -916,6 +919,7 @@ public final class PCtl {
         sUserPausedTs = System.currentTimeMillis();
         DevCtl.srvPosFinal();          /* ★ pl-1.6.156：实体键暂停 ⇒ 同样结算上报 */
         DevCtl.usrIntent(true);        /* ★ pl-1.6.157：实体键暂停 ⇒ 小智说完话也不自动恢复 */
+        Amb.onPlaybackStopped();
     }
 
     /** 实体键恢复：与 {@link #noteResume()} 等同（清 sUserPaused），但不下发引擎。 */
@@ -1672,6 +1676,28 @@ public final class PCtl {
         boolean f = readAbFlag();
         Boot.log("abNoSkipOnErr[引擎进程] 队列不可用 ⇒ 标记 => " + f);
         return f;
+    }
+
+    /**
+     * 列表循环（mode=2）自然播完最后一首时，是否原地停、不回卷到第 0 首（来自 PR #4）。
+     *
+     * <p>原厂 {@code getNextPosition} 在队尾一律回卷：队列只有一首（语音点一首在线歌、
+     * 点名一集故事）时就成了单曲循环，播完一遍又从头放。现在队尾播完即停；
+     * 手动「下一首」不经过这里，照旧可以回到第一首。</p>
+     *
+     * <p>节目行（有声书）例外、保持回卷 —— device 的 tail-kick 靠「回卷」续拉下一批。
+     * 节目判据复用 {@link #abNoSkipOnErr()}（引擎进程读主进程写的 r1_abnow 标记）。
+     * 由引擎 HandlePlayCompleted / HandlePlayerBufferingCompleted 的 smali 闸门
+     * （patch_list_end.py）调用。</p>
+     */
+    public static boolean stopAtListEnd(int mode, int pos, int size) {
+        if (mode != 2 || size <= 0 || pos < size - 1) {
+            return false;
+        }
+        boolean ab = abNoSkipOnErr();
+        Boot.log("stopAtListEnd pos=" + pos + "/" + size + " 节目行=" + ab
+                + (ab ? " ⇒ 保持回卷" : " ⇒ 队尾停"));
+        return !ab;
     }
 
     private static String ok(boolean r, String what) {
