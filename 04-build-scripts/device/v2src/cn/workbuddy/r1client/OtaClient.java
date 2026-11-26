@@ -215,10 +215,12 @@ public final class OtaClient {
         // v1.2.17：test-token = 官方「未绑定」占位 token，必须当缓存未命中处理，
         // 否则绑定后永远不会重打 OTA 换真 token（22:46 实机缓存恰好就是 test-token）
         boolean isPlaceholder = cached != null && "test-token".equals(cached);
+        String pendingAct = sp.getString(KEY_ACTIVATION, null);
+        boolean hasPendingAct = pendingAct != null && pendingAct.length() > 0;
         if (isPlaceholder) {
             SessionLog.i("OTA cache holds placeholder test-token -> force full POST");
         }
-        if (!isPlaceholder && cached != null && cached.length() > 0
+        if (!isPlaceholder && !hasPendingAct && cached != null && cached.length() > 0
                 && url.equals(cachedUrl)
                 && cachedWs != null && cachedWs.length() > 0) {
             Log.i(TAG, "OTA: reuse cached token+ws (server=" + url + ")");

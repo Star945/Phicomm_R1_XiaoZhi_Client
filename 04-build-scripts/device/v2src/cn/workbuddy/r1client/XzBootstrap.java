@@ -531,6 +531,18 @@ public final class XzBootstrap {
             Log.w(TAG, "alarm init: " + t);
         }
 
+        // ---- 7d) 洛雪直连与配置自动备份 ----
+        try {
+            LxSvc.init(app);
+        } catch (Throwable t) {
+            Log.w(TAG, "lx init: " + t);
+        }
+        try {
+            ConfigBackup.init(app);
+        } catch (Throwable t) {
+            Log.w(TAG, "config backup init: " + t);
+        }
+
         // ---- 8) v1.3.99：web 控制台（激活码 / 状态 / 设置）----
         // 替代悬浮窗：局域网内任何浏览器可开 http://<音箱IP>:8088/
         // 端口可用 files/web_port 覆盖；bind 失败只记日志。
@@ -654,6 +666,29 @@ public final class XzBootstrap {
         String t = serverToken();
         if (t.length() > 0) return t;
         return (ws == null) ? "" : ws.getToken();
+    }
+
+    private static volatile long lastActRefreshMs = 0L;
+
+    /**
+     * 激活状态自动刷新：/api/status 轮询发现仍存在 activation_code 时，
+     * 每 15 秒后台向 OTA 复核一次；官网绑定成功后 OtaClient 自动清除旧激活码并更新 token。
+     */
+    public static void maybeRefreshActivation() {
+        final OtaClient c = ota;
+        if (c == null || app == null) {
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastActRefreshMs < 15000L) {
+            return;
+        }
+        lastActRefreshMs = now;
+        try {
+            c.fetch();
+        } catch (Throwable t) {
+            Log.w(TAG, "activation auto refresh: " + t);
+        }
     }
 
     /**

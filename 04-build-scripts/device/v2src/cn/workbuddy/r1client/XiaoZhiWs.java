@@ -567,6 +567,7 @@ public final class XiaoZhiWs {
             addLightTools(tools);
             addAlarmTools(tools);
             addSessionTools(tools);
+            addLxTools(tools);
 
             JSONObject result = new JSONObject();
             result.put("tools", tools);
@@ -671,6 +672,24 @@ public final class XiaoZhiWs {
      * 不调工具。这里把整组告别/遣散说法**逐条写进工具描述**，并明确「不用你了」与
      * 回答式「不用了」的区别；本地 STT 兜底词表同步扩充（见 isQuitCommand）。</p>
      */
+    private static final String LX_PREFIX = "self.lx.";
+
+    /** 仅在用户配置了洛雪 API + Token 时注册 2 个精简工具，未配置时不增加模型提示词负担 */
+    private void addLxTools(JSONArray tools) throws Exception {
+        if (!LxSvc.configured()) {
+            return;
+        }
+        tools.put(tool(LX_PREFIX, "search",
+                "通过洛雪在线音源搜索歌曲（不播放）。用户说「用洛雪搜一下某某」「洛雪有没有某某」时调用。",
+                props(prop("keyword", "string", "歌名或歌手关键词"),
+                        prop("source", "string", "可选平台：wy(网易云)/kw(酷我)/tx(QQ)/kg(酷狗)/mg(咪咕)"))));
+        tools.put(tool(LX_PREFIX, "play",
+                "通过洛雪在线音源搜索并播放歌曲。用户明确说「用洛雪播放某某」「播洛雪第N首」或本地/默认曲库搜不到时调用。",
+                props(prop("q", "string", "歌名或歌手关键词"),
+                        prop("index", "integer", "可选：上次洛雪搜索结果的第 N 首（从 1 开始）"),
+                        prop("source", "string", "可选平台：wy/kw/tx/kg/mg"))));
+    }
+
     private void addSessionTools(JSONArray tools) throws Exception {
         tools.put(tool(SESSION_PREFIX, "quit",
                 "**结束本轮对话、让音箱真正退下**。用户说以下任意一种话时，**必须调用这个工具**，不能只回一句「好的」「那我不打扰了」就算完 —— 只回话不调工具，设备会一直保持聆听、继续收音，过一会儿又会开口搭话。① 直接遣散：「退下」「你先退下吧」「安静」「别说了」「不要说话」「闭嘴」「别吵」「休息吧」「你先休息」「别打扰我」「停止对话」「结束对话」「别理我」「先这样」「就这样」；② 下线/下班：「你可以下线了」「你下线吧」「下线」「你下班吧」「下班」「你先下去吧」；③ 告别：「再见小智」「再见」「拜拜」「回见」；④ 不用你了：「不用你了」「不用你啦」「不用你小智」。⚠️ ②③④ 虽然不是标准「退下」，但语义都是让用户结束对话，**一律按退下处理**。调用后设备立即收掉本轮会话：停止麦克风上行、退出聆听状态、关闭连接、熄灭拾音灯；直到用户**再次喊唤醒词**才会重新开始对话。⚠️ 这不是静音、不是暂停音乐、也不是关闹钟，不要用 self.r1player.pause / stop 代替。⚠️ 不要调用的情况：用户只是在问问题、点歌、聊天中途停顿，或说**孤立的回答式**短语「不用了」「没事」「不用了谢谢」（注意与「不用你了」区分：后者明确是让助手退下，必须调用）。不需要传参数。",
@@ -730,6 +749,9 @@ public final class XiaoZhiWs {
         } else if (name.startsWith(ALARM_PREFIX)) {
             // v1.3.245：闹钟与 web 的 /api/act?op=alarm_* 走同一个 Alarm.mcp 入口
             ret = Alarm.mcp(name.substring(ALARM_PREFIX.length()), args);
+            isError = ret.startsWith("ERR");
+        } else if (name.startsWith(LX_PREFIX)) {
+            ret = LxSvc.mcp(name.substring(LX_PREFIX.length()), args);
             isError = ret.startsWith("ERR");
         } else if (name.startsWith(SESSION_PREFIX)) {
             // v1.3.330：「退下」—— 复用 60s 自动断开那条 ws.close -> enterIdle 收尾路径

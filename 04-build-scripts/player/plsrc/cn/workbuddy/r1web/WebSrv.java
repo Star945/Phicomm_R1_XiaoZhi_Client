@@ -239,7 +239,7 @@ public final class WebSrv {
         /* ★★ v1.1.1：页面 act()/setKV() 一律用 POST + form body 发参数（op=xxx&v=1）。
              只读 query 会全部拿到 null ⇒ 每个按钮都回「缺 op」（pv1/pv2 的 bug）。
              form body 必须合并进参数表（与 device 侧 8088 同策略：body 优先）。 */
-        if (body.length() > 0) {
+        if (body.length() > 0 && !body.trim().startsWith("{")) {
             query.putAll(parse(body));
         }
         OutputStream os = s.getOutputStream();
@@ -419,6 +419,77 @@ public final class WebSrv {
             }
             json(os, "{\"ok\":false,\"total\":0,\"ring\":\"\",\"ringTitle\":\"\","
                     + "\"list\":[],\"msg\":\"小智未运行（8088 不可达），闹钟状态取不到\"}");
+            return;
+        }
+        /* 配置备份与恢复：/api/config/player 供 device 读写播放器侧灯光/引擎偏好；其余反代至 device */
+        if (path.equals("/api/config/player")) {
+            if (body != null && body.trim().startsWith("{")) {
+                json(os, applyPlayerPrefs(body));
+            } else {
+                json(os, playerPrefs());
+            }
+            return;
+        }
+        if (path.equals("/api/config/export")) {
+            String inc = "0".equals(q.get("includePlayer")) ? "?includePlayer=0" : "";
+            String r = Proxy.get("/api/config/export" + inc, 8000);
+            if (r == null) {
+                json(os, jsonOk(false, "小智未运行（8088 不可达），无法导出配置"));
+                return;
+            }
+            if ("1".equals(q.get("download"))) {
+                String fn = "r1-config-" + ymd() + ".json";
+                writeBytes(os, 200, "application/json; charset=utf-8",
+                        r.getBytes("UTF-8"),
+                        "Content-Disposition: attachment; filename=\"" + fn + "\"\r\n");
+                return;
+            }
+            json(os, r);
+            return;
+        }
+        if (path.equals("/api/config/import")) {
+            String r = Proxy.postJson("/api/config/import", body, 15000);
+            Proxy.invalidate();
+            json(os, r != null ? r : jsonOk(false, "小智未运行（8088 不可达），导入失败"));
+            return;
+        }
+        if (path.equals("/api/config/backup")) {
+            String r = Proxy.post("/api/config/backup", "", 10000);
+            json(os, r != null ? r : jsonOk(false, "小智未运行（8088 不可达），备份失败"));
+            return;
+        }
+        if (path.equals("/api/config/backups")) {
+            String r = Proxy.get("/api/config/backups", 6000);
+            json(os, r != null ? r : "{\"ok\":false,\"list\":[],\"msg\":\"小智未运行（8088 不可达）\"}");
+            return;
+        }
+        if (path.equals("/api/config/restore")) {
+            String nm = def(q.get("name"), "");
+            String r = (body != null && body.trim().startsWith("{"))
+                    ? Proxy.postJson("/api/config/restore", body, 15000)
+                    : Proxy.post("/api/config/restore", "name=" + enc(nm), 15000);
+            Proxy.invalidate();
+            json(os, r != null ? r : jsonOk(false, "小智未运行（8088 不可达），恢复失败"));
+            return;
+        }
+        /* 洛雪音乐直连反代：/api/lx/search, /api/lx/play, /api/lx/test */
+        if (path.equals("/api/lx/search")) {
+            String r = Proxy.get("/api/lx/search?q=" + enc(def(q.get("q"), ""))
+                    + "&source=" + enc(def(q.get("source"), ""))
+                    + "&limit=" + enc(def(q.get("limit"), "15")), 15000);
+            json(os, r != null ? r : "{\"ok\":false,\"data\":[],\"msg\":\"小智未运行（8088 不可达）\"}");
+            return;
+        }
+        if (path.equals("/api/lx/play")) {
+            String r = (body != null && body.trim().startsWith("{"))
+                    ? Proxy.postJson("/api/lx/play", body, 20000)
+                    : Proxy.post("/api/lx/play", buildQuery(q), 20000);
+            json(os, r != null ? r : jsonOk(false, "小智未运行（8088 不可达），洛雪播放失败"));
+            return;
+        }
+        if (path.equals("/api/lx/test")) {
+            String r = Proxy.get("/api/lx/test", 20000);
+            json(os, r != null ? r : jsonOk(false, "小智未运行（8088 不可达），洛雪测试失败"));
             return;
         }
         if (path.equals("/api/fav")) {
@@ -2440,6 +2511,78 @@ public final class WebSrv {
     }
 
     /** 与 device 侧一致的返回体：页面 act()/setKV() 都读 {ok,msg}。 */
+    private static String playerPrefs() {
+        JSONObject o = new JSONObject();
+        try {
+            android.content.SharedPreferences sp = app.getSharedPreferences(
+                    "com.phicomm.speaker.player", Context.MODE_PRIVATE);
+            Map<String, ?> all = sp.getAll();
+            JSONObject prefs = new JSONObject();
+            String[] keys = {
+                "r1_amb7", "r1_amb7_ms", "r1_amb_solo", "r1_amb_soloh",
+                "music_light_enable", "r1_engine_mp",
+                "r1_night_part", "r1_night_color", "r1_night_luma"
+            };
+            for (int i = 0; i < keys.length; i++) {
+                String k = keys[i];
+                if (all != null && all.containsKey(k)) {
+                    prefs.put(k, all.get(k));
+                }
+            }
+            o.put("ok", true);
+            o.put("prefs", prefs);
+        } catch (Throwable t) {
+            try { o.put("ok", false); o.put("msg", String.valueOf(t)); } catch (Throwable ignored) {}
+        }
+        return o.toString();
+    }
+
+    private static String applyPlayerPrefs(String raw) {
+        JSONObject out = new JSONObject();
+        try {
+            JSONObject root = new JSONObject(raw);
+            JSONObject prefs = root.optJSONObject("prefs");
+            if (prefs == null) {
+                prefs = root;
+            }
+            android.content.SharedPreferences sp = app.getSharedPreferences(
+                    "com.phicomm.speaker.player", Context.MODE_PRIVATE);
+            android.content.SharedPreferences.Editor ed = sp.edit();
+            int n = 0;
+            String[] keys = {
+                "r1_amb7", "r1_amb7_ms", "r1_amb_solo", "r1_amb_soloh",
+                "music_light_enable", "r1_engine_mp",
+                "r1_night_part", "r1_night_color", "r1_night_luma"
+            };
+            for (int i = 0; i < keys.length; i++) {
+                String k = keys[i];
+                if (!prefs.has(k)) {
+                    continue;
+                }
+                Object v = prefs.opt(k);
+                if (v instanceof Boolean) {
+                    ed.putBoolean(k, ((Boolean) v).booleanValue());
+                    n++;
+                } else if (v instanceof Integer) {
+                    ed.putInt(k, ((Integer) v).intValue());
+                    n++;
+                } else if (v instanceof Number) {
+                    ed.putFloat(k, ((Number) v).floatValue());
+                    n++;
+                } else if (v instanceof String) {
+                    ed.putString(k, (String) v);
+                    n++;
+                }
+            }
+            ed.apply();
+            out.put("ok", true);
+            out.put("applied", n);
+        } catch (Throwable t) {
+            try { out.put("ok", false); out.put("msg", String.valueOf(t)); } catch (Throwable ignored) {}
+        }
+        return out.toString();
+    }
+
     private static String jsonOk(boolean ok, String msg) {
         try {
             JSONObject r = new JSONObject();

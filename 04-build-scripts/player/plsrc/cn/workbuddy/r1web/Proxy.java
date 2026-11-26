@@ -119,6 +119,47 @@ public final class Proxy {
         }
     }
 
+    /** POST（application/json），供 /api/config/import、/api/lx/play 等 JSON 接口转发 */
+    public static String postJson(String path, String jsonBody, int ms) {
+        HttpURLConnection c = null;
+        OutputStream os = null;
+        try {
+            c = (HttpURLConnection) new URL(BASE + path).openConnection();
+            c.setConnectTimeout(ms);
+            c.setReadTimeout(ms);
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            byte[] b = (jsonBody == null ? "{}" : jsonBody).getBytes("UTF-8");
+            c.setFixedLengthStreamingMode(b.length);
+            os = c.getOutputStream();
+            os.write(b);
+            os.flush();
+            int code = c.getResponseCode();
+            if (code != 200) {
+                return null;
+            }
+            return read(c.getInputStream());
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            try {
+                if (os != null) {
+                    os.close();
+                }
+            } catch (Throwable t) {
+                // ignore
+            }
+            if (c != null) {
+                try {
+                    c.disconnect();
+                } catch (Throwable t) {
+                    // ignore
+                }
+            }
+        }
+    }
+
     private static String read(InputStream in) {
         /* ★ pv-?（2026-11-01）：乱码根修 —— 原来每读一个 4096 字节块就
            new String(buf,0,n,"UTF-8") 一次，汉字 3 字节跨块就被劈成两半，

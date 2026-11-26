@@ -302,11 +302,11 @@ public final class WebConsole {
                 parseQuery(target.substring(qm + 1), q);
                 target = target.substring(0, qm);
             }
-            if (body.length() > 0) {
+            if (body.length() > 0 && !body.trim().startsWith("{")) {
                 parseQuery(body, q);
             }
 
-            route(method, target, q, out);
+            route(method, target, q, body, out);
         } catch (Throwable t) {
             Log.w(TAG, "web conn: " + t);
         } finally {
@@ -337,7 +337,7 @@ public final class WebConsole {
     }
 
     private static void route(String method, String path, Map<String, String> q,
-                              OutputStream out) throws Exception {
+                              String body, OutputStream out) throws Exception {
         /* v1.3.181：device 这套页面（ui/ui.html → UiModern.java）已作废并删除 ——
              8088 只绑 127.0.0.1，局域网访问不到；控制台的统一入口是 player 的 :8080。
            ⇒ 直接访问 8088 一律只回指引页（3s 自动跳 :8080），不再输出任何控制台内容。
@@ -539,6 +539,76 @@ public final class WebConsole {
             write(out, "200 OK", "application/json; charset=utf-8", b);
             return;
         }
+        if (path.equals("/api/config/export")) {
+            boolean incPlayer = !"0".equals(q.get("includePlayer"));
+            byte[] b = ConfigBackup.exportJson(incPlayer).toString().getBytes("UTF-8");
+            write(out, "200 OK", "application/json; charset=utf-8", b);
+            return;
+        }
+        if (path.equals("/api/config/import")) {
+            String payload = (body != null && body.trim().startsWith("{")) ? body : q.get("data");
+            byte[] b = ConfigBackup.importJson(payload).toString().getBytes("UTF-8");
+            write(out, "200 OK", "application/json; charset=utf-8", b);
+            return;
+        }
+        if (path.equals("/api/config/backup")) {
+            byte[] b = ConfigBackup.backupNow("manual").toString().getBytes("UTF-8");
+            write(out, "200 OK", "application/json; charset=utf-8", b);
+            return;
+        }
+        if (path.equals("/api/config/backups")) {
+            byte[] b = ConfigBackup.listBackupsJson().toString().getBytes("UTF-8");
+            write(out, "200 OK", "application/json; charset=utf-8", b);
+            return;
+        }
+        if (path.equals("/api/config/restore")) {
+            String nm = q.get("name");
+            if ((nm == null || nm.length() == 0) && body != null && body.trim().startsWith("{")) {
+                try {
+                    nm = new JSONObject(body).optString("name", "");
+                } catch (Throwable ignored) {
+                }
+            }
+            byte[] b = ConfigBackup.restoreBackup(nm).toString().getBytes("UTF-8");
+            write(out, "200 OK", "application/json; charset=utf-8", b);
+            return;
+        }
+        if (path.equals("/api/lx/search")) {
+            int lim = 15;
+            try {
+                lim = Integer.parseInt(q.get("limit"));
+            } catch (Throwable ignored) {
+            }
+            byte[] b = LxSvc.searchJson(q.get("q"), q.get("source"), lim).toString().getBytes("UTF-8");
+            write(out, "200 OK", "application/json; charset=utf-8", b);
+            return;
+        }
+        if (path.equals("/api/lx/play")) {
+            JSONObject args = new JSONObject();
+            if (body != null && body.trim().startsWith("{")) {
+                try {
+                    args = new JSONObject(body);
+                } catch (Throwable ignored) {
+                }
+            } else {
+                try {
+                    if (q.get("q") != null) args.put("q", q.get("q"));
+                    if (q.get("title") != null) args.put("title", q.get("title"));
+                    if (q.get("source") != null) args.put("source", q.get("source"));
+                    if (q.get("quality") != null) args.put("quality", q.get("quality"));
+                    if (q.get("index") != null) args.put("index", Integer.parseInt(q.get("index").trim()));
+                } catch (Throwable ignored) {
+                }
+            }
+            byte[] b = LxSvc.playJson(args).toString().getBytes("UTF-8");
+            write(out, "200 OK", "application/json; charset=utf-8", b);
+            return;
+        }
+        if (path.equals("/api/lx/test")) {
+            byte[] b = LxSvc.testJson().toString().getBytes("UTF-8");
+            write(out, "200 OK", "application/json; charset=utf-8", b);
+            return;
+        }
         if (path.equals("/api/act")) {
             String op = q.get("op");
             String res = doAct(op, q);
@@ -729,6 +799,10 @@ public final class WebConsole {
 
             JSONObject act = new JSONObject();
             String show = (dbg != null && dbg.length() > 0) ? dbg : code;
+            if (code != null && code.length() > 0) {
+                // 未绑定时每 15 秒后台向 OTA 复核一次，官网绑定后自动消掉旧激活码
+                XzBootstrap.maybeRefreshActivation();
+            }
             act.put("code", show == null ? "" : show);
             act.put("bound", (show == null || show.length() == 0));
             act.put("deviceId", sp.getString("device_id", "?"));
@@ -794,6 +868,14 @@ public final class WebConsole {
                 o.put("ambient", R1Lights.ambientState());
             } catch (Throwable t) {
                 Log.w(TAG, "ambient status: " + t);
+            }
+            try {
+                o.put("lx", LxSvc.statusJson());
+            } catch (Throwable ignored) {
+            }
+            try {
+                o.put("backup", ConfigBackup.statusJson());
+            } catch (Throwable ignored) {
             }
             XzBootstrap.fillStatus(o);
         } catch (Throwable t) {
@@ -977,6 +1059,29 @@ public final class WebConsole {
                 writeOrDelete("ws_url", wsU);
                 writeOrDelete("server_token", stk);
                 msg.append(XzBootstrap.applyServerFlags()).append(" ");
+            }
+            // 洛雪直连配置（lxApi / lxToken / lxSource / lxQuality）
+            String lxApi = q.get("lxApi");
+            String lxTok = q.get("lxToken");
+            String lxSrc = q.get("lxSource");
+            String lxQual = q.get("lxQuality");
+            if (lxApi != null || lxTok != null || lxSrc != null || lxQual != null) {
+                String lxRes = LxSvc.saveConfig(lxApi, lxTok, lxSrc, lxQual);
+                if (lxRes.startsWith("ERR")) {
+                    r.put("ok", false);
+                    r.put("msg", lxRes);
+                    return r;
+                }
+                if (lxApi != null || lxTok != null) {
+                    XzBootstrap.dropWs("lxConfig");
+                }
+                msg.append(lxRes).append(" ");
+            }
+            // 自动备份策略（backupInterval / backupKeep）
+            String bInt = q.get("backupInterval");
+            String bKeep = q.get("backupKeep");
+            if (bInt != null || bKeep != null) {
+                msg.append(ConfigBackup.savePrefs(bInt, bKeep)).append(" ");
             }
             r.put("ok", true);
         } catch (Throwable t) {

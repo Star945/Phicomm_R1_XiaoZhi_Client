@@ -737,6 +737,7 @@ body.embed .wrap{max-width:none;padding:8px}
       <div class="subtabs" id="musicSubTabs">
         <button class="on" data-ms="all" onclick="musicSub('all')">全部内容</button>
         <button data-ms="search" onclick="musicSub('search')">搜索曲库</button>
+        <button data-ms="lx" onclick="musicSub('lx')">洛雪音乐</button>
         <button data-ms="prog" onclick="musicSub('prog')">有声节目</button>
         <button data-ms="radio" onclick="musicSub('radio')">电台</button>
         <button data-ms="fav" onclick="musicSub('fav')">我的收藏</button>
@@ -780,6 +781,23 @@ body.embed .wrap{max-width:none;padding:8px}
         </div>
 
         <div class="col-stack" id="musicColR">
+          <div class="card" id="mCardLx">
+            <div class="ttl">洛雪音乐 <span class="hint" id="lxHint">直连 lxserver · 点歌名即播</span></div>
+            <div class="inline">
+              <select id="lxSrcPick" style="width:96px;max-width:none">
+                <option value="wy">网易云</option>
+                <option value="kw">酷我</option>
+                <option value="tx">QQ</option>
+                <option value="kg">酷狗</option>
+                <option value="mg">咪咕</option>
+              </select>
+              <input type="text" id="lxQ" placeholder="歌名 / 歌手，如：周杰伦 晴天" onkeydown="if(event.key==='Enter')lxSearch()">
+              <button class="btn sm pri" onclick="lxSearch()">搜索</button>
+            </div>
+            <div class="note" id="lxMsg" style="margin-top:6px">先在「设置 → 洛雪音乐」填入 lxserver 地址与 Token 后即可搜索播放。</div>
+            <div class="scroll r5" id="lxList" style="margin-top:8px"></div>
+          </div>
+
           <div class="card" id="mCardRadio">
             <div class="ttl">电台 <span class="hint" id="radioHint"></span></div>
             <div class="inline">
@@ -1140,8 +1158,10 @@ body.embed .wrap{max-width:none;padding:8px}
       <div class="anchor-chips">
         <button onclick="jumpSetCard('cardSrv')">服务连接</button>
         <button onclick="jumpSetCard('cardAudio')">音频与行为</button>
+        <button onclick="jumpSetCard('cardLx')">洛雪音乐</button>
         <button onclick="jumpSetCard('cardSrc')">音乐源与曲目</button>
         <button onclick="jumpSetCard('cardEng')">播放引擎</button>
+        <button onclick="jumpSetCard('cardBackup')">备份与恢复</button>
       </div>
 
       <div class="set-grid">
@@ -1160,6 +1180,36 @@ body.embed .wrap{max-width:none;padding:8px}
             <div class="kv"><span>生效中 WS</span><b id="curWs">—</b></div>
             <div class="kv"><span>生效中 Token</span><b id="curToken">—</b></div>
             <div class="kv"><span>激活码</span><b id="kCode">—</b></div>
+          </div>
+
+          <div class="card" id="cardLx">
+            <div class="ttl">洛雪音乐 <span class="hint">直连局域网 lxserver</span></div>
+            <input type="text" id="inLxApi" placeholder="http://192.168.123.28:9527（留空或填 off 关闭）">
+            <input type="text" id="inLxTok" placeholder="洛雪 Token（x-user-token；留空保持不变）" style="margin-top:8px">
+            <div class="inline" style="margin-top:8px">
+              <span class="lb" style="min-width:52px">默认源</span>
+              <select id="inLxSrc" style="flex:1;max-width:none">
+                <option value="wy">网易云 (wy)</option>
+                <option value="kw">酷我 (kw)</option>
+                <option value="tx">QQ (tx)</option>
+                <option value="kg">酷狗 (kg)</option>
+                <option value="mg">咪咕 (mg)</option>
+              </select>
+              <select id="inLxQual" style="width:104px;max-width:none">
+                <option value="128k">128k</option>
+                <option value="192k">192k</option>
+                <option value="320k" selected>320k</option>
+                <option value="flac">FLAC</option>
+              </select>
+            </div>
+            <div class="btns" style="margin-top:10px">
+              <button class="btn pri" onclick="saveLx()">保存配置</button>
+              <button class="btn" onclick="testLx()">测试连接</button>
+              <button class="btn sm" onclick="clearLxTok()">清空 Token</button>
+            </div>
+            <div class="kv" style="margin-top:10px"><span>生效地址</span><b id="kLxApi">未配置</b></div>
+            <div class="kv"><span>Token</span><b id="kLxTok">未设置</b></div>
+            <div class="note" id="lxSetNote">支持直接粘贴 /admin/ 地址（自动裁剪）；配置完成后自动向小智注册语音工具「用洛雪搜/播…」。</div>
           </div>
 
           <div class="card" id="cardSrc">
@@ -1247,6 +1297,25 @@ body.embed .wrap{max-width:none;padding:8px}
               <b>MediaPlayer</b>：原厂 NuPlayer，兼容性最好（老 FLAC/APE 之类的兜底），
               但电台起播后会卡 3 秒、seek 走原厂那条更慢的路。
             </div>
+          </div>
+
+          <div class="card" id="cardBackup">
+            <div class="ttl">配置备份与恢复 <span class="hint" id="bakHint">重刷 APK 不丢配置</span></div>
+            <div class="btns">
+              <button class="btn pri" onclick="exportConfig()">导出 JSON</button>
+              <button class="btn" onclick="$('cfgFile').click()">导入 JSON</button>
+              <button class="btn" onclick="backupNow()">立即备份</button>
+              <input type="file" id="cfgFile" accept=".json,application/json" style="display:none" onchange="importConfigFile(this)">
+            </div>
+            <div class="inline" style="margin-top:10px">
+              <span class="lb" style="min-width:74px">自动备份</span>
+              <input type="number" id="inBakInt" min="0" max="720" placeholder="24" style="width:74px;flex:none">
+              <span class="note" style="margin:0">小时(0=关) · 保留</span>
+              <input type="number" id="inBakKeep" min="1" max="50" placeholder="10" style="width:64px;flex:none">
+              <button class="btn sm" onclick="saveBackupCfg()">应用</button>
+            </div>
+            <div class="note" id="bakDirNote">备份目录：/sdcard/R1XiaoZhi/backups（含 Token，请勿外传；导入前会自动做 pre-import 安全备份）</div>
+            <div class="vscroll" id="bakList" style="margin-top:8px"><div class="note" style="margin:0">—</div></div>
           </div>
         </div>
       </div>
@@ -2273,7 +2342,7 @@ function tab(t) {
   if (t === "music") { loadFav(); }          // pl-1.6.42：进内容页就拉一次收藏
   if (t === "device") { loadDev(); loadBt(); loadSvc(); loadLog(); }
   /* 进这页就采，别等轮询；pl-1.6.79：日志从独立 tab 搬到这里，顺手拉一次 */
-  if (t === "set") { loadDev(); loadBt(); loadSvc(); renderEngine(); loadLog(); }
+  if (t === "set") { loadDev(); loadBt(); loadSvc(); renderEngine(); loadLog(); loadBackups(); }
 }
 
 /* ---------- 开关 ---------- */
@@ -6970,14 +7039,14 @@ function musicSub(k) {
   var bs = document.querySelectorAll("#musicSubTabs button");
   for (var i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-ms") === k) ? "on" : "";
   var grid = $("musicGrid"), colL = $("musicColL"), colR = $("musicColR");
-  var map = { search: "mCardSearch", prog: "mCardProg", radio: "mCardRadio", fav: "mCardFav" };
+  var map = { search: "mCardSearch", prog: "mCardProg", lx: "mCardLx", radio: "mCardRadio", fav: "mCardFav" };
   var all = (k === "all");
   for (var m in map) {
     var c = $(map[m]);
     if (c) c.style.display = (all || m === k) ? "" : "none";
   }
   if (colL) colL.style.display = (all || k === "search" || k === "prog") ? "" : "none";
-  if (colR) colR.style.display = (all || k === "radio" || k === "fav") ? "" : "none";
+  if (colR) colR.style.display = (all || k === "lx" || k === "radio" || k === "fav") ? "" : "none";
   if (grid) grid.className = all ? "grid2" : "grid2 single-focus";
 }
 function jumpDev(sub) {
@@ -7011,6 +7080,186 @@ function syncOverviewStatus() {
   s("abVer", ver + " (V2.0.6)");
   s("abDid", actv.deviceId || "—");
   s("abIp", ip);
+  syncLxAndBackup();
+}
+
+/* ---------- 洛雪音乐直连 & 配置备份恢复 ---------- */
+var LX_RES = [];
+function syncLxAndBackup() {
+  var lx = S.lx || {};
+  var kApi = $("kLxApi"), kTok = $("kLxTok");
+  if (kApi) kApi.textContent = lx.api || "未配置";
+  if (kTok) kTok.textContent = lx.tokenSet ? "已设置" : "未设置";
+  var inA = $("inLxApi");
+  if (inA && document.activeElement !== inA && !inA.value && lx.api) inA.value = lx.api;
+  var inS = $("inLxSrc");
+  if (inS && document.activeElement !== inS && lx.source) inS.value = lx.source;
+  var pickS = $("lxSrcPick");
+  if (pickS && !pickS.dataset.touched && lx.source) pickS.value = lx.source;
+  var inQ = $("inLxQual");
+  if (inQ && document.activeElement !== inQ && lx.quality) inQ.value = lx.quality;
+  var h = $("lxHint");
+  if (h) h.textContent = lx.configured ? ("已就绪 · " + (lx.source || "wy") + " / " + (lx.quality || "320k")) : "未配置";
+  var bk = S.backup || {};
+  var bI = $("inBakInt"), bK = $("inBakKeep");
+  if (bI && document.activeElement !== bI && bk.interval != null) bI.value = String(bk.interval);
+  if (bK && document.activeElement !== bK && bk.keep != null) bK.value = String(bk.keep);
+  var bH = $("bakHint");
+  if (bH && bk.count != null) bH.textContent = "本地 " + bk.count + " 份" + (bk.last ? " · 最新 " + bk.last : "");
+  var bD = $("bakDirNote");
+  if (bD && bk.dir) bD.textContent = "备份目录：" + bk.dir + "（含 Token，请勿外传；导入前自动做 pre-import 备份）";
+}
+function saveLx() {
+  var api = v("inLxApi").trim();
+  var tok = v("inLxTok").trim();
+  var src = $("inLxSrc") ? $("inLxSrc").value : "wy";
+  var qual = $("inLxQual") ? $("inLxQual").value : "320k";
+  var kv = { lxApi: api, lxSource: src, lxQuality: qual };
+  if (tok) kv.lxToken = tok;
+  setKV2(kv).then(function () {
+    if ($("inLxTok")) $("inLxTok").value = "";
+    load();
+  });
+}
+function clearLxTok() {
+  uiConfirm("确认清空已保存的洛雪 Token？", function () {
+    setKV2({ lxToken: "__CLEAR__" }).then(function () { load(); });
+  });
+}
+function testLx() {
+  var n = $("lxSetNote");
+  if (n) n.textContent = "测试中（搜《晴天》并解析播放链接）…";
+  fetch("/api/lx/test").then(function (r) { return r.json(); }).then(function (o) {
+    var msg = (o && o.msg) ? o.msg : "测试无返回";
+    if (n) n.textContent = msg;
+    toast(msg);
+  })["catch"](function (e) {
+    if (n) n.textContent = "测试请求失败：" + e;
+  });
+}
+function lxSearch() {
+  var q = v("lxQ").trim();
+  if (!q) { toast("请输入歌名或歌手"); return; }
+  var src = $("lxSrcPick") ? $("lxSrcPick").value : "";
+  if ($("lxSrcPick")) $("lxSrcPick").dataset.touched = "1";
+  var msg = $("lxMsg"), box = $("lxList");
+  if (msg) msg.textContent = "正在通过洛雪搜索「" + q + "」…";
+  if (box) box.innerHTML = "";
+  fetch("/api/lx/search?q=" + encodeURIComponent(q) + "&source=" + encodeURIComponent(src) + "&limit=15")
+    .then(function (r) { return r.json(); })
+    .then(function (o) {
+      if (!o || !o.ok) {
+        if (msg) msg.textContent = (o && o.msg) ? o.msg : "洛雪搜索失败";
+        return;
+      }
+      LX_RES = o.data || [];
+      if (msg) msg.textContent = "找到 " + LX_RES.length + " 首（源：" + (o.source || src) + "），点一下即播";
+      if (!box) return;
+      if (!LX_RES.length) {
+        box.innerHTML = '<div class="note" style="margin:0">没有找到相关歌曲</div>';
+        return;
+      }
+      var h = "";
+      for (var i = 0; i < LX_RES.length; i++) {
+        var it = LX_RES[i];
+        var sub = [it.artist, it.album, it.duration].filter(Boolean).join(" · ");
+        h += '<div class="li" onclick="lxPlay(' + i + ')">'
+          + '<span class="n">' + (i + 1) + '</span>'
+          + '<div class="tx"><div class="a">' + esc(it.title || "") + '</div>'
+          + '<div class="b">' + esc(sub || (it.source || "")) + '</div></div></div>';
+      }
+      box.innerHTML = h;
+    })["catch"](function (e) {
+      if (msg) msg.textContent = "搜索请求失败：" + e;
+    });
+}
+function lxPlay(idx) {
+  var it = LX_RES[idx];
+  if (!it) return;
+  toast("正在解析播放链接：" + (it.title || ""));
+  fetch("/api/lx/play", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: it.title || "",
+      artist: it.artist || "",
+      source: it.source || "",
+      songInfo: it.songInfo
+    })
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    toast((o && o.msg) ? o.msg : "播放请求已发送");
+    setTimeout(load, 800);
+  })["catch"](function (e) { toast("播放失败：" + e); });
+}
+function exportConfig() {
+  window.location.href = "/api/config/export?download=1";
+  toast("正在导出配置 JSON…");
+}
+function importConfigFile(inp) {
+  var f = inp && inp.files && inp.files[0];
+  if (!f) return;
+  var fr = new FileReader();
+  fr.onload = function () {
+    var content = String(fr.result || "");
+    uiConfirm("导入「" + f.name + "」覆盖音箱当前配置？\n导入前会自动在音箱上做一份 pre-import 安全备份。", function () {
+      fetch("/api/config/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: content
+      }).then(function (r) { return r.json(); }).then(function (o) {
+        toast((o && o.msg) ? o.msg : "导入完成");
+        loadBackups();
+        load();
+      })["catch"](function (e) { toast("导入失败：" + e); });
+    });
+  };
+  fr.readAsText(f, "utf-8");
+  inp.value = "";
+}
+function backupNow() {
+  fetch("/api/config/backup", { method: "POST" }).then(function (r) { return r.json(); })
+    .then(function (o) {
+      toast((o && o.msg) ? o.msg : "备份完成");
+      loadBackups();
+      load();
+    })["catch"](function (e) { toast("备份失败：" + e); });
+}
+function saveBackupCfg() {
+  var iv = v("inBakInt").trim();
+  var kp = v("inBakKeep").trim();
+  setKV2({ backupInterval: iv || "24", backupKeep: kp || "10" }).then(function () { load(); });
+}
+function loadBackups() {
+  var box = $("bakList");
+  if (!box || DEMO) return;
+  fetch("/api/config/backups").then(function (r) { return r.json(); }).then(function (o) {
+    var list = (o && o.list) ? o.list : [];
+    if (!list.length) {
+      box.innerHTML = '<div class="note" style="margin:0">暂无本地备份，可点上方「立即备份」生成。</div>';
+      return;
+    }
+    var h = "";
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      var kb = Math.max(1, Math.round((it.size || 0) / 1024)) + "KB";
+      h += '<div class="kv"><span>' + esc(it.name) + ' · ' + kb + '</span>'
+        + '<button class="btn sm" onclick="restoreBackup(\'' + escAttr(it.name) + '\')">恢复</button></div>';
+    }
+    box.innerHTML = h;
+  })["catch"](function () {});
+}
+function restoreBackup(name) {
+  uiConfirm("从备份「" + name + "」恢复配置？\n恢复前会自动创建一份 pre-import 安全备份。", function () {
+    fetch("/api/config/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name })
+    }).then(function (r) { return r.json(); }).then(function (o) {
+      toast((o && o.msg) ? o.msg : "恢复完成");
+      loadBackups();
+      load();
+    })["catch"](function (e) { toast("恢复失败：" + e); });
+  });
 }
 function syncOverviewDev(o) {
   if (!o) return;
