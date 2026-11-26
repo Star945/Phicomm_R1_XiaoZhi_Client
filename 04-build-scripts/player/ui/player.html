@@ -101,6 +101,13 @@ body{
   box-shadow:inset 0 0 0 1px rgba(56,189,248,.20);
 }
 .tabbar div.on svg{stroke:#38bdf8;opacity:1}
+.tabbar .nav-sep{display:block;height:1px;background:rgba(148,163,184,.16);margin:8px 6px}
+.nav-more{
+  display:none;align-items:center;justify-content:center;gap:2px;flex-direction:column;
+  background:transparent;border:0;color:var(--sidebarText);font:500 11px/1.2 inherit;
+  cursor:pointer;padding:6px 4px;border-radius:7px;flex:1;
+}
+.nav-more svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .sidefoot{margin-top:auto;padding:12px 8px 2px;border-top:1px solid rgba(148,163,184,.14);font-size:11px;color:var(--sidebarMuted);line-height:1.6}
 
 .wrap{flex:1;min-width:0;max-width:none;padding:0 22px 46px}
@@ -137,11 +144,52 @@ body{
 
 /* ---------- 布局网格 ---------- */
 .page-desc{margin:-4px 0 14px;font-size:12px;color:var(--tx3)}
-.home-lower{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start}
-.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.home-lower{display:grid;grid-template-columns:minmax(310px,1.02fr) minmax(0,1.38fr);gap:16px;align-items:start}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.grid2.single-focus{grid-template-columns:1fr}
 .set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .span-full{grid-column:1 / -1}
 .col-stack{display:flex;flex-direction:column;gap:0;min-width:0}
+
+/* ---------- 子页签与概览指标格 ---------- */
+.subtabs{
+  display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+}
+.subtabs button{
+  padding:6px 13px;border-radius:7px;border:1px solid var(--border);
+  background:var(--surface);color:var(--tx2);font-size:12px;font-weight:500;
+  cursor:pointer;font-family:inherit;transition:background .15s,border-color .15s,color .15s;
+}
+.subtabs button:hover{background:var(--surface2);color:var(--tx)}
+.subtabs button.on{
+  background:var(--primarySoft);border-color:var(--primaryBorder);
+  color:var(--primary);font-weight:650;
+}
+.subpane{display:none}
+.subpane.on{display:block;animation:fade .16s ease}
+.stat-grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.stat-box{
+  padding:10px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);
+}
+.stat-box .sk{font-size:11px;color:var(--tx3)}
+.stat-box .sv{margin-top:4px;font-size:16px;font-weight:700;color:var(--tx);font-family:var(--mono);font-variant-numeric:tabular-nums}
+.stat-box .sd{margin-top:2px;font-size:11px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 手机端「更多」抽屉 */
+.more-ov{
+  display:none;position:fixed;inset:0;z-index:75;background:rgba(15,23,42,.52);
+  backdrop-filter:blur(3px);align-items:flex-end;justify-content:center;
+}
+.more-ov.open{display:flex}
+.more-sheet{
+  width:100%;max-width:480px;background:var(--surface);border-top:1px solid var(--border);
+  border-radius:14px 14px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));
+  box-shadow:0 -12px 30px rgba(15,23,42,.28);
+}
+.more-sheet h3{margin:0 0 10px;font-size:14px;color:var(--tx);font-weight:700}
+.more-sheet .btns{flex-direction:column}
+.more-sheet .btn{flex:none;width:100%;text-align:left;padding:11px 14px;font-size:13px}
 
 /* ---------- 卡片 ---------- */
 .card{
@@ -488,7 +536,8 @@ body.embed .wrap{max-width:none;padding:8px}
     flex-direction:row;padding:4px 6px calc(4px + env(safe-area-inset-bottom));
     border-right:none;border-top:1px solid rgba(148,163,184,.2);overflow:visible;
   }
-  .brand,.sidefoot,.tabbar .nav-group{display:none}
+  .brand,.sidefoot,.tabbar .nav-group,.tabbar .nav-sep,.tabbar .nav-sys{display:none}
+  .nav-more{display:flex}
   .tabbar{flex-direction:row;width:100%;gap:2px}
   .tabbar div{
     flex:1;flex-direction:column;justify-content:center;gap:2px;padding:6px 4px;font-size:11px;
@@ -515,20 +564,31 @@ body.embed .wrap{max-width:none;padding:8px}
     <nav class="tabbar">
       <span class="nav-group">工作台</span>
       <div class="on" data-t="play" onclick="tab('play')">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>播放
+        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>概览
       </div>
       <span class="nav-group">内容</span>
       <div data-t="music" onclick="tab('music')">
-        <svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>音乐
+        <svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/><circle cx="12" cy="12" r="2.2"/></svg>内容
+      </div>
+      <span class="nav-group">设备</span>
+      <div data-t="device" onclick="tab('device')">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><circle cx="8" cy="7" r=".8"/><circle cx="8" cy="17" r=".8"/></svg>设备
       </div>
       <span class="nav-group">工具</span>
       <div data-t="alarm" onclick="tab('alarm')">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.6 1.8M4.6 3.6L2.4 6M19.4 3.6L21.6 6"/></svg>闹钟
+        <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-3-3z"/></svg>工具
       </div>
       <span class="nav-group">系统</span>
-      <div data-t="set" onclick="tab('set')">
+      <div class="nav-sys" data-t="set" onclick="tab('set')">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7.5 19.4l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 14a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 7.5l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21 10a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>设置
       </div>
+      <span class="nav-sep"></span>
+      <div class="nav-sys" data-t="about" onclick="tab('about')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7.5h.01"/></svg>关于
+      </div>
+      <button type="button" class="nav-more" id="moreBtn" onclick="toggleMore(1)">
+        <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>更多
+      </button>
     </nav>
     <div class="sidefoot">仅局域网可达 · player 直供</div>
   </aside>
@@ -536,7 +596,7 @@ body.embed .wrap{max-width:none;padding:8px}
   <div class="wrap">
     <div class="top">
       <div class="page-title">
-        <h1 id="pageTitle">播放</h1>
+        <h1 id="pageTitle">概览</h1>
         <div class="sub" id="sub">连接中…</div>
       </div>
       <div class="top-right">
@@ -548,9 +608,9 @@ body.embed .wrap{max-width:none;padding:8px}
       </div>
     </div>
 
-    <!-- ================= Tab 1：正在播放 ================= -->
+    <!-- ================= Tab 1：概览（工作台） ================= -->
     <section id="s-play" class="on">
-      <div class="page-desc">实时播放控制、音量调节、播放队列与歌词。</div>
+      <div class="page-desc">设备信息、运行状态、实时播放控制、队列与快捷入口。</div>
       <div class="card player-hero">
         <div class="np">
           <div class="cover" id="cover">
@@ -602,12 +662,46 @@ body.embed .wrap{max-width:none;padding:8px}
       </div>
 
       <div class="home-lower">
-        <div class="card">
-          <div class="ttl">播放队列 <span class="hint" id="qHint">点一下即播</span><span class="lnk" onclick="jumpCur()">定位当前</span></div>
-          <div class="scroll" id="queue"><div class="note" style="margin:0">—</div></div>
+        <!-- 左侧：设备信息 / 网络 / 运行状态（对齐魔改版概览左栏） -->
+        <div class="col-stack">
+          <div class="card tight">
+            <div class="ttl">设备信息 <span class="hint">身份与版本</span></div>
+            <div class="kv"><span>当前版本</span><b id="hDevVer">—</b></div>
+            <div class="kv"><span>Device ID</span><b id="hDevDid">—</b></div>
+            <div class="kv"><span>激活码</span><b id="hDevCode">—</b></div>
+            <div class="kv"><span>会话状态</span><b id="hDevSt">—</b></div>
+          </div>
+
+          <div class="card tight">
+            <div class="ttl">网络 <span class="hint" id="hNetHint">局域网直连</span></div>
+            <div class="kv"><span>本机 IP</span><b id="hNetIp">—</b></div>
+            <div class="kv"><span>控制台地址</span><b id="hNetUrl">—</b></div>
+            <div class="kv"><span>连接链路</span><b id="hNetWs">—</b></div>
+            <div class="btns" style="margin-top:10px">
+              <button class="btn sm" onclick="copyHomeInfo('ip')">复制 IP</button>
+              <button class="btn sm" onclick="copyHomeInfo('url')">复制控制台地址</button>
+            </div>
+          </div>
+
+          <div class="card tight">
+            <div class="ttl">运行状态 <span class="hint" id="hProcHint">每 5 秒同步</span><span class="lnk" onclick="jumpDev('maint')">维护详情</span></div>
+            <div class="stat-grid4">
+              <div class="stat-box"><div class="sk">CPU</div><div class="sv" id="hCpu">—</div><div class="sd" id="hCpuSub">—</div></div>
+              <div class="stat-box"><div class="sk">内存</div><div class="sv" id="hMem">—</div><div class="sd" id="hMemSub">—</div></div>
+              <div class="stat-box"><div class="sk">温度</div><div class="sv" id="hTemp">—</div><div class="sd">主板传感</div></div>
+              <div class="stat-box"><div class="sk">存储</div><div class="sv" id="hDisk">—</div><div class="sd" id="hDiskSub">—</div></div>
+            </div>
+            <div class="kv"><span>进程概况</span><b id="hProc">—</b></div>
+          </div>
         </div>
 
+        <!-- 右侧：播放队列 / 音量 / 快捷入口 -->
         <div class="col-stack">
+          <div class="card">
+            <div class="ttl">播放队列 <span class="hint" id="qHint">点一下即播</span><span class="lnk" onclick="jumpCur()">定位当前</span></div>
+            <div class="scroll" id="queue"><div class="note" style="margin:0">—</div></div>
+          </div>
+
           <div class="card tight">
             <div class="ttl">音量 <span class="hint" id="volHint">系统音量</span></div>
             <div class="volrow">
@@ -622,13 +716,14 @@ body.embed .wrap{max-width:none;padding:8px}
           <div class="card tight">
             <div class="ttl">快捷入口 <span class="hint">常用页面</span></div>
             <div class="quick-grid">
-              <button class="btn sm" onclick="tab('music')">音乐</button>
-              <button class="btn sm" onclick="tab('alarm')">闹钟</button>
-              <button class="btn sm" onclick="jumpSetCard('cardLight')">灯光</button>
-              <button class="btn sm" onclick="jumpSetCard('cardConn')">连接</button>
-              <button class="btn sm" onclick="jumpSetCard('cardDev')">设备</button>
-              <button class="btn sm" onclick="jumpSetCard('cardLog')">日志</button>
+              <button class="btn sm" onclick="tab('music')">内容</button>
+              <button class="btn sm" onclick="jumpDev('net')">蓝牙/投放</button>
+              <button class="btn sm" onclick="jumpDev('light')">灯光</button>
+              <button class="btn sm" onclick="jumpDev('maint')">维护</button>
+              <button class="btn sm" onclick="jumpDev('log')">日志</button>
+              <button class="btn sm" onclick="jumpTool('alarm')">闹钟</button>
               <button class="btn sm" onclick="tab('set')">设置</button>
+              <button class="btn sm" onclick="tab('about')">关于</button>
             </div>
             <div class="note">设备与播放状态会随状态轮询自动更新。</div>
           </div>
@@ -636,12 +731,19 @@ body.embed .wrap{max-width:none;padding:8px}
       </div>
     </section>
 
-    <!-- ================= Tab 2：音乐 ================= -->
+    <!-- ================= Tab 2：内容 ================= -->
     <section id="s-music">
-      <div class="page-desc">曲库搜索、在线/本地有声节目、网络电台、我的收藏与直链播放。</div>
-      <div class="grid2">
-        <div class="col-stack">
-          <div class="card">
+      <div class="page-desc">曲库搜索、在线/本地有声节目、网络电台与我的收藏。</div>
+      <div class="subtabs" id="musicSubTabs">
+        <button class="on" data-ms="all" onclick="musicSub('all')">全部内容</button>
+        <button data-ms="search" onclick="musicSub('search')">搜索曲库</button>
+        <button data-ms="prog" onclick="musicSub('prog')">有声节目</button>
+        <button data-ms="radio" onclick="musicSub('radio')">电台</button>
+        <button data-ms="fav" onclick="musicSub('fav')">我的收藏</button>
+      </div>
+      <div class="grid2" id="musicGrid">
+        <div class="col-stack" id="musicColL">
+          <div class="card" id="mCardSearch">
             <div class="ttl">搜索曲库 <span class="hint">留空点搜索 = 列全部；留空点「在线搜歌」= 随机 100 首；填了词点「在线搜歌」= 搜 NAS 全源</span></div>
             <div class="inline">
               <input type="text" id="qKey" placeholder="歌名 / 歌手（搜到的点一下就播）" onkeydown="if(event.key==='Enter')doSearch()">
@@ -654,7 +756,7 @@ body.embed .wrap{max-width:none;padding:8px}
             <div class="scroll" id="qRes" style="margin-top:10px"></div>
           </div>
 
-          <div class="card">
+          <div class="card" id="mCardProg">
             <div class="ttl">节目 <span class="hint">搜书名版本 · 点书名弹窗选集/搜内部集</span></div>
             <div class="inline">
               <input type="text" id="ebQ" placeholder="书名 / 主播，如：凡人修仙传 关彦之" oninput="ebSearchInput()">
@@ -677,8 +779,8 @@ body.embed .wrap{max-width:none;padding:8px}
           </div>
         </div>
 
-        <div class="col-stack">
-          <div class="card">
+        <div class="col-stack" id="musicColR">
+          <div class="card" id="mCardRadio">
             <div class="ttl">电台 <span class="hint" id="radioHint"></span></div>
             <div class="inline">
               <input type="text" id="rKey" placeholder="搜台名（如 新闻 / 音乐）" oninput="filterRadio(this.value)">
@@ -690,7 +792,7 @@ body.embed .wrap{max-width:none;padding:8px}
             </div>
           </div>
 
-          <div class="card">
+          <div class="card" id="mCardFav">
             <div class="ttl">我的收藏 <span class="hint" id="favHint">点 ☆ 收藏</span></div>
             <div class="btns">
               <button class="btn pri" id="btnFavPlay" onclick="favPlay()">导入播放列表并播放</button>
@@ -705,22 +807,204 @@ body.embed .wrap{max-width:none;padding:8px}
               <button class="btn sm" id="btnFavImport" style="flex:1" onclick="$('favFile').click()">上传歌单</button>
             </div>
           </div>
-
-          <div class="card">
-            <div class="ttl">直链播放</div>
-            <div class="inline">
-              <input type="text" id="qUrl" placeholder="http://…/song.mp3">
-              <button class="btn sm pri" onclick="act('play_url','url='+encodeURIComponent(v('qUrl')))">播放</button>
-            </div>
-          </div>
         </div>
       </div>
     </section>
 
-    <!-- ================= Tab 3：闹钟 ================= -->
+    <!-- ================= Tab 3：设备（网络与连接 / 灯光 / 系统维护 / 运行日志） ================= -->
+    <section id="s-device">
+      <div class="page-desc">网络与连接（蓝牙 / DLNA / AirPlay）、灯光与夜灯、系统维护与运行日志。</div>
+      <div class="subtabs" id="devSubTabs">
+        <button class="on" data-ds="net" onclick="devSub('net')">网络与连接</button>
+        <button data-ds="light" onclick="devSub('light')">灯光</button>
+        <button data-ds="maint" onclick="devSub('maint')">系统维护</button>
+        <button data-ds="log" onclick="devSub('log')">运行日志</button>
+      </div>
+
+      <div id="devP-net" class="subpane on">
+        <div class="grid2">
+          <div class="card" id="cardConn">
+            <div class="ttl">连接设置 <span class="hint" id="btHint">—</span></div>
+            <div class="btns" style="margin-top:8px">
+              <button class="btn pri" id="btnBtOn" onclick="btToggle()">打开蓝牙</button>
+              <button class="btn" onclick="btScan()">扫描设备</button>
+              <button class="btn" id="btnBtDisc" onclick="btDisc()" title="只开放 60 秒：连上自动收回，没人连 1 分钟后自动收回">可被搜到：关（60 秒）</button>
+            </div>
+            <div class="note" id="btNote" style="margin-top:8px">—</div>
+            <div id="btList" class="vscroll"></div>
+          </div>
+
+          <div class="card">
+            <div class="ttl">外部播放源 <span class="hint">DLNA / AirPlay</span></div>
+            <div class="kv"><span>DLNA</span><b id="kDlna">—</b></div>
+            <div class="kv"><span>AirPlay</span><b id="kAir">—</b></div>
+            <div class="btns" style="margin-top:10px">
+              <button class="btn pri" id="btnDlna" onclick="svcToggle('dlna')">开 DLNA</button>
+              <button class="btn pri" id="btnAir" onclick="svcToggle('airplay')">开 AirPlay</button>
+            </div>
+            <div class="note" id="svcNote" style="margin-top:8px">—</div>
+            <div class="note" style="margin-top:6px">开的是<b>程序里的功能</b>（AIDL 的
+              <code>startServer()</code> / <code>stopServer()</code>），<b>进程保留</b>。<br>
+              ★ 原厂代码里<b>从来没调用过 startServer</b> —— 这就是手机搜不到 DLNA、
+              AirPlay 也不广播的根因：不是开关被关，是没人去开。<br>
+              ★ 状态不靠记录：DLNA 开着就占 <code>UDP 1900</code>(SSDP)，AirPlay 开着就占
+              <code>TCP 5002</code>(RAOP)，直接读内核 socket 表，功能死了状态立刻跟着变。</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="devP-light" class="subpane">
+        <div class="card" id="cardLight">
+          <div class="ttl">灯光控制 <span class="hint">四项各自独立</span></div>
+          <div class="row">
+            <div><div class="lb">氛围灯</div><div class="ds">彩色灯效（随音乐频谱变色），跑在 player 里</div></div>
+            <div class="sw" id="swAmb" onclick="ambToggle()"></div>
+          </div>
+          <div class="row sub">
+            <div><div class="lb">灯效</div><div class="ds">原厂 = 15 颗同色随频谱变色；多彩 = 每次闪动把 15 颗颜色乱序重排（不含白色）</div></div>
+            <div class="seg" id="segAmbMode" style="flex:none">
+              <div data-v="factory" onclick="setAmbMode('factory')">原厂</div>
+              <div data-v="multi" onclick="setAmbMode('multi')">多彩</div>
+              <div data-v="solo" onclick="setAmbMode('solo')">单色</div>
+            </div>
+          </div>
+          <div class="row sub" id="rowSoloColor" style="display:none">
+            <div><div class="lb">单色</div><div class="ds">15 颗同一个颜色，亮度仍跟着音乐起伏</div></div>
+            <input type="color" id="inSoloColor" value="#FF8C1A" oninput="ambSoloColor(this.value)"
+                   style="width:60px;height:30px;flex:none">
+          </div>
+          <div class="row sub" id="rowAmbMs">
+            <div><div class="lb">多彩速度</div><div class="ds">隔多久换一次颜色：越往右越慢（60ms ~ 3000ms）</div></div>
+            <div style="width:150px;flex:none">
+              <input type="range" id="rgAmbMs" min="60" max="3000" step="20" value="600"
+                     oninput="ambMsLive(this.value)">
+              <div class="ds" id="lbAmbMs">600ms</div>
+            </div>
+          </div>
+          <div class="row">
+            <div><div class="lb">唤醒灯</div><div class="ds">唤醒时亮起，定格在收音方向（24 颗拾音灯）</div></div>
+            <div class="sw" id="swWkL" onclick="tg('swWkL','wakeLight',1)"></div>
+          </div>
+          <div class="row">
+            <div><div class="lb">聆听灯</div><div class="ds">小智在听就亮（同一组拾音灯），思考/播报/说完收工就灭</div></div>
+            <div class="sw" id="swLsL" onclick="tg('swLsL','listenLight',1)"></div>
+          </div>
+          <div class="row">
+            <div><div class="lb">播报灯</div><div class="ds">识别中与小智说话期间的蓝色氛围环</div></div>
+            <div class="sw" id="swBsL" onclick="tg('swBsL','busyLight',1)"></div>
+          </div>
+          <div class="row">
+            <div><div class="lb">夜灯</div><div class="ds">总开关：开 = 按下面选的组亮灯；关 = 全灭、灯效恢复正常。★ 夜灯期间上面四项灯效全部停用</div></div>
+            <div class="sw" id="swNight" onclick="nightToggle()"></div>
+          </div>
+          <div class="row sub">
+            <div><div class="lb">亮哪一组</div><div class="ds">只是「开灯时亮哪一组」的选择，★ 不是开关 —— 夜灯关着时改它不会点灯</div></div>
+            <div class="seg" id="segNightPart" style="flex:none">
+              <div data-v="both" onclick="nightPart('both')">都亮</div>
+              <div data-v="top" onclick="nightPart('top')">只顶部</div>
+              <div data-v="amb" onclick="nightPart('amb')">只底部</div>
+            </div>
+          </div>
+          <div class="row sub">
+            <div><div class="lb">夜灯颜色</div><div class="ds">底部氛围灯的颜色（顶部那 24 颗是白色，改不了）</div></div>
+            <input type="color" id="inNightColor" value="#ff8c1a" oninput="nightColor(this.value)"
+                   style="width:56px;height:30px;flex:none;padding:0;border:none;background:none">
+          </div>
+          <!-- ★ 亮度上限 100：实测原厂 PlayerVisualizer.setLumaGain() 只收 0..100 -->
+          <div class="row sub">
+            <div><div class="lb">底部亮度 <span id="lbNightLuma">30%</span></div>
+              <div class="ds">亮度不建议超过 60%，过高会导致发热，严重影响灯条寿命</div></div>
+            <input type="range" id="rgNightLuma" min="0" max="100" value="30"
+                   oninput="nightLumaLive(this.value)"
+                   style="width:140px;flex:none">
+          </div>
+        </div>
+      </div>
+
+      <div id="devP-maint" class="subpane">
+        <div class="grid2">
+          <div class="card" id="cardProc">
+            <div class="ttl">小智进程 <span class="hint">本页面由 player 提供</span></div>
+            <div class="row">
+              <div><div class="lb">语音助手</div><div class="ds">关 = 省电：不唤醒、不收音、不连小智服务器；电台 / 搜索 / 点播照常</div></div>
+              <div class="sw" id="swVoice" onclick="vpToggle()"></div>
+            </div>
+            <div class="note" id="vpNote">状态：—</div>
+            <div class="note" id="devNote" style="margin-top:8px">—</div>
+            <div class="btns" style="margin-top:10px">
+              <button class="btn" id="btnOff" onclick="devOff()">停用小智</button>
+              <button class="btn pri" id="btnOn" onclick="devOn()">启用小智</button>
+            </div>
+            <div class="note" style="margin-top:8px">停用的是 <b>com.phicomm.speaker.device</b>（小智+麦克风+云端）。
+              蓝牙 / DLNA / AirPlay 与本页面都在 player 进程里，不受影响。</div>
+          </div>
+
+          <div class="card" id="cardDev">
+            <div class="ttl">设备状态 <span class="hint">进这页每 5 秒自动刷</span><span
+              class="lnk" onclick="loadDev(1)">手动刷新</span></div>
+            <div class="kv"><span>CPU 占用</span><b id="kCpu">—</b></div>
+            <div class="kv"><span>内存占用</span><b id="kMem">—</b></div>
+            <div class="kv"><span>温度</span><b id="kTemp">—</b></div>
+            <div class="kv"><span>存储空间</span><b id="kDisk">—</b></div>
+            <div class="kv"><span>进程</span><b id="kProc">—</b></div>
+            <div class="note" id="cleanNote" style="margin-top:8px">—</div>
+            <div class="btns" style="margin-top:10px">
+              <button class="btn dgr" id="btnClean" onclick="doClean()">一键清理无用进程</button>
+              <button class="btn" onclick="doRestore()">恢复已禁用服务</button>
+            </div>
+            <div class="note" style="margin-top:6px">禁用清单共 16 个（电话/下载/VPN/定位/
+              产测/OTA/bugreport/ijetty 之类音箱上用不到的），只禁<b>已安装</b>的那几个，一个不多禁；
+              再清一遍 /data 缓存。<br>
+              保护名单（launcher / systemtool / netctl / 蓝牙 / 播放 / 小智 / 包安装容器）一律不碰。<br>
+              用的是 <b>pm hide</b>（包级停用）—— 直接 kill 不管用：同 uid 的会被系统拉回来，
+              别人的 uid 又杀不动（Operation not permitted）。</div>
+            <div class="kv"><span>Device ID</span><b id="kDid">—</b></div>
+            <div class="kv"><span>Client ID</span><b id="kCid">—</b></div>
+            <div class="kv"><span>本机 IP</span><b id="kIp">—</b></div>
+            <div class="kv"><span>会话状态</span><b id="kSt">—</b></div>
+            <div class="kv"><span>上行电平</span><b id="kRaw">—</b></div>
+            <div class="btns" style="margin-top:12px">
+              <button class="btn dgr" onclick="doRestart()">重启小智</button>
+              <button class="btn dgr" onclick="doReboot()">重启音箱</button>
+            </div>
+            <div class="note" style="margin-top:6px">「重启音箱」= 整机重启，约 30s；
+              我们的进程是 u0_a8（没有 REBOOT 权限），靠 adb 回环连 adbd 实现。</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="devP-log" class="subpane">
+        <div class="card" id="cardLog">
+          <div class="ttl">会话日志 <span class="hint">我说了什么 / 小智回了什么</span></div>
+          <div class="row">
+            <div><div class="lb">仅显示对话</div><div class="ds">滤掉内部调试行，只看一问一答</div></div>
+            <div class="sw" id="swChat" onclick="tgChat()"></div>
+          </div>
+          <div class="row">
+            <div><div class="lb">自动刷新</div><div class="ds">每 5 秒拉一次（切走这一页就停）</div></div>
+            <div class="sw" id="swAuto" onclick="tgAuto()"></div>
+          </div>
+          <div class="btns" style="margin-top:10px">
+            <button class="btn pri" onclick="loadLog()">刷新</button>
+            <button class="btn" onclick="loadLog(400)">拉 400 行</button>
+            <button class="btn" onclick="copyLog()">复制</button>
+          </div>
+          <div class="log" id="logBox" style="margin-top:10px;max-height:54vh;overflow:auto">(加载中)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Tab 4：工具（闹钟 / 直链播放 / 安装到桌面） ================= -->
     <section id="s-alarm">
-      <div class="page-desc">闹钟定时、响铃歌曲缓存与音量设置。</div>
-      <div class="card tight" id="alRingCard" style="display:none;border-color:var(--warn);background:var(--warningSoft)">
+      <div class="page-desc">闹钟定时、直链播放与安装到桌面（PWA）。</div>
+      <div class="subtabs" id="toolSubTabs">
+        <button class="on" data-ts="alarm" onclick="toolSub('alarm')">闹钟</button>
+        <button data-ts="direct" onclick="toolSub('direct')">直链播放</button>
+        <button data-ts="pwa" onclick="toolSub('pwa')">安装到桌面</button>
+      </div>
+
+      <div id="toolP-alarm" class="subpane on">
+<div class="card tight" id="alRingCard" style="display:none;border-color:var(--warn);background:var(--warningSoft)">
         <div class="lb" id="alRingTitle" style="font-size:15px;font-weight:700">闹钟正在响</div>
         <div class="note" style="margin-top:4px">「关闭这次」只让这一回停，闹钟本身照旧开着，明天到点还会响</div>
         <div class="btns" style="margin-top:10px">
@@ -825,307 +1109,186 @@ body.embed .wrap{max-width:none;padding:8px}
             点「歌」可以换这一条的响铃歌曲。闹钟跑在小智本体进程里，关掉语音助手也不影响它。</div>
         </div>
       </div>
+      </div>
+
+      <div id="toolP-direct" class="subpane">
+        <div class="card" id="cardDirect">
+          <div class="ttl">直链播放 <span class="hint">临时播放 http(s) 音频地址</span></div>
+          <div class="inline">
+            <input type="text" id="qUrl" placeholder="http://…/song.mp3">
+            <button class="btn sm pri" onclick="act('play_url','url='+encodeURIComponent(v('qUrl')))">播放</button>
+          </div>
+          <div class="note">输入可直连的音频 URL 后点播放，支持 MP3 / FLAC / M4A / AAC 等格式。</div>
+        </div>
+      </div>
+
+      <div id="toolP-pwa" class="subpane">
+        <div class="card" id="cardPwa">
+          <div class="ttl">安装到桌面 <span class="hint">PWA</span></div>
+          <div class="note" id="instNote" style="margin:0">检查中…</div>
+          <div class="btns" style="margin-top:12px">
+            <button class="btn pri" id="btnInstall" onclick="doInstall()">安装应用</button>
+            <button class="btn" id="btnCopyFlag" onclick="copyFlag()" style="display:none">复制地址</button>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- ================= Tab 4：设置 ================= -->
+    <!-- ================= Tab 5：设置 ================= -->
     <section id="s-set">
-      <div class="page-desc">小智连接、音频与行为、灯光控制、播放引擎、连接设置、设备维护与会话日志。</div>
+      <div class="page-desc">小智服务连接、音频采集与行为、音乐源与播放引擎配置。</div>
       <div class="anchor-chips">
         <button onclick="jumpSetCard('cardSrv')">服务连接</button>
-        <button onclick="jumpSetCard('cardProc')">小智进程</button>
         <button onclick="jumpSetCard('cardAudio')">音频与行为</button>
         <button onclick="jumpSetCard('cardSrc')">音乐源与曲目</button>
-        <button onclick="jumpSetCard('cardLight')">灯光控制</button>
         <button onclick="jumpSetCard('cardEng')">播放引擎</button>
-        <button onclick="jumpSetCard('cardConn')">连接设置</button>
-        <button onclick="jumpSetCard('cardDev')">设备状态</button>
-        <button onclick="jumpSetCard('cardLog')">会话日志</button>
       </div>
 
       <div class="set-grid">
         <div class="col-stack">
-        <div class="card" id="cardSrv">
-          <div class="ttl">服务器 <span class="hint">小智 OTA / WebSocket</span></div>
-          <div class="note" style="margin:0 0 10px">小智官方控制台：<a href="https://xiaozhi.me/" target="_blank" rel="noopener" style="color:var(--primary)">xiaozhi.me</a>（绑定设备 / 管理对话）</div>
-          <input type="text" id="inOta" placeholder="OTA 地址（留空 = 官方）">
-          <input type="text" id="inWs" placeholder="WebSocket 地址（留空 = 由 OTA 地址获取）" style="margin-top:8px">
-          <input type="text" id="inToken" placeholder="服务器 Token（留空 = 用 OTA 返回的）" style="margin-top:8px">
-          <div class="btns" style="margin-top:10px">
-            <button class="btn pri" onclick="saveServer()">保存并切换</button>
-            <button class="btn" onclick="useOfficial()">用官方</button>
-          </div>
-          <div class="kv" style="margin-top:10px"><span>生效中 OTA</span><b id="curOta">—</b></div>
-          <div class="kv"><span>生效中 WS</span><b id="curWs">—</b></div>
-          <div class="kv"><span>生效中 Token</span><b id="curToken">—</b></div>
-          <div class="kv"><span>激活码</span><b id="kCode">—</b></div>
-        </div>
-
-        <div class="card" id="cardProc">
-          <div class="ttl">小智进程 <span class="hint">本页面由 player 提供</span></div>
-          <div class="row">
-            <div><div class="lb">语音助手</div><div class="ds">关 = 省电：不唤醒、不收音、不连小智服务器；电台 / 搜索 / 点播照常</div></div>
-            <div class="sw" id="swVoice" onclick="vpToggle()"></div>
-          </div>
-          <div class="note" id="vpNote">状态：—</div>
-          <div class="note" id="devNote" style="margin-top:8px">—</div>
-          <div class="btns" style="margin-top:10px">
-            <button class="btn" id="btnOff" onclick="devOff()">停用小智</button>
-            <button class="btn pri" id="btnOn" onclick="devOn()">启用小智</button>
-          </div>
-          <div class="note" style="margin-top:8px">停用的是 <b>com.phicomm.speaker.device</b>（小智+麦克风+云端）。
-            蓝牙 / DLNA / AirPlay 与本页面都在 player 进程里，不受影响。</div>
-        </div>
-
-        <div class="card" id="cardSrc">
-          <div class="ttl">音乐源 <span class="hint">每行一个 index.json</span></div>
-          <textarea id="inIdx" placeholder="http://192.168.2.189:8100/index.json"></textarea>
-          <div class="btns" style="margin-top:10px">
-            <button class="btn pri" onclick="saveIndex()">保存并重载</button>
-            <button class="btn" onclick="act('reload')">仅重载</button>
-          </div>
-          <div id="srcList" style="margin-top:10px"></div>
-
-          <div class="ttl" style="margin-top:16px">曲目数量 <span class="hint">本地 / 在线各一栏</span></div>
-          <div class="inline">
-            <span class="lb" style="min-width:60px">本地</span>
-            <input type="number" id="inQlim" min="0" max="2000" placeholder="300">
-            <button class="btn sm" onclick="saveQlim()">应用</button>
-          </div>
-          <div class="inline" style="margin-top:8px">
-            <span class="lb" style="min-width:60px">在线</span>
-            <input type="number" id="inOlim" min="10" max="300" placeholder="300">
-            <button class="btn sm" onclick="saveOlim()">应用</button>
-          </div>
-          <div class="note" style="margin-top:6px"><b>本地</b>：列表最多显示多少首，「随便听」也按这个数挑；
-            <b>0 = 不限制</b>（列全部）。<br>
-            <b>在线</b>：所有从 NAS 拉在线歌的途径统一按这个数 —— 语音说「播放周杰伦的歌」补的在线曲目、
-            「随机播放在线音乐」、页面「在线搜歌」，都是同一个上限（10~300，300 = NAS 一次能给的上限）。<br>
-            在线曲目只是拉列表，真正播放那一刻才取链 ⇒ 多拿不花时间。</div>
-        </div>
-
-        <div class="card" id="cardLight">
-          <div class="ttl">灯光控制 <span class="hint">四项各自独立</span></div>
-          <div class="row">
-            <div><div class="lb">氛围灯</div><div class="ds">彩色灯效（随音乐频谱变色），跑在 player 里</div></div>
-            <div class="sw" id="swAmb" onclick="ambToggle()"></div>
-          </div>
-          <div class="row sub">
-            <div><div class="lb">灯效</div><div class="ds">原厂 = 15 颗同色随频谱变色；多彩 = 每次闪动把 15 颗颜色乱序重排（不含白色）</div></div>
-            <div class="seg" id="segAmbMode" style="flex:none">
-              <div data-v="factory" onclick="setAmbMode('factory')">原厂</div>
-              <div data-v="multi" onclick="setAmbMode('multi')">多彩</div>
-              <div data-v="solo" onclick="setAmbMode('solo')">单色</div>
+          <div class="card" id="cardSrv">
+            <div class="ttl">服务器 <span class="hint">小智 OTA / WebSocket</span></div>
+            <div class="note" style="margin:0 0 10px">小智官方控制台：<a href="https://xiaozhi.me/" target="_blank" rel="noopener" style="color:var(--primary)">xiaozhi.me</a>（绑定设备 / 管理对话）</div>
+            <input type="text" id="inOta" placeholder="OTA 地址（留空 = 官方）">
+            <input type="text" id="inWs" placeholder="WebSocket 地址（留空 = 由 OTA 地址获取）" style="margin-top:8px">
+            <input type="text" id="inToken" placeholder="服务器 Token（留空 = 用 OTA 返回的）" style="margin-top:8px">
+            <div class="btns" style="margin-top:10px">
+              <button class="btn pri" onclick="saveServer()">保存并切换</button>
+              <button class="btn" onclick="useOfficial()">用官方</button>
             </div>
+            <div class="kv" style="margin-top:10px"><span>生效中 OTA</span><b id="curOta">—</b></div>
+            <div class="kv"><span>生效中 WS</span><b id="curWs">—</b></div>
+            <div class="kv"><span>生效中 Token</span><b id="curToken">—</b></div>
+            <div class="kv"><span>激活码</span><b id="kCode">—</b></div>
           </div>
-          <div class="row sub" id="rowSoloColor" style="display:none">
-            <div><div class="lb">单色</div><div class="ds">15 颗同一个颜色，亮度仍跟着音乐起伏</div></div>
-            <input type="color" id="inSoloColor" value="#FF8C1A" oninput="ambSoloColor(this.value)"
-                   style="width:60px;height:30px;flex:none">
-          </div>
-          <div class="row sub" id="rowAmbMs">
-            <div><div class="lb">多彩速度</div><div class="ds">隔多久换一次颜色：越往右越慢（60ms ~ 3000ms）</div></div>
-            <div style="width:150px;flex:none">
-              <input type="range" id="rgAmbMs" min="60" max="3000" step="20" value="600"
-                     oninput="ambMsLive(this.value)">
-              <div class="ds" id="lbAmbMs">600ms</div>
+
+          <div class="card" id="cardSrc">
+            <div class="ttl">音乐源 <span class="hint">每行一个 index.json</span></div>
+            <textarea id="inIdx" placeholder="http://192.168.2.189:8100/index.json"></textarea>
+            <div class="btns" style="margin-top:10px">
+              <button class="btn pri" onclick="saveIndex()">保存并重载</button>
+              <button class="btn" onclick="act('reload')">仅重载</button>
             </div>
-          </div>
-          <div class="row">
-            <div><div class="lb">唤醒灯</div><div class="ds">唤醒时亮起，定格在收音方向（24 颗拾音灯）</div></div>
-            <div class="sw" id="swWkL" onclick="tg('swWkL','wakeLight',1)"></div>
-          </div>
-          <div class="row">
-            <div><div class="lb">聆听灯</div><div class="ds">小智在听就亮（同一组拾音灯），思考/播报/说完收工就灭</div></div>
-            <div class="sw" id="swLsL" onclick="tg('swLsL','listenLight',1)"></div>
-          </div>
-          <div class="row">
-            <div><div class="lb">播报灯</div><div class="ds">识别中与小智说话期间的蓝色氛围环</div></div>
-            <div class="sw" id="swBsL" onclick="tg('swBsL','busyLight',1)"></div>
-          </div>
-          <div class="row">
-            <div><div class="lb">夜灯</div><div class="ds">总开关：开 = 按下面选的组亮灯；关 = 全灭、灯效恢复正常。★ 夜灯期间上面四项灯效全部停用</div></div>
-            <div class="sw" id="swNight" onclick="nightToggle()"></div>
-          </div>
-          <div class="row sub">
-            <div><div class="lb">亮哪一组</div><div class="ds">只是「开灯时亮哪一组」的选择，★ 不是开关 —— 夜灯关着时改它不会点灯</div></div>
-            <div class="seg" id="segNightPart" style="flex:none">
-              <div data-v="both" onclick="nightPart('both')">都亮</div>
-              <div data-v="top" onclick="nightPart('top')">只顶部</div>
-              <div data-v="amb" onclick="nightPart('amb')">只底部</div>
+            <div id="srcList" style="margin-top:10px"></div>
+
+            <div class="ttl" style="margin-top:16px">曲目数量 <span class="hint">本地 / 在线各一栏</span></div>
+            <div class="inline">
+              <span class="lb" style="min-width:60px">本地</span>
+              <input type="number" id="inQlim" min="0" max="2000" placeholder="300">
+              <button class="btn sm" onclick="saveQlim()">应用</button>
             </div>
+            <div class="inline" style="margin-top:8px">
+              <span class="lb" style="min-width:60px">在线</span>
+              <input type="number" id="inOlim" min="10" max="300" placeholder="300">
+              <button class="btn sm" onclick="saveOlim()">应用</button>
+            </div>
+            <div class="note" style="margin-top:6px"><b>本地</b>：列表最多显示多少首，「随便听」也按这个数挑；
+              <b>0 = 不限制</b>（列全部）。<br>
+              <b>在线</b>：所有从 NAS 拉在线歌的途径统一按这个数 —— 语音说「播放周杰伦的歌」补的在线曲目、
+              「随机播放在线音乐」、页面「在线搜歌」，都是同一个上限（10~300，300 = NAS 一次能给的上限）。<br>
+              在线曲目只是拉列表，真正播放那一刻才取链 ⇒ 多拿不花时间。</div>
           </div>
-          <div class="row sub">
-            <div><div class="lb">夜灯颜色</div><div class="ds">底部氛围灯的颜色（顶部那 24 颗是白色，改不了）</div></div>
-            <input type="color" id="inNightColor" value="#ff8c1a" oninput="nightColor(this.value)"
-                   style="width:56px;height:30px;flex:none;padding:0;border:none;background:none">
-          </div>
-          <!-- ★ 亮度上限 100：实测原厂 PlayerVisualizer.setLumaGain() 只收 0..100 -->
-          <div class="row sub">
-            <div><div class="lb">底部亮度 <span id="lbNightLuma">30%</span></div>
-              <div class="ds">亮度不建议超过 60%，过高会导致发热，严重影响灯条寿命</div></div>
-            <input type="range" id="rgNightLuma" min="0" max="100" value="30"
-                   oninput="nightLumaLive(this.value)"
-                   style="width:140px;flex:none">
-          </div>
-        </div>
         </div>
 
         <div class="col-stack">
-        <div class="card" id="cardAudio">
-          <div class="ttl">音频与行为 <span class="hint">上行采集与播放让路</span></div>
-          <div class="lb" style="font-size:12px;color:var(--tx3);margin-bottom:6px">上行增益（越大越灵敏）</div>
-          <div class="seg" id="segGain">
-            <div data-v="1">1</div><div data-v="4">4</div><div data-v="8">8</div>
-            <div data-v="16">16</div><div data-v="32">32</div>
-          </div>
-          <div class="row" style="margin-top:10px">
-            <div><div class="lb">上行 ALC</div><div class="ds">自动补偿原厂 AGC 漂移；与固定增益互斥</div></div>
-            <div class="sw" id="swAlc" onclick="tg('swAlc','alc')"></div>
-          </div>
-          <div class="row">
-            <div><div class="lb">丢弃唤醒词音频</div><div class="ds">不把「小智小智」这截上行发给服务器</div></div>
-            <div class="sw" id="swDw" onclick="tg('swDw','dropWake')"></div>
-          </div>
-          <div class="note" id="chainNote">采集链路：—</div>
+          <div class="card" id="cardAudio">
+            <div class="ttl">音频与行为 <span class="hint">上行采集与播放让路</span></div>
+            <div class="lb" style="font-size:12px;color:var(--tx3);margin-bottom:6px">上行增益（越大越灵敏）</div>
+            <div class="seg" id="segGain">
+              <div data-v="1">1</div><div data-v="4">4</div><div data-v="8">8</div>
+              <div data-v="16">16</div><div data-v="32">32</div>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <div><div class="lb">上行 ALC</div><div class="ds">自动补偿原厂 AGC 漂移；与固定增益互斥</div></div>
+              <div class="sw" id="swAlc" onclick="tg('swAlc','alc')"></div>
+            </div>
+            <div class="row">
+              <div><div class="lb">丢弃唤醒词音频</div><div class="ds">不把「小智小智」这截上行发给服务器</div></div>
+              <div class="sw" id="swDw" onclick="tg('swDw','dropWake')"></div>
+            </div>
+            <div class="note" id="chainNote">采集链路：—</div>
 
-          <div class="ttl" style="margin-top:14px">行为</div>
-          <div class="row">
-            <div><div class="lb">提示音</div><div class="ds">唤醒「叮」与断连提示音</div></div>
-            <div class="sw" id="swSnd" onclick="tg('swSnd','sound')"></div>
-          </div>
-          <div class="row">
-            <div><div class="lb">会话日志落盘</div><div class="ds">files/r1client.log，256KB 轮转</div></div>
-            <div class="sw" id="swLog" onclick="tg('swLog','log')"></div>
-          </div>
-          <div class="row">
-            <div><div class="lb">空闲自动断开</div><div class="ds">60s 空闲自动断开（关 = 90s）；抢在小智告别语前挂断、本地补一声</div></div>
-            <div class="sw" id="swAd" onclick="tg('swAd','autoDisconnect')"></div>
-          </div>
-          <div class="row">
-            <div><div class="lb">音乐为小智让路</div><div class="ds">小智开口即暂停；说完等 2.5s 没下文才接回（期间又开口则继续让路）</div></div>
-            <div class="sw" id="swMp" onclick="tg('swMp','musicPause')"></div>
-          </div>
-          <div class="row">
-            <div><div class="lb">自定义音乐库</div><div class="ds">关 = 用小智服务器自带音乐（会断开当前连接）</div></div>
-            <div class="sw" id="swMm" onclick="tg('swMm','myMusic')"></div>
-          </div>
-          <div class="row">
-            <div><div class="lb">显示自定义歌曲名</div><div class="ds">开 = 收藏列表只显示导入时的自定义名（忽略匹配到的真名）；关 = 有匹配显示匹配名，无匹配显示自定义名</div></div>
-            <div class="sw" id="swFavCustom" onclick="tgFavCustom()"></div>
-          </div>
-        </div>
-
-        <div class="card" id="cardEng">
-          <div class="ttl">播放引擎 <span class="hint" id="engHint">—</span></div>
-          <div class="btns" style="margin-top:8px">
-            <button class="btn" id="btnEngExo" onclick="setEngine('exo')">ExoPlayer 2.18</button>
-            <button class="btn" id="btnEngMp" onclick="setEngine('mp')">MediaPlayer（原厂）</button>
-          </div>
-          <div class="note" style="margin-top:8px">
-            切换会重启 <b>:NetPlayer</b> 播放进程（音乐断约 5 秒，队列和播放位置会重来）。
-            <b>ExoPlayer</b>：起播快、重复 play 幂等（电台不再卡顿）、拖动 seek 可用；
-            <b>MediaPlayer</b>：原厂 NuPlayer，兼容性最好（老 FLAC/APE 之类的兜底），
-            但电台起播后会卡 3 秒、seek 走原厂那条更慢的路。
+            <div class="ttl" style="margin-top:14px">行为</div>
+            <div class="row">
+              <div><div class="lb">提示音</div><div class="ds">唤醒「叮」与断连提示音</div></div>
+              <div class="sw" id="swSnd" onclick="tg('swSnd','sound')"></div>
+            </div>
+            <div class="row">
+              <div><div class="lb">会话日志落盘</div><div class="ds">files/r1client.log，256KB 轮转</div></div>
+              <div class="sw" id="swLog" onclick="tg('swLog','log')"></div>
+            </div>
+            <div class="row">
+              <div><div class="lb">空闲自动断开</div><div class="ds">60s 空闲自动断开（关 = 90s）；抢在小智告别语前挂断、本地补一声</div></div>
+              <div class="sw" id="swAd" onclick="tg('swAd','autoDisconnect')"></div>
+            </div>
+            <div class="row">
+              <div><div class="lb">音乐为小智让路</div><div class="ds">小智开口即暂停；说完等 2.5s 没下文才接回（期间又开口则继续让路）</div></div>
+              <div class="sw" id="swMp" onclick="tg('swMp','musicPause')"></div>
+            </div>
+            <div class="row">
+              <div><div class="lb">自定义音乐库</div><div class="ds">关 = 用小智服务器自带音乐（会断开当前连接）</div></div>
+              <div class="sw" id="swMm" onclick="tg('swMm','myMusic')"></div>
+            </div>
+            <div class="row">
+              <div><div class="lb">显示自定义歌曲名</div><div class="ds">开 = 收藏列表只显示导入时的自定义名（忽略匹配到的真名）；关 = 有匹配显示匹配名，无匹配显示自定义名</div></div>
+              <div class="sw" id="swFavCustom" onclick="tgFavCustom()"></div>
+            </div>
           </div>
 
-          <div class="ttl" style="margin-top:16px">安装到桌面 <span class="hint">PWA</span></div>
-          <div class="note" id="instNote" style="margin:0">检查中…</div>
-          <div class="btns" style="margin-top:10px">
-            <button class="btn" id="btnInstall" onclick="doInstall()">安装应用</button>
-            <button class="btn" id="btnCopyFlag" onclick="copyFlag()" style="display:none">复制地址</button>
+          <div class="card" id="cardEng">
+            <div class="ttl">播放引擎 <span class="hint" id="engHint">—</span></div>
+            <div class="btns" style="margin-top:8px">
+              <button class="btn" id="btnEngExo" onclick="setEngine('exo')">ExoPlayer 2.18</button>
+              <button class="btn" id="btnEngMp" onclick="setEngine('mp')">MediaPlayer（原厂）</button>
+            </div>
+            <div class="note" style="margin-top:8px">
+              切换会重启 <b>:NetPlayer</b> 播放进程（音乐断约 5 秒，队列和播放位置会重来）。
+              <b>ExoPlayer</b>：起播快、重复 play 幂等（电台不再卡顿）、拖动 seek 可用；
+              <b>MediaPlayer</b>：原厂 NuPlayer，兼容性最好（老 FLAC/APE 之类的兜底），
+              但电台起播后会卡 3 秒、seek 走原厂那条更慢的路。
+            </div>
           </div>
-        </div>
-
-        <div class="card" id="cardConn">
-          <div class="ttl">连接设置 <span class="hint" id="btHint">—</span></div>
-          <div class="btns" style="margin-top:8px">
-            <button class="btn pri" id="btnBtOn" onclick="btToggle()">打开蓝牙</button>
-            <button class="btn" onclick="btScan()">扫描设备</button>
-            <button class="btn" id="btnBtDisc" onclick="btDisc()" title="只开放 60 秒：连上自动收回，没人连 1 分钟后自动收回">可被搜到：关（60 秒）</button>
-          </div>
-          <div class="note" id="btNote" style="margin-top:8px">—</div>
-          <div id="btList" class="vscroll"></div>
-
-          <div class="ttl" style="margin-top:14px">外部播放源 <span class="hint">DLNA / AirPlay</span></div>
-          <div class="kv"><span>DLNA</span><b id="kDlna">—</b></div>
-          <div class="kv"><span>AirPlay</span><b id="kAir">—</b></div>
-          <div class="btns" style="margin-top:10px">
-            <button class="btn pri" id="btnDlna" onclick="svcToggle('dlna')">开 DLNA</button>
-            <button class="btn pri" id="btnAir" onclick="svcToggle('airplay')">开 AirPlay</button>
-          </div>
-          <div class="note" id="svcNote" style="margin-top:8px">—</div>
-          <div class="note" style="margin-top:6px">开的是<b>程序里的功能</b>（AIDL 的
-            <code>startServer()</code> / <code>stopServer()</code>），<b>进程保留</b>。<br>
-            ★ 原厂代码里<b>从来没调用过 startServer</b> —— 这就是手机搜不到 DLNA、
-            AirPlay 也不广播的根因：不是开关被关，是没人去开。<br>
-            ★ 状态不靠记录：DLNA 开着就占 <code>UDP 1900</code>(SSDP)，AirPlay 开着就占
-            <code>TCP 5002</code>(RAOP)，直接读内核 socket 表，功能死了状态立刻跟着变。</div>
-        </div>
-
-        <div class="card" id="cardDev">
-          <div class="ttl">设备状态 <span class="hint">进这页每 5 秒自动刷</span><span
-            class="lnk" onclick="loadDev(1)">手动刷新</span></div>
-          <div class="kv"><span>CPU 占用</span><b id="kCpu">—</b></div>
-          <div class="kv"><span>内存占用</span><b id="kMem">—</b></div>
-          <div class="kv"><span>温度</span><b id="kTemp">—</b></div>
-          <div class="kv"><span>存储空间</span><b id="kDisk">—</b></div>
-          <div class="kv"><span>进程</span><b id="kProc">—</b></div>
-          <div class="note" id="cleanNote" style="margin-top:8px">—</div>
-          <div class="btns" style="margin-top:10px">
-            <button class="btn dgr" id="btnClean" onclick="doClean()">一键清理无用进程</button>
-            <button class="btn" onclick="doRestore()">恢复已禁用服务</button>
-          </div>
-          <div class="note" style="margin-top:6px">禁用清单共 16 个（电话/下载/VPN/定位/
-            产测/OTA/bugreport/ijetty 之类音箱上用不到的），只禁<b>已安装</b>的那几个，一个不多禁；
-            再清一遍 /data 缓存。<br>
-            保护名单（launcher / systemtool / netctl / 蓝牙 / 播放 / 小智 / 包安装容器）一律不碰。<br>
-            用的是 <b>pm hide</b>（包级停用）—— 直接 kill 不管用：同 uid 的会被系统拉回来，
-            别人的 uid 又杀不动（Operation not permitted）。</div>
-          <div class="kv"><span>Device ID</span><b id="kDid">—</b></div>
-          <div class="kv"><span>Client ID</span><b id="kCid">—</b></div>
-          <div class="kv"><span>本机 IP</span><b id="kIp">—</b></div>
-          <div class="kv"><span>会话状态</span><b id="kSt">—</b></div>
-          <div class="kv"><span>上行电平</span><b id="kRaw">—</b></div>
-          <div class="btns" style="margin-top:12px">
-            <button class="btn dgr" onclick="doRestart()">重启小智</button>
-            <button class="btn dgr" onclick="doReboot()">重启音箱</button>
-          </div>
-          <div class="note" style="margin-top:6px">「重启音箱」= 整机重启，约 30s；
-            我们的进程是 u0_a8（没有 REBOOT 权限），靠 adb 回环连 adbd 实现。</div>
-        </div>
-        </div>
-      </div>
-
-      <div class="card" id="cardLog">
-        <div class="ttl">会话日志 <span class="hint">我说了什么 / 小智回了什么</span></div>
-        <div class="row">
-          <div><div class="lb">仅显示对话</div><div class="ds">滤掉内部调试行，只看一问一答</div></div>
-          <div class="sw" id="swChat" onclick="tgChat()"></div>
-        </div>
-        <div class="row">
-          <div><div class="lb">自动刷新</div><div class="ds">每 5 秒拉一次（切走这一页就停）</div></div>
-          <div class="sw" id="swAuto" onclick="tgAuto()"></div>
-        </div>
-        <div class="btns" style="margin-top:10px">
-          <button class="btn pri" onclick="loadLog()">刷新</button>
-          <button class="btn" onclick="loadLog(400)">拉 400 行</button>
-          <button class="btn" onclick="copyLog()">复制</button>
-        </div>
-        <div class="log" id="logBox" style="margin-top:10px;max-height:46vh;overflow:auto">(加载中)</div>
-      </div>
-
-      <div class="card">
-        <div class="ttl">关于与支持</div>
-        <div class="btns">
-          <button class="btn" onclick="showQR('donate')">赞赏</button>
-          <button class="btn" onclick="showQR('group')">讨论群</button>
-        </div>
-        <div class="foot" style="padding-bottom:2px">
-          <div><span id="footVer">—</span> · 仅局域网可达，无鉴权</div>
-          <div>项目地址：<a href="https://github.com/shj4588/Phicomm_R1_XiaoZhi_Client" target="_blank" rel="noopener">https://github.com/shj4588/Phicomm_R1_XiaoZhi_Client</a></div>
         </div>
       </div>
     </section>
+
+    <!-- ================= Tab 6：关于 ================= -->
+    <section id="s-about">
+      <div class="page-desc">版本信息、设备标识与项目支持。</div>
+      <div class="grid2">
+        <div class="card">
+          <div class="ttl">版本信息 <span class="hint">Phicomm R1</span></div>
+          <div class="kv"><span>客户端版本</span><b id="abVer">V2.0.6</b></div>
+          <div class="kv"><span>Device ID</span><b id="abDid">—</b></div>
+          <div class="kv"><span>本机 IP</span><b id="abIp">—</b></div>
+          <div class="kv"><span>访问策略</span><b>仅局域网可达，无鉴权</b></div>
+          <div class="note" style="margin-top:10px"><span id="footVer">—</span></div>
+        </div>
+
+        <div class="card">
+          <div class="ttl">项目与支持</div>
+          <div class="note" style="margin:0 0 12px">项目地址：<a href="https://github.com/shj4588/Phicomm_R1_XiaoZhi_Client" target="_blank" rel="noopener" style="color:var(--primary)">https://github.com/shj4588/Phicomm_R1_XiaoZhi_Client</a></div>
+          <div class="btns">
+            <button class="btn pri" onclick="showQR('donate')">赞赏</button>
+            <button class="btn" onclick="showQR('group')">讨论群</button>
+          </div>
+          <div class="note" style="margin-top:10px">本项目完全免费，是否捐赠不影响功能使用；有问题可进 QQ 玩机讨论群交流。</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- 手机端底部「更多」抽屉 -->
+<div class="more-ov" id="moreSheet" onclick="toggleMore(0)">
+  <div class="more-sheet" onclick="event.stopPropagation()">
+    <h3>更多</h3>
+    <div class="btns">
+      <button class="btn" onclick="toggleMore(0);tab('set')">⚙ 设置（服务器 / 音频 / 音乐源 / 引擎）</button>
+      <button class="btn" onclick="toggleMore(0);tab('about')">ⓘ 关于与支持</button>
+      <button class="btn" onclick="toggleMore(0);toggleTheme()">◐ 切换明暗主题</button>
+      <button class="btn" onclick="toggleMore(0)">取消</button>
+    </div>
   </div>
 </div>
 
@@ -2086,24 +2249,29 @@ function vpToggle() {
 
 /* ---------- Tab ---------- */
 function tab(t) {
+  if (!$("s-" + t)) t = "play";
   curTab = t;
   try { localStorage.setItem("r1_tab", t); } catch (e) {}
   var secs = document.querySelectorAll("section");
   for (var i = 0; i < secs.length; i++) secs[i].className = (secs[i].id === "s-" + t) ? "on" : "";
   var tabs = document.querySelectorAll(".tabbar div");
   for (var j = 0; j < tabs.length; j++) {
-    tabs[j].className = (tabs[j].getAttribute("data-t") === t) ? "on" : "";
+    var on = (tabs[j].getAttribute("data-t") === t);
+    if (tabs[j].classList) tabs[j].classList.toggle("on", on);
+    else tabs[j].className = on ? "on" : "";
   }
   var pt = $("pageTitle");
   if (pt) {
-    var titles = { play: "播放", music: "音乐", alarm: "闹钟", set: "设置" };
+    var titles = { play: "概览", music: "内容", device: "设备", alarm: "工具", set: "设置", about: "关于" };
     pt.textContent = titles[t] || "控制台";
   }
   window.scrollTo(0, 0);
   if (t === "alarm") loadAlarm();
-  // 重启后 player 起得晚：进播放/音乐页时立刻重试一次 WS 并补数据，别干等 5s 轮询
+  // 重启后 player 起得晚：进概览/内容页时立刻重试一次 WS 并补数据，别干等 5s 轮询
   if (t === "play" || t === "music") { wsInit(); wsAsk("get_info"); wsAsk("list"); }
-  if (t === "music") { loadFav(); }          // pl-1.6.42：进音乐页就拉一次收藏
+  if (t === "play" || t === "about") { loadDev(); }
+  if (t === "music") { loadFav(); }          // pl-1.6.42：进内容页就拉一次收藏
+  if (t === "device") { loadDev(); loadBt(); loadSvc(); loadLog(); }
   /* 进这页就采，别等轮询；pl-1.6.79：日志从独立 tab 搬到这里，顺手拉一次 */
   if (t === "set") { loadDev(); loadBt(); loadSvc(); renderEngine(); loadLog(); }
 }
@@ -2163,7 +2331,7 @@ function tgAuto() {
   if (logTimer) { clearInterval(logTimer); logTimer = null; }
   /* pl-1.6.79：日志搬到设置页了 —— 只有停在这一页才刷，别在别的页白拉 8088 */
   if (autoLog) logTimer = setInterval(function () {
-    if (curTab === "set") loadLog();
+    if (curTab === "set" || curTab === "device") loadLog();
   }, 5000);
 }
 
@@ -4253,6 +4421,7 @@ function devStat(o) {
   var top = (o.top && o.top.length) ? o.top[0] : null;
   set("kProc", (o.procCount || 0) + " 个"
     + (top ? " · 最大 " + top.name.replace("com.phicomm.speaker.", "") + " " + mb(top.rss) : ""));
+  syncOverviewDev(o);
 
   var n = $("cleanNote"), b = $("btnClean");
   var cl = o.cleanable || [];
@@ -4663,6 +4832,7 @@ function load() {
     $("kDid").textContent = actv.deviceId || "—";
     $("kCid").textContent = actv.clientId || "—";
     $("footVer").textContent = "v" + S.ver + " · 已运行 " + upCn(S.uptimeSec) + " · 端口 " + S.port;
+    syncOverviewStatus();
 
     var sv = S.server || {};
     $("curOta").textContent = sv.ota || "—";
@@ -5609,10 +5779,13 @@ function wsDemo() {
      250ms 只是为了「到点就 +1 秒」够精细（不发请求），
      显示值永远是整秒递增，暂停/缓冲/没出声都冻住。 */
   setInterval(tickPos, 250);
-  // 设备状态：只在设置页可见时采（CPU 要读 /proc/stat），5s 一轮
-  setInterval(function () { if (curTab === "set") loadDev(); }, 5000);
+  // 设备状态：概览/设备/设置页可见时 5s 一轮
+  setInterval(function () {
+    if (curTab === "set") loadDev();
+    else if (curTab === "device" || curTab === "play") loadDev();
+  }, 5000);
   // 蓝牙 / 外部播放源：状态变化不频繁，10s 一轮（扫描期间上面会额外补拉）
-  setInterval(function () { if (curTab === "set") { loadBt(); loadSvc(); } }, 10000);
+  setInterval(function () { if (curTab === "set" || curTab === "device") { loadBt(); loadSvc(); } }, 10000);
   setInterval(function () { if (!wsOK && !wsAbsent) wsInit(); }, 5000);
 
   // 回到前台立刻补一次
@@ -6757,7 +6930,8 @@ function topRefreshNow() {
   try { poll(); } catch (e) {}
   try { if (curTab === "alarm") loadAlarm(); } catch (e) {}
   try { if (curTab === "music") loadFav(); } catch (e) {}
-  try { if (curTab === "set") { loadDev(1); loadBt(); loadSvc(); loadLog(); } } catch (e) {}
+  try { if (curTab === "play" || curTab === "about") loadDev(1); } catch (e) {}
+  try { if (curTab === "device" || curTab === "set") { loadDev(1); loadBt(); loadSvc(); loadLog(); } } catch (e) {}
   toast("已刷新");
 }
 function jumpSetCard(id) {
@@ -6769,6 +6943,100 @@ function jumpSetCard(id) {
       window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
     }
   }, 40);
+}
+function devSub(k) {
+  var bs = document.querySelectorAll("#devSubTabs button");
+  for (var i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-ds") === k) ? "on" : "";
+  var ps = ["net", "light", "maint", "log"];
+  for (var j = 0; j < ps.length; j++) {
+    var el = $("devP-" + ps[j]);
+    if (el) el.className = "subpane" + (ps[j] === k ? " on" : "");
+  }
+  if (k === "net") { try { loadBt(); loadSvc(); } catch (e) {} }
+  if (k === "maint") { try { loadDev(1); } catch (e) {} }
+  if (k === "log") { try { loadLog(); } catch (e) {} }
+}
+function toolSub(k) {
+  var bs = document.querySelectorAll("#toolSubTabs button");
+  for (var i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-ts") === k) ? "on" : "";
+  var ps = ["alarm", "direct", "pwa"];
+  for (var j = 0; j < ps.length; j++) {
+    var el = $("toolP-" + ps[j]);
+    if (el) el.className = "subpane" + (ps[j] === k ? " on" : "");
+  }
+  if (k === "alarm") { try { loadAlarm(); } catch (e) {} }
+}
+function musicSub(k) {
+  var bs = document.querySelectorAll("#musicSubTabs button");
+  for (var i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-ms") === k) ? "on" : "";
+  var grid = $("musicGrid"), colL = $("musicColL"), colR = $("musicColR");
+  var map = { search: "mCardSearch", prog: "mCardProg", radio: "mCardRadio", fav: "mCardFav" };
+  var all = (k === "all");
+  for (var m in map) {
+    var c = $(map[m]);
+    if (c) c.style.display = (all || m === k) ? "" : "none";
+  }
+  if (colL) colL.style.display = (all || k === "search" || k === "prog") ? "" : "none";
+  if (colR) colR.style.display = (all || k === "radio" || k === "fav") ? "" : "none";
+  if (grid) grid.className = all ? "grid2" : "grid2 single-focus";
+}
+function jumpDev(sub) {
+  tab("device");
+  devSub(sub || "net");
+}
+function jumpTool(sub) {
+  tab("alarm");
+  toolSub(sub || "alarm");
+}
+function toggleMore(open) {
+  var el = $("moreSheet");
+  if (!el) return;
+  el.className = open ? "more-ov open" : "more-ov";
+}
+function syncOverviewStatus() {
+  var actv = S.activation || {};
+  function s(id, v) { var e = $(id); if (e) e.textContent = v; }
+  var ver = S.ver ? (/^p[lv]-/.test(S.ver) ? S.ver : "v" + S.ver) : "—";
+  var ip = S.ip || (location.hostname || "—");
+  var port = S.port || location.port || "8080";
+  var url = (ip && ip !== "—") ? ("http://" + ip + ":" + port + "/") : location.href;
+  var st = stCn((S.session && S.session.state) || "—");
+  s("hDevVer", ver + (S.uptimeSec != null ? " · 运行 " + upCn(S.uptimeSec) : ""));
+  s("hDevDid", actv.deviceId || "—");
+  s("hDevCode", actv.code || "已绑定 / 无待激活码");
+  s("hDevSt", st);
+  s("hNetIp", ip);
+  s("hNetUrl", url);
+  s("hNetWs", wsAbsent ? "player 直供（HTTP 8080）" : ((S.ws && S.ws.open) ? "WS 已连接" : "WS 重连中"));
+  s("abVer", ver + " (V2.0.6)");
+  s("abDid", actv.deviceId || "—");
+  s("abIp", ip);
+}
+function syncOverviewDev(o) {
+  if (!o) return;
+  var mb = function (kb) { return Math.round(kb / 1024) + "MB"; };
+  function s(id, v) { var e = $(id); if (e) e.textContent = v; }
+  s("hCpu", o.cpuPct >= 0 ? o.cpuPct + "%" : "—");
+  s("hCpuSub", o.cores ? (o.cores + " 核" + ((o.coreMhz && o.coreMhz.length) ? " · " + o.coreMhz[0] + "MHz" : "")) : "CPU 采样");
+  s("hMem", o.memTotalKb ? (o.memUsedPct + "%") : "—");
+  s("hMemSub", o.memTotalKb ? (mb(o.memTotalKb - o.memAvailKb) + " / " + mb(o.memTotalKb)) : "内存");
+  s("hTemp", o.tempC >= 0 ? (o.tempC + "°C") : "—");
+  s("hDisk", o.diskTotalMb ? (o.diskUsedPct + "%") : "—");
+  s("hDiskSub", o.diskTotalMb ? ("剩 " + o.diskAvailMb + "MB") : "存储");
+  var top = (o.top && o.top.length) ? o.top[0] : null;
+  s("hProc", (o.procCount || 0) + " 个" + (top ? " · " + top.name.replace("com.phicomm.speaker.", "") + " " + mb(top.rss) : ""));
+}
+function copyHomeInfo(kind) {
+  var txt = (kind === "ip") ? ($("hNetIp") ? $("hNetIp").textContent : "") : ($("hNetUrl") ? $("hNetUrl").textContent : "");
+  if (!txt || txt === "—") { toast("暂无可复制内容"); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function () { toast("已复制：" + txt); }, function () { toast(txt); });
+  } else {
+    var ta = document.createElement("textarea");
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("已复制：" + txt); } catch (e) { toast(txt); }
+    document.body.removeChild(ta);
+  }
 }
 
 (function () {
