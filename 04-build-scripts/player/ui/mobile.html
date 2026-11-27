@@ -32,7 +32,9 @@
 
   /* 预设 1：极简黑白（默认） */
   --acc-l:#111113; --acc-on-l:#ffffff; --acc-soft-l:rgba(17,17,19,.08);
+  --acc-g1-l:#3f3f46; --acc-g2-l:#111113; --acc-glow-l:rgba(17,17,19,.30);
   --acc-d:#ffffff; --acc-on-d:#0a0a0c; --acc-soft-d:rgba(255,255,255,.14);
+  --acc-g1-d:#ffffff; --acc-g2-d:#cbd5e1; --acc-glow-d:rgba(255,255,255,.22);
 
   --heart-l:#e11d48; --heart-d:#fb7185;
   --ok-l:#10b981; --ok-d:#34d399;
@@ -41,6 +43,8 @@
   --bg:var(--bg-l); --surf:var(--surf-l); --surf2:var(--surf2-l); --surf3:var(--surf3-l);
   --bd:var(--bd-l); --tx:var(--tx-l); --tx2:var(--tx2-l); --tx3:var(--tx3-l);
   --acc:var(--acc-l); --acc-on:var(--acc-on-l); --acc-soft:var(--acc-soft-l);
+  --acc-g1:var(--acc-g1-l); --acc-g2:var(--acc-g2-l); --acc-glow:var(--acc-glow-l);
+  --acc-bg:var(--acc); --acc-sh:0 10px 24px rgba(0,0,0,.22); --acc-sh-sm:none;
   --heart:var(--heart-l); --ok:var(--ok-l); --err:var(--err-l);
   --glass:var(--glass-l); --scrim:var(--scrim-l); --art-op:var(--art-op-l);
   --sb-thumb:var(--sb-l); --sb-track:transparent;
@@ -50,7 +54,9 @@
 /* 预设 2：靛蓝星夜 */
 :root[data-preset="indigo"]{
   --acc-l:#4338ca; --acc-on-l:#ffffff; --acc-soft-l:rgba(67,56,202,.11);
+  --acc-g1-l:#7c3aed; --acc-g2-l:#3b5bdb; --acc-glow-l:rgba(79,70,229,.38);
   --acc-d:#818cf8; --acc-on-d:#0f0d24; --acc-soft-d:rgba(129,140,248,.18);
+  --acc-g1-d:#a78bfa; --acc-g2-d:#6366f1; --acc-glow-d:rgba(129,140,248,.36);
   --bg-l:#f7f8fc; --bg-d:#0b0c16;
   --scrim-l:linear-gradient(180deg, rgba(247,248,252,.48) 0%, rgba(247,248,252,.84) 52%, rgba(247,248,252,.97) 100%);
   --scrim-d:linear-gradient(180deg, rgba(11,12,22,.42) 0%, rgba(11,12,22,.80) 54%, rgba(11,12,22,.97) 100%);
@@ -58,7 +64,9 @@
 /* 预设 3：海盐青蓝 */
 :root[data-preset="ocean"]{
   --acc-l:#0369a1; --acc-on-l:#ffffff; --acc-soft-l:rgba(3,105,161,.11);
+  --acc-g1-l:#06b6d4; --acc-g2-l:#0369a1; --acc-glow-l:rgba(3,105,161,.36);
   --acc-d:#38bdf8; --acc-on-d:#041520; --acc-soft-d:rgba(56,189,248,.16);
+  --acc-g1-d:#67e8f9; --acc-g2-d:#0284c7; --acc-glow-d:rgba(56,189,248,.34);
   --bg-l:#f5f9fc; --bg-d:#08101a;
   --scrim-l:linear-gradient(180deg, rgba(245,249,252,.48) 0%, rgba(245,249,252,.84) 52%, rgba(245,249,252,.97) 100%);
   --scrim-d:linear-gradient(180deg, rgba(8,16,26,.42) 0%, rgba(8,16,26,.80) 54%, rgba(8,16,26,.97) 100%);
@@ -66,7 +74,9 @@
 /* 预设 4：森野翠绿 */
 :root[data-preset="emerald"]{
   --acc-l:#047857; --acc-on-l:#ffffff; --acc-soft-l:rgba(4,120,87,.11);
+  --acc-g1-l:#10b981; --acc-g2-l:#047857; --acc-glow-l:rgba(5,150,105,.36);
   --acc-d:#34d399; --acc-on-d:#041a12; --acc-soft-d:rgba(52,211,153,.16);
+  --acc-g1-d:#6ee7b7; --acc-g2-d:#059669; --acc-glow-d:rgba(52,211,153,.34);
   --bg-l:#f5faf7; --bg-d:#08120e;
   --scrim-l:linear-gradient(180deg, rgba(245,250,247,.48) 0%, rgba(245,250,247,.84) 52%, rgba(245,250,247,.97) 100%);
   --scrim-d:linear-gradient(180deg, rgba(8,18,14,.42) 0%, rgba(8,18,14,.80) 54%, rgba(8,18,14,.97) 100%);
@@ -74,7 +84,9 @@
 /* 预设 5：暮光绯紫 */
 :root[data-preset="rose"]{
   --acc-l:#be185d; --acc-on-l:#ffffff; --acc-soft-l:rgba(190,24,93,.10);
+  --acc-g1-l:#f43f5e; --acc-g2-l:#9d174d; --acc-glow-l:rgba(190,24,93,.38);
   --acc-d:#f472b6; --acc-on-d:#210713; --acc-soft-d:rgba(244,114,182,.16);
+  --acc-g1-d:#fb7185; --acc-g2-d:#db2777; --acc-glow-d:rgba(244,114,182,.35);
   --bg-l:#fcf6f9; --bg-d:#130a10;
   --scrim-l:linear-gradient(180deg, rgba(252,246,249,.48) 0%, rgba(252,246,249,.84) 52%, rgba(252,246,249,.97) 100%);
   --scrim-d:linear-gradient(180deg, rgba(19,10,16,.42) 0%, rgba(19,10,16,.80) 54%, rgba(19,10,16,.97) 100%);
@@ -85,6 +97,7 @@
     --bg:var(--bg-d); --surf:var(--surf-d); --surf2:var(--surf2-d); --surf3:var(--surf3-d);
     --bd:var(--bd-d); --tx:var(--tx-d); --tx2:var(--tx2-d); --tx3:var(--tx3-d);
     --acc:var(--acc-d); --acc-on:var(--acc-on-d); --acc-soft:var(--acc-soft-d);
+    --acc-g1:var(--acc-g1-d); --acc-g2:var(--acc-g2-d); --acc-glow:var(--acc-glow-d);
     --heart:var(--heart-d); --ok:var(--ok-d); --err:var(--err-d);
     --glass:var(--glass-d); --scrim:var(--scrim-d); --art-op:var(--art-op-d);
     --sb-thumb:var(--sb-d);
@@ -95,6 +108,7 @@
   --bg:var(--bg-l); --surf:var(--surf-l); --surf2:var(--surf2-l); --surf3:var(--surf3-l);
   --bd:var(--bd-l); --tx:var(--tx-l); --tx2:var(--tx2-l); --tx3:var(--tx3-l);
   --acc:var(--acc-l); --acc-on:var(--acc-on-l); --acc-soft:var(--acc-soft-l);
+  --acc-g1:var(--acc-g1-l); --acc-g2:var(--acc-g2-l); --acc-glow:var(--acc-glow-l);
   --heart:var(--heart-l); --ok:var(--ok-l); --err:var(--err-l);
   --glass:var(--glass-l); --scrim:var(--scrim-l); --art-op:var(--art-op-l);
   --sb-thumb:var(--sb-l);
@@ -104,6 +118,7 @@
   --bg:var(--bg-d); --surf:var(--surf-d); --surf2:var(--surf2-d); --surf3:var(--surf3-d);
   --bd:var(--bd-d); --tx:var(--tx-d); --tx2:var(--tx2-d); --tx3:var(--tx3-d);
   --acc:var(--acc-d); --acc-on:var(--acc-on-d); --acc-soft:var(--acc-soft-d);
+  --acc-g1:var(--acc-g1-d); --acc-g2:var(--acc-g2-d); --acc-glow:var(--acc-glow-d);
   --heart:var(--heart-d); --ok:var(--ok-d); --err:var(--err-d);
   --glass:var(--glass-d); --scrim:var(--scrim-d); --art-op:var(--art-op-d);
   --sb-thumb:var(--sb-d);
@@ -121,12 +136,21 @@
     --acc:light-dark(var(--acc-l),var(--acc-d));
     --acc-on:light-dark(var(--acc-on-l),var(--acc-on-d));
     --acc-soft:light-dark(var(--acc-soft-l),var(--acc-soft-d));
+    --acc-g1:light-dark(var(--acc-g1-l),var(--acc-g1-d));
+    --acc-g2:light-dark(var(--acc-g2-l),var(--acc-g2-d));
+    --acc-glow:light-dark(var(--acc-glow-l),var(--acc-glow-d));
     --heart:light-dark(var(--heart-l),var(--heart-d));
     --ok:light-dark(var(--ok-l),var(--ok-d));
     --err:light-dark(var(--err-l),var(--err-d));
     --glass:light-dark(var(--glass-l),var(--glass-d));
     --sb-thumb:light-dark(var(--sb-l),var(--sb-d));
   }
+}
+/* 按钮渐变开关开启时：对主按钮、播放键、开关与进度条启用双色斜向渐变 + 柔光 */
+:root[data-grad="1"]{
+  --acc-bg:linear-gradient(135deg, var(--acc-g1) 0%, var(--acc-g2) 100%);
+  --acc-sh:0 10px 26px var(--acc-glow), inset 0 1px 0 rgba(255,255,255,.28);
+  --acc-sh-sm:0 4px 14px var(--acc-glow), inset 0 1px 0 rgba(255,255,255,.22);
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -252,7 +276,7 @@ button,input,select{font-family:inherit}
   box-shadow:0 4px 14px rgba(0,0,0,.12);transition:scale 130ms;
 }
 .lrc-fab:active{scale:.93}
-.lrc-fab.pri{background:var(--acc);color:var(--acc-on);border-color:var(--acc)}
+.lrc-fab.pri{background:var(--acc-bg);color:var(--acc-on);border-color:transparent;box-shadow:var(--acc-sh-sm)}
 .lrc-fab svg{inline-size:13px;block-size:13px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 
 /* 曲目信息行 */
@@ -303,6 +327,11 @@ input[type="range"].rslider::-webkit-slider-runnable-track{
   block-size:var(--slider-track-size);border:0;border-radius:var(--slider-track-radius);
   background:linear-gradient(to right, var(--slider-fill-color) var(--slider-progress), var(--slider-track-color) var(--slider-progress));
 }
+:root[data-grad="1"] input[type="range"].rslider::-webkit-slider-runnable-track{
+  background:
+    linear-gradient(90deg, var(--acc-g1), var(--acc-g2)) 0 0 / var(--slider-progress) 100% no-repeat,
+    var(--slider-track-color);
+}
 input[type="range"].rslider::-webkit-slider-thumb{
   -webkit-appearance:none;appearance:none;
   inline-size:var(--slider-thumb-size);block-size:var(--slider-thumb-size);
@@ -310,9 +339,14 @@ input[type="range"].rslider::-webkit-slider-thumb{
   border:0;border-radius:var(--slider-thumb-radius);
   background:var(--slider-thumb-color);box-shadow:0 1px 5px rgba(0,0,0,.3);
 }
+:root[data-grad="1"] input[type="range"].rslider::-webkit-slider-thumb{
+  background:var(--acc-bg);box-shadow:0 1px 7px var(--acc-glow);
+}
 input[type="range"].rslider::-moz-range-track{block-size:var(--slider-track-size);border:0;border-radius:var(--slider-track-radius);background:var(--slider-track-color)}
 input[type="range"].rslider::-moz-range-progress{block-size:var(--slider-track-size);border-radius:var(--slider-track-radius);background:var(--slider-fill-color)}
+:root[data-grad="1"] input[type="range"].rslider::-moz-range-progress{background:linear-gradient(90deg, var(--acc-g1), var(--acc-g2))}
 input[type="range"].rslider::-moz-range-thumb{inline-size:var(--slider-thumb-size);block-size:var(--slider-thumb-size);border:0;border-radius:var(--slider-thumb-radius);background:var(--slider-thumb-color);box-shadow:0 1px 5px rgba(0,0,0,.3)}
+:root[data-grad="1"] input[type="range"].rslider::-moz-range-thumb{background:var(--acc-bg);box-shadow:0 1px 7px var(--acc-glow)}
 .tm-row{display:flex;justify-content:space-between;font-size:11px;color:var(--tx3);font-family:var(--mono);font-variant-numeric:tabular-nums;margin-top:-2px}
 
 /* ---------- 播控区 ---------- */
@@ -328,9 +362,9 @@ input[type="range"].rslider::-moz-range-thumb{inline-size:var(--slider-thumb-siz
 .tbtn.skip svg{inline-size:26px;block-size:26px;fill:currentColor}
 .tbtn.play{
   inline-size:60px;block-size:60px;border-radius:50%;
-  background:var(--acc);color:var(--acc-on);box-shadow:0 10px 24px rgba(0,0,0,.22);
+  background:var(--acc-bg);color:var(--acc-on);box-shadow:var(--acc-sh);
 }
-.tbtn.play:hover{background:var(--acc);color:var(--acc-on)}
+.tbtn.play:hover{background:var(--acc-bg);color:var(--acc-on)}
 .tbtn.play svg{inline-size:25px;block-size:25px;fill:currentColor}
 .tbtn.stroke svg{inline-size:20px;block-size:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .mode-dot{position:absolute;bottom:3px;font-size:9px;font-weight:800;color:var(--acc);line-height:1}
@@ -433,7 +467,7 @@ input[type="range"].rslider::-moz-range-thumb{inline-size:var(--slider-thumb-siz
   color:var(--tx);font-size:12.5px;font-weight:650;cursor:pointer;flex:none;transition:scale 130ms;
 }
 .btn:active{scale:.96}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-on)}
+.btn.pri{background:var(--acc-bg);border-color:transparent;color:var(--acc-on);box-shadow:var(--acc-sh-sm)}
 .btn.dgr{background:rgba(220,38,38,.12);color:var(--err);border-color:transparent}
 .btn.sm{padding:6px 10px;font-size:12px}
 .btn.full{inline-size:100%}
@@ -471,7 +505,7 @@ input[type="range"].rslider::-moz-range-thumb{inline-size:var(--slider-thumb-siz
   content:"";position:absolute;top:3px;left:3px;inline-size:20px;block-size:20px;
   border-radius:50%;background:var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.28);transition:transform .2s;
 }
-.sw[aria-checked="true"]{background:var(--acc)}
+.sw[aria-checked="true"]{background:var(--acc-bg)}
 .sw[aria-checked="true"]::after{transform:translateX(20px)}
 .swatches{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0 4px}
 .swatch{inline-size:28px;block-size:28px;border-radius:6px;border:1px solid var(--bd);cursor:pointer;padding:0}
@@ -487,9 +521,9 @@ input[type="range"].rslider::-moz-range-thumb{inline-size:var(--slider-thumb-siz
 .al-rp{font-size:11.5px;color:var(--tx3);margin-top:3px}
 .days-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
 .day-btn{padding:8px 0;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--surf2);color:var(--tx2);font-size:12px;font-weight:700;cursor:pointer;text-align:center}
-.day-btn.on{background:var(--acc);border-color:var(--acc);color:var(--acc-on)}
+.day-btn.on{background:var(--acc-bg);border-color:transparent;color:var(--acc-on)}
 
-/* ---------- 配色预设网格（弹窗内） ---------- */
+/* ---------- 配色预设与自由色板（弹窗内） ---------- */
 .preset-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
 .preset-opt{
   display:flex;flex-direction:column;align-items:center;gap:6px;
@@ -498,6 +532,52 @@ input[type="range"].rslider::-moz-range-thumb{inline-size:var(--slider-thumb-siz
 }
 .preset-opt.on{border-color:var(--acc);background:var(--acc-soft);color:var(--tx)}
 .preset-dot{inline-size:22px;block-size:22px;border-radius:50%;border:2px solid rgba(255,255,255,.5);box-shadow:0 2px 6px rgba(0,0,0,.18)}
+
+.cp-box{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.cp-pad{
+  position:relative;inline-size:100%;block-size:144px;border-radius:10px;
+  overflow:hidden;cursor:crosshair;touch-action:none;user-select:none;
+  border:1px solid var(--bd);
+  background:
+    linear-gradient(to top, #000000, rgba(0,0,0,0)),
+    linear-gradient(to right, #ffffff, hsl(var(--cp-h, 220), 100%, 50%));
+}
+.cp-thumb{
+  position:absolute;inline-size:18px;block-size:18px;border-radius:50%;
+  border:2.5px solid #ffffff;box-shadow:0 1px 6px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.18);
+  transform:translate(-50%,-50%);pointer-events:none;left:70%;top:30%;
+}
+.cp-hue{
+  position:relative;inline-size:100%;block-size:18px;border-radius:9px;
+  cursor:ew-resize;touch-action:none;user-select:none;
+  border:1px solid var(--bd);
+  background:linear-gradient(to right,#ff0000 0%,#ffff00 17%,#00ff00 33%,#00ffff 50%,#0000ff 67%,#ff00ff 83%,#ff0000 100%);
+}
+.cp-hthumb{
+  position:absolute;top:50%;inline-size:22px;block-size:22px;border-radius:50%;
+  background:#ffffff;border:2.5px solid #ffffff;
+  box-shadow:0 1px 6px rgba(0,0,0,.38);transform:translate(-50%,-50%);pointer-events:none;left:60%;
+}
+.cp-bar{display:flex;align-items:center;gap:8px}
+.cp-swatch{
+  position:relative;inline-size:36px;block-size:36px;border-radius:var(--r-sm);flex:none;
+  border:1.5px solid var(--bd);overflow:hidden;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12);
+}
+.cp-swatch input[type="color"]{
+  position:absolute;inset:-6px;inline-size:calc(100% + 12px);block-size:calc(100% + 12px);
+  opacity:0;cursor:pointer;border:0;padding:0;
+}
+.cp-hex{
+  flex:1;min-inline-size:0;padding:8px 10px;border-radius:var(--r-sm);
+  border:1px solid var(--bd);background:var(--surf2);color:var(--tx);
+  font-family:var(--mono);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;
+}
+.cp-hex:focus{outline:none;border-color:var(--acc)}
+.cp-demo{
+  flex:none;padding:8px 12px;border-radius:var(--r-sm);border:0;
+  background:var(--acc-bg);color:var(--acc-on);box-shadow:var(--acc-sh-sm);
+  font-size:12px;font-weight:700;white-space:nowrap;
+}
 
 /* ---------- 贴底紧凑迷你播放条 ---------- */
 .mini{
@@ -522,7 +602,7 @@ input[type="range"].rslider::-moz-range-thumb{inline-size:var(--slider-thumb-siz
   inline-size:34px;block-size:34px;border-radius:var(--r-sm);border:0;background:var(--surf2);
   color:var(--tx);cursor:pointer;display:grid;place-items:center;padding:0;flex:none;font-size:13px;
 }
-.mbtn.pri{background:var(--acc);color:var(--acc-on)}
+.mbtn.pri{background:var(--acc-bg);color:var(--acc-on);box-shadow:var(--acc-sh-sm)}
 
 /* ---------- 贴底通栏原生 Tabbar ---------- */
 .bnav{
@@ -592,7 +672,7 @@ dialog.sheet[open]:where(:not([data-closing]))::backdrop{
 #toast{
   position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom, 0px));
   transform:translateX(-50%) translateY(8px);z-index:90;
-  background:var(--acc);color:var(--acc-on);
+  background:var(--acc-bg);color:var(--acc-on);box-shadow:var(--acc-sh-sm);
   padding:8px 16px;border-radius:var(--r-sm);font-size:12.5px;font-weight:650;
   opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-inline-size:88vw;text-align:center;
 }
@@ -948,13 +1028,35 @@ dialog.sheet[open]:where(:not([data-closing]))::backdrop{
       <button type="button" data-m="dark" onclick="setThemeMode('dark')">深色</button>
     </div>
 
+    <div class="row" style="padding:8px 0 10px;border-bottom:1px solid var(--bd)">
+      <div class="r-tx"><div class="r-lb">按钮渐变光泽</div><div class="r-ds">播放键、主按钮与进度条启用双色渐变与柔光</div></div>
+      <button type="button" class="sw" id="swGrad" role="switch" aria-checked="true" aria-label="按钮渐变光泽" onclick="toggleGrad()"></button>
+    </div>
+
     <div class="card-h" style="margin:12px 0 4px"><span>预设主题色</span><small>与 PC 后台独立保存</small></div>
     <div class="preset-grid" id="presetGrid">
-      <button type="button" class="preset-opt" data-p="mono" onclick="setPreset('mono')"><span class="preset-dot" style="background:linear-gradient(135deg,#111113 50%,#e4e4e7 50%)"></span>黑白</button>
-      <button type="button" class="preset-opt" data-p="indigo" onclick="setPreset('indigo')"><span class="preset-dot" style="background:#4f46e5"></span>靛蓝</button>
-      <button type="button" class="preset-opt" data-p="ocean" onclick="setPreset('ocean')"><span class="preset-dot" style="background:#0284c7"></span>海盐</button>
-      <button type="button" class="preset-opt" data-p="emerald" onclick="setPreset('emerald')"><span class="preset-dot" style="background:#059669"></span>森绿</button>
-      <button type="button" class="preset-opt" data-p="rose" onclick="setPreset('rose')"><span class="preset-dot" style="background:#be185d"></span>绯紫</button>
+      <button type="button" class="preset-opt" data-p="mono" onclick="setPreset('mono')"><span class="preset-dot" style="background:linear-gradient(135deg,#3f3f46 0%,#111113 50%,#e4e4e7 50%)"></span>黑白</button>
+      <button type="button" class="preset-opt" data-p="indigo" onclick="setPreset('indigo')"><span class="preset-dot" style="background:linear-gradient(135deg,#7c3aed,#3b5bdb)"></span>靛蓝</button>
+      <button type="button" class="preset-opt" data-p="ocean" onclick="setPreset('ocean')"><span class="preset-dot" style="background:linear-gradient(135deg,#06b6d4,#0369a1)"></span>海盐</button>
+      <button type="button" class="preset-opt" data-p="emerald" onclick="setPreset('emerald')"><span class="preset-dot" style="background:linear-gradient(135deg,#10b981,#047857)"></span>森绿</button>
+      <button type="button" class="preset-opt" data-p="rose" onclick="setPreset('rose')"><span class="preset-dot" style="background:linear-gradient(135deg,#f43f5e,#9d174d)"></span>绯紫</button>
+    </div>
+
+    <div class="cp-box">
+      <div class="card-h" style="margin:2px 0 0"><span>自由色板</span><small id="cpState">拖动色板或滑条实时取色</small></div>
+      <div class="cp-pad" id="cpPad" role="application" aria-label="自定义主题色二维色板">
+        <div class="cp-thumb" id="cpThumb"></div>
+      </div>
+      <div class="cp-hue" id="cpHue" role="slider" aria-label="自定义主题色相" aria-valuemin="0" aria-valuemax="360" aria-valuenow="220">
+        <div class="cp-hthumb" id="cpHThumb"></div>
+      </div>
+      <div class="cp-bar">
+        <label class="cp-swatch" id="cpSwatch" title="打开系统取色器">
+          <input type="color" id="cpNative" value="#4338ca" aria-label="系统取色器">
+        </label>
+        <input type="text" class="cp-hex" id="cpHex" value="#4338CA" maxlength="7" spellcheck="false" autocomplete="off" aria-label="十六进制色值">
+        <span class="cp-demo" id="cpDemo">按钮预览</span>
+      </div>
     </div>
   </div>
 </dialog>
@@ -1065,27 +1167,197 @@ function syncSlider(el) {
   el.style.setProperty("--control-value", el.value);
 }
 
-/* ---------- 5 套预设配色 + 明暗模式（独立保存） ---------- */
+/* ---------- 5 套预设配色 + 自由色板 + 明暗模式（独立保存） ---------- */
 var sysDarkMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 var PRESET_META = {
-  mono:    { l: "#fafafa", d: "#0a0a0c" },
-  indigo:  { l: "#f7f8fc", d: "#0b0c16" },
-  ocean:   { l: "#f5f9fc", d: "#08101a" },
-  emerald: { l: "#f5faf7", d: "#08120e" },
-  rose:    { l: "#fcf6f9", d: "#130a10" }
+  mono:    { l: "#fafafa", d: "#0a0a0c", hex: "#111113" },
+  indigo:  { l: "#f7f8fc", d: "#0b0c16", hex: "#4338ca" },
+  ocean:   { l: "#f5f9fc", d: "#08101a", hex: "#0369a1" },
+  emerald: { l: "#f5faf7", d: "#08120e", hex: "#047857" },
+  rose:    { l: "#fcf6f9", d: "#130a10", hex: "#be185d" }
 };
-function syncThemeUI() {
-  var mode = "", preset = "mono";
-  try { mode = localStorage.getItem("r1_m_theme") || ""; preset = localStorage.getItem("r1_m_preset") || "mono"; } catch (e) {}
-  if (!PRESET_META[preset]) preset = "mono";
+var CUSTOM_VARS = [
+  "--acc-l","--acc-on-l","--acc-soft-l","--acc-g1-l","--acc-g2-l","--acc-glow-l",
+  "--acc-d","--acc-on-d","--acc-soft-d","--acc-g1-d","--acc-g2-d","--acc-glow-d",
+  "--bg-l","--bg-d","--scrim-l","--scrim-d"
+];
+var CP = { h: 245, s: 0.72, v: 0.79 };
+
+function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+function hex2(n) { var s = Math.max(0, Math.min(255, Math.round(n))).toString(16); return s.length < 2 ? "0" + s : s; }
+function rgbToHex(r, g, b) { return "#" + hex2(r) + hex2(g) + hex2(b); }
+function hexToRgb(hex) {
+  if (!hex) return null;
+  var m = String(hex).trim().match(/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+  if (!m) return null;
+  var h = m[1];
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+}
+function hsvToRgb(h, s, v) {
+  h = ((h % 360) + 360) % 360;
+  var c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+  var r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; }
+  else if (h < 120) { r = x; g = c; }
+  else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; }
+  else if (h < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+}
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  var h = 0, s = mx === 0 ? 0 : d / mx, v = mx;
+  if (d !== 0) {
+    if (mx === r) h = 60 * (((g - b) / d) % 6);
+    else if (mx === g) h = 60 * (((b - r) / d) + 2);
+    else h = 60 * (((r - g) / d) + 4);
+    if (h < 0) h += 360;
+  }
+  return { h: h, s: s, v: v };
+}
+function relLum(r, g, b) {
+  function lin(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+function onColor(r, g, b) { return relLum(r, g, b) > 0.32 ? "#0a0a0c" : "#ffffff"; }
+function mixRgb(r1, g1, b1, r2, g2, b2, t) {
+  return {
+    r: Math.round(r1 + (r2 - r1) * t),
+    g: Math.round(g1 + (g2 - g1) * t),
+    b: Math.round(b1 + (b2 - b1) * t)
+  };
+}
+function clearCustomVars() {
+  var st = document.documentElement.style;
+  for (var i = 0; i < CUSTOM_VARS.length; i++) st.removeProperty(CUSTOM_VARS[i]);
+}
+function gradStops(r, g, b) {
+  var hsv = rgbToHsv(r, g, b);
+  if (hsv.s < 0.08) {
+    var g1n = hsvToRgb(0, 0, clamp01(hsv.v + 0.16));
+    var g2n = hsvToRgb(0, 0, clamp01(hsv.v - 0.12));
+    return { g1: rgbToHex(g1n.r, g1n.g, g1n.b), g2: rgbToHex(g2n.r, g2n.g, g2n.b) };
+  }
+  var g1c = hsvToRgb(hsv.h - 20, clamp01(hsv.s * 0.92), clamp01(hsv.v + 0.10));
+  var g2c = hsvToRgb(hsv.h + 18, clamp01(hsv.s * 1.06), clamp01(hsv.v - 0.10));
+  return { g1: rgbToHex(g1c.r, g1c.g, g1c.b), g2: rgbToHex(g2c.r, g2c.g, g2c.b) };
+}
+function applyCustomVars(hex) {
+  var c = hexToRgb(hex); if (!c) return null;
+  var hsv = rgbToHsv(c.r, c.g, c.b);
+  var dk = c;
+  if (hsv.v < 0.52) {
+    dk = hsv.s < 0.08 ? { r: 244, g: 244, b: 245 } : hsvToRgb(hsv.h, Math.min(hsv.s, 0.72), 0.78);
+  }
+  var gl = gradStops(c.r, c.g, c.b), gd = gradStops(dk.r, dk.g, dk.b);
+  var bgL = mixRgb(250, 250, 250, c.r, c.g, c.b, 0.04);
+  var bgD = mixRgb(10, 10, 12, c.r, c.g, c.b, 0.07);
+  var bgLHex = rgbToHex(bgL.r, bgL.g, bgL.b), bgDHex = rgbToHex(bgD.r, bgD.g, bgD.b);
+  var st = document.documentElement.style;
+  st.setProperty("--acc-l", rgbToHex(c.r, c.g, c.b));
+  st.setProperty("--acc-on-l", onColor(c.r, c.g, c.b));
+  st.setProperty("--acc-soft-l", "rgba(" + c.r + "," + c.g + "," + c.b + ",.11)");
+  st.setProperty("--acc-g1-l", gl.g1);
+  st.setProperty("--acc-g2-l", gl.g2);
+  st.setProperty("--acc-glow-l", "rgba(" + c.r + "," + c.g + "," + c.b + ",.36)");
+  st.setProperty("--acc-d", rgbToHex(dk.r, dk.g, dk.b));
+  st.setProperty("--acc-on-d", onColor(dk.r, dk.g, dk.b));
+  st.setProperty("--acc-soft-d", "rgba(" + dk.r + "," + dk.g + "," + dk.b + ",.18)");
+  st.setProperty("--acc-g1-d", gd.g1);
+  st.setProperty("--acc-g2-d", gd.g2);
+  st.setProperty("--acc-glow-d", "rgba(" + dk.r + "," + dk.g + "," + dk.b + ",.34)");
+  st.setProperty("--bg-l", bgLHex);
+  st.setProperty("--bg-d", bgDHex);
+  st.setProperty("--scrim-l", "linear-gradient(180deg, rgba(" + bgL.r + "," + bgL.g + "," + bgL.b + ",.48) 0%, rgba(" + bgL.r + "," + bgL.g + "," + bgL.b + ",.84) 52%, rgba(" + bgL.r + "," + bgL.g + "," + bgL.b + ",.97) 100%)");
+  st.setProperty("--scrim-d", "linear-gradient(180deg, rgba(" + bgD.r + "," + bgD.g + "," + bgD.b + ",.42) 0%, rgba(" + bgD.r + "," + bgD.g + "," + bgD.b + ",.80) 54%, rgba(" + bgD.r + "," + bgD.g + "," + bgD.b + ",.97) 100%)");
+  return { l: bgLHex, d: bgDHex };
+}
+function paintColorPad(keepHexInput) {
+  var rgb = hsvToRgb(CP.h, CP.s, CP.v);
+  var hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+  var pad = $("cpPad"), th = $("cpThumb"), hue = $("cpHue"), hth = $("cpHThumb");
+  if (pad) pad.style.setProperty("--cp-h", Math.round(CP.h));
+  if (th) {
+    th.style.left = (CP.s * 100).toFixed(2) + "%";
+    th.style.top = ((1 - CP.v) * 100).toFixed(2) + "%";
+    th.style.background = hex;
+  }
+  if (hth) {
+    hth.style.left = (CP.h / 360 * 100).toFixed(2) + "%";
+    var hr = hsvToRgb(CP.h, 1, 1);
+    hth.style.background = rgbToHex(hr.r, hr.g, hr.b);
+  }
+  if (hue) hue.setAttribute("aria-valuenow", String(Math.round(CP.h)));
+  var sw = $("cpSwatch"); if (sw) sw.style.background = hex;
+  var nt = $("cpNative"); if (nt) nt.value = hex;
+  var hx = $("cpHex"); if (hx && !keepHexInput) hx.value = hex.toUpperCase();
+}
+function setCustomColor(hex, fromPad, keepHexInput) {
+  var c = hexToRgb(hex); if (!c) return;
+  var norm = rgbToHex(c.r, c.g, c.b);
+  if (!fromPad) {
+    var hsv = rgbToHsv(c.r, c.g, c.b);
+    if (hsv.s > 0.005) CP.h = hsv.h;
+    CP.s = hsv.s; CP.v = hsv.v;
+  }
+  try { localStorage.setItem("r1_m_custom", norm); localStorage.setItem("r1_m_preset", "custom"); } catch (e) {}
+  syncThemeUI(keepHexInput, fromPad);
+}
+function syncThemeUI(keepHexInput, fromPad) {
+  var mode = "", preset = "mono", customHex = "", grad = "1";
+  try {
+    mode = localStorage.getItem("r1_m_theme") || "";
+    preset = localStorage.getItem("r1_m_preset") || "mono";
+    customHex = localStorage.getItem("r1_m_custom") || "";
+    var g = localStorage.getItem("r1_m_grad");
+    if (g === "0" || g === "1") grad = g;
+  } catch (e) {}
+  if (preset !== "custom" && !PRESET_META[preset]) preset = "mono";
+  if (preset === "custom" && !hexToRgb(customHex)) preset = "mono";
+
   if (mode === "light" || mode === "dark") document.documentElement.setAttribute("data-theme", mode);
   else document.documentElement.removeAttribute("data-theme");
-  if (preset === "mono") document.documentElement.removeAttribute("data-preset");
-  else document.documentElement.setAttribute("data-preset", preset);
+
+  if (grad === "1") document.documentElement.setAttribute("data-grad", "1");
+  else document.documentElement.removeAttribute("data-grad");
+  var sg = $("swGrad");
+  if (sg) sg.setAttribute("aria-checked", grad === "1" ? "true" : "false");
+
+  var metaBg = PRESET_META.mono;
+  if (preset === "custom") {
+    document.documentElement.setAttribute("data-preset", "custom");
+    metaBg = applyCustomVars(customHex) || PRESET_META.mono;
+    if (!fromPad) {
+      var cc = hexToRgb(customHex);
+      if (cc) {
+        var ch = rgbToHsv(cc.r, cc.g, cc.b);
+        if (ch.s > 0.005) CP.h = ch.h;
+        CP.s = ch.s; CP.v = ch.v;
+      }
+    }
+  } else {
+    clearCustomVars();
+    if (preset === "mono") document.documentElement.removeAttribute("data-preset");
+    else document.documentElement.setAttribute("data-preset", preset);
+    metaBg = PRESET_META[preset];
+    var pc = hexToRgb(metaBg.hex);
+    if (pc) {
+      var ph = rgbToHsv(pc.r, pc.g, pc.b);
+      if (ph.s > 0.005) CP.h = ph.h;
+      CP.s = ph.s; CP.v = ph.v;
+    }
+  }
+  paintColorPad(keepHexInput);
+
+  var cs = $("cpState");
+  if (cs) cs.textContent = (preset === "custom") ? ("已启用自定义 · " + customHex.toUpperCase()) : "拖动色板或滑条实时取色";
 
   var isD = (mode === "dark") || (!mode && sysDarkMq && sysDarkMq.matches);
   var mt = $("metaTheme");
-  if (mt) mt.setAttribute("content", isD ? PRESET_META[preset].d : PRESET_META[preset].l);
+  if (mt) mt.setAttribute("content", isD ? metaBg.d : metaBg.l);
 
   var ms = $("modeSeg");
   if (ms) {
@@ -1108,9 +1380,56 @@ function setPreset(p) {
   try { localStorage.setItem("r1_m_preset", p); } catch (e) {}
   syncThemeUI();
 }
+function toggleGrad() {
+  var on = document.documentElement.getAttribute("data-grad") === "1";
+  try { localStorage.setItem("r1_m_grad", on ? "0" : "1"); } catch (e) {}
+  syncThemeUI();
+}
+(function () {
+  var pad = $("cpPad"), hue = $("cpHue"), hx = $("cpHex"), nt = $("cpNative");
+  function pickPad(e) {
+    var r = pad.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    CP.s = clamp01((e.clientX - r.left) / r.width);
+    CP.v = 1 - clamp01((e.clientY - r.top) / r.height);
+    var rgb = hsvToRgb(CP.h, CP.s, CP.v);
+    setCustomColor(rgbToHex(rgb.r, rgb.g, rgb.b), true, false);
+  }
+  function pickHue(e) {
+    var r = hue.getBoundingClientRect();
+    if (!r.width) return;
+    CP.h = clamp01((e.clientX - r.left) / r.width) * 359.5;
+    if (CP.s < 0.08 && CP.v < 0.25) { CP.s = 0.72; CP.v = 0.80; }
+    var rgb = hsvToRgb(CP.h, CP.s, CP.v);
+    setCustomColor(rgbToHex(rgb.r, rgb.g, rgb.b), true, false);
+  }
+  function bindDrag(el, fn) {
+    if (!el) return;
+    var down = false;
+    el.addEventListener("pointerdown", function (e) {
+      down = true;
+      if (el.setPointerCapture) { try { el.setPointerCapture(e.pointerId); } catch (ex) {} }
+      fn(e);
+    });
+    el.addEventListener("pointermove", function (e) { if (down) fn(e); });
+    el.addEventListener("pointerup", function () { down = false; });
+    el.addEventListener("pointercancel", function () { down = false; });
+  }
+  bindDrag(pad, pickPad);
+  bindDrag(hue, pickHue);
+  if (nt) nt.addEventListener("input", function () { setCustomColor(this.value, false, false); });
+  if (hx) {
+    hx.addEventListener("input", function () {
+      var v = this.value.trim();
+      if (v && v[0] !== "#") v = "#" + v;
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) setCustomColor(v, false, true);
+    });
+    hx.addEventListener("blur", function () { paintColorPad(false); });
+  }
+})();
 syncThemeUI();
 if (sysDarkMq && sysDarkMq.addEventListener) {
-  sysDarkMq.addEventListener("change", syncThemeUI);
+  sysDarkMq.addEventListener("change", function () { syncThemeUI(); });
 }
 
 /* ---------- 原生 <dialog> 动画退场 + Safari closedby 回退 ---------- */
