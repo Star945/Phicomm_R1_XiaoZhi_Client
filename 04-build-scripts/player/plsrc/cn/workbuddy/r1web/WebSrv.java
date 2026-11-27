@@ -1466,11 +1466,16 @@ public final class WebSrv {
                         + "（on|multi / off|factory / ms:N / probe）"
                         + "，重排间隔 " + Amb.minMs() + "ms");
             }
-            /* pl-1.6.150：蓝牙氛围灯兜底链的诊断 / 手动重判。
-               真正的触发在 Bt 里自驱（连上补 show 255 / 断开补 close 255），
-               这里不提供任何「自定义灯效」设置，灯效仍由原厂灯效服务跑。 */
+            /* pl-1.6.150：蓝牙氛围灯兜底链的开关 / 诊断 / 手动重判。 */
             if ("btlight".equals(op)) {
-                if ("refresh".equals(q.get("v"))) {
+                String v = q.get("v");
+                if ("on".equals(v) || "1".equals(v) || "true".equals(v)) {
+                    return jsonOk(true, Bt.setBtLightEnabled(true));
+                }
+                if ("off".equals(v) || "0".equals(v) || "false".equals(v)) {
+                    return jsonOk(true, Bt.setBtLightEnabled(false));
+                }
+                if ("refresh".equals(v)) {
                     Bt.syncBtLight();
                     return jsonOk(true, "已重判蓝牙连接：" + Bt.btLightState());
                 }
@@ -1887,8 +1892,9 @@ public final class WebSrv {
             /* pl-1.6.30：七彩诊断串（钩子跑没跑 / 原厂喂不喂 / 自驱顶没顶）——
                以前「点了没反应」只能靠肉眼看灯猜，现在一句话说清 */
             o.put("amb7d", Amb.probe());
-            /* pl-1.6.150：蓝牙氛围灯兜底链运行状态（排障用） */
+            /* pl-1.6.150：蓝牙氛围灯兜底链开关与运行状态 */
             o.put("btLight", Bt.btLightState());
+            o.put("btLightOn", Bt.isBtLightEnabled());
             /* pl-1.6.42：收藏条数（-1 = 读不到）—— 页面收藏卡的标题上显示 */
             o.put("favTotal", Fav.total());
 

@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 
+import com.phicomm.speaker.player.helpers.SPHelper;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -117,10 +119,14 @@ public final class Bt {
        灯效本身仍由原厂灯效服务跑，不新做灯效、不接管灯、页面无设置项。 */
     /** 原厂蓝牙氛围灯的效果 id（255 = CYAN 淡青蓝常亮）。 */
     private static final int BT_LIGHT_ID = 255;
+    /** 持久化开关 key（默认 0=关，避免长期连电脑蓝牙时底灯 24 小时常亮）。 */
+    private static final String K_BT_LIGHT_EN = "r1_bt_light_enable";
     /** 轮询间隔：广播只做即时触发，最终以轮询为准（ACL 先连、profile 后连）。 */
     private static final long BT_LIGHT_TICK_MS = 1200L;
     private static volatile boolean sBtLightInit = false;
-    /** 上次判定的 A2DP 连接态。 */
+    /** 蓝牙连接灯开关（默认关，可在控制台「设备 → 灯光」切换）。 */
+    private static volatile boolean sBtLightEnabled = false;
+    /** 上次判定的 A2DP 连接态（实际点亮态）。 */
     private static volatile boolean sBtLightLast = false;
     /** 最近一次动作的结果，排障用。 */
     private static volatile String sBtLightMsg = "未初始化";
@@ -411,6 +417,18 @@ public final class Bt {
             return;
         }
         sBtLightInit = true;
+        try {
+            if (Boot.app != null) {
+                sBtLightEnabled = SPHelper.getIntValue(Boot.app, K_BT_LIGHT_EN, 0) != 0;
+            }
+        } catch (Throwable ignored) {
+            sBtLightEnabled = false;
+        }
+        if (!sBtLightEnabled) {
+            sBtLightMsg = "已关闭（默认关）";
+            // 启动时清一次可能残留的 255（如升级覆盖前已点亮），不影响其它灯效
+            sendBtLight(false);
+        }
         Thread t = new Thread(new Runnable() {
             public void run() {
                 while (true) {
@@ -429,7 +447,41 @@ public final class Bt {
         }, "r1web-btlight");
         t.setDaemon(true);
         t.start();
-        Boot.log("bt: 蓝牙氛围灯兜底链已启动（原厂 255）");
+        Boot.log("bt: 蓝牙氛围灯链已启动（原厂 255，开关=" + (sBtLightEnabled ? "开" : "关") + "）");
+    }
+
+    /** 蓝牙连接灯开关当前是否启用。 */
+    public static boolean isBtLightEnabled() {
+        return sBtLightEnabled;
+    }
+
+    /** 切换蓝牙连接灯开关并持久化，立即生效。 */
+    public static synchronized String setBtLightEnabled(boolean on) {
+        sBtLightEnabled = on;
+        try {
+            if (Boot.app != null) {
+                SPHelper.setIntValue(Boot.app, K_BT_LIGHT_EN, on ? 1 : 0);
+            }
+        } catch (Throwable ignored) {
+        }
+        if (!on) {
+            sBtLightLast = false;
+            sendBtLight(false);
+            return "蓝牙连接灯已关闭";
+        }
+        boolean conn = false;
+        try {
+            conn = a2dpConnected();
+        } catch (Throwable ignored) {
+        }
+        if (conn) {
+            sBtLightLast = true;
+            sendBtLight(true);
+            return "蓝牙连接灯已开启（当前已连蓝牙，已点亮）";
+        }
+        sBtLightLast = false;
+        sBtLightMsg = "已开启（当前未连蓝牙）";
+        return "蓝牙连接灯已开启（蓝牙连接后自动点亮）";
     }
 
     /** 立即重判一次；真正的 HTTP 在后台线程发，不占 onReceive 的主线程。 */
@@ -444,6 +496,13 @@ public final class Bt {
     }
 
     private static synchronized void applyBtLight(final boolean conn) {
+        if (!sBtLightEnabled) {
+            if (sBtLightLast) {
+                sBtLightLast = false;
+                sendBtLight(false);
+            }
+            return;
+        }
         if (sBtLightSends > 0 && conn == sBtLightLast) {
             return;                         // 状态没变，别反复打扰灯效服务
         }
@@ -452,15 +511,27 @@ public final class Bt {
             return;
         }
         sBtLightLast = conn;
+        sendBtLight(conn);
+    }
+
+    private static void sendBtLight(final boolean show) {
         sBtLightSends++;
         new Thread(new Runnable() {
             public void run() {
                 /* 复用 device 现成的灯效调试口：原厂 R1Lights 里 ON=0 / OFF=1，
                    send(255,0) = show 255（A 组淡青蓝常亮），send(255,1) = close 255。 */
                 String body = "op=light&v=raw:" + BT_LIGHT_ID + ":"
-                        + (conn ? "0" : "1");
+                        + (show ? "0" : "1");
                 String r = Proxy.post("/api/act", body, 4000);
-                sBtLightMsg = (conn ? "show 255（淡青蓝常亮）" : "close 255")
+                if (!show) {
+                    /* close 255 只停调度不写黑帧，稍等 IPC 落地后在空闲态物理写黑 A 组 */
+                    try {
+                        Thread.sleep(150L);
+                    } catch (InterruptedException ignored) {
+                    }
+                    Amb.blackIfIdle();
+                }
+                sBtLightMsg = (show ? "show 255（淡青蓝常亮）" : "close 255")
                         + " → " + (r == null ? "8088 无响应" : "ok");
                 Boot.log("bt: " + sBtLightMsg);
             }
@@ -469,7 +540,8 @@ public final class Bt {
 
     /** 诊断串（{@code /api/status} 的 btLight / {@code op=btlight&v=probe}）。 */
     public static String btLightState() {
-        return "connected=" + sBtLightLast
+        return "enabled=" + sBtLightEnabled
+                + " connected=" + sBtLightLast
                 + " sends=" + sBtLightSends
                 + " last=" + sBtLightMsg
                 + " | 连上=show255 断开=close255";

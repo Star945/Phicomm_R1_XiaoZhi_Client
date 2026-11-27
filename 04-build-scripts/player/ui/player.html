@@ -912,6 +912,10 @@ body.embed .wrap{max-width:none;padding:8px}
             <div class="sw" id="swBsL" onclick="tg('swBsL','busyLight',1)"></div>
           </div>
           <div class="row">
+            <div><div class="lb">蓝牙连接灯</div><div class="ds">蓝牙连上电脑/手机时底部淡青蓝常亮环（原厂 255），关闭可避免待机常亮</div></div>
+            <div class="sw" id="swBtL" onclick="btLightToggle()"></div>
+          </div>
+          <div class="row">
             <div><div class="lb">夜灯</div><div class="ds">总开关：开 = 按下面选的组亮灯；关 = 全灭、灯效恢复正常。★ 夜灯期间上面四项灯效全部停用</div></div>
             <div class="sw" id="swNight" onclick="nightToggle()"></div>
           </div>
@@ -2146,6 +2150,22 @@ function ambFill(a, force) {
     if (sc) sc.value = "#" + AMB.solo;
   }
   ambModeUI();
+}
+var BTL = { on: false, lock: 0 };
+function btLightFill(on, force) {
+  if (!force && Date.now() < BTL.lock) return;
+  BTL.on = !!on;
+  setSw("swBtL", BTL.on);
+}
+function btLightToggle() {
+  var on = !BTL.on;
+  BTL.on = on;
+  BTL.lock = Date.now() + 2500;
+  setSw("swBtL", on);
+  return act("btlight", "v=" + (on ? "on" : "off"), true).then(function (r) {
+    setTimeout(load, 800);
+    return r;
+  });
 }
 /* ---------- 夜灯（pl-1.6.51）----------
    ★ 顶 / 底分走两条路：灯效服务**同时只能跑一个效果**（实测日志
@@ -4961,6 +4981,7 @@ function load() {
     setSw("swBsL", a.busyLight !== false);
     // v1.3.204：聆听灯（拾音灯跟随「小智在听」），同样默认开
     setSw("swLsL", a.listenLight !== false);
+    btLightFill(!!S.btLightOn);
     // pl-1.6.51：夜灯（device status 里那段，player 整体拷贝过来了）
     nightFill(S.night);
 

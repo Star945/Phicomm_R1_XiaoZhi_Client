@@ -163,6 +163,21 @@ public final class Amb {
         }
     }
 
+    /** 关掉蓝牙常亮灯 255 后把底部 15 颗物理写黑（夜灯或正在播歌时不抢）。 */
+    static void blackIfIdle() {
+        if (sNightAmb) {
+            return;
+        }
+        try {
+            if (playingUi(System.currentTimeMillis())) {
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        sWroteLit = false;
+        forceBlackA();
+    }
+
     /** 检查原厂氛围灯总开关是否允许亮（用户显式关总开关后绝不自驱点亮）。 */
     private static boolean factoryAmbientAllowed() {
         try {
