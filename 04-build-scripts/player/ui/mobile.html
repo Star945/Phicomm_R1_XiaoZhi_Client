@@ -33,8 +33,15 @@
   /* 预设 1：极简黑白（默认） */
   --acc-l:#111113; --acc-on-l:#ffffff; --acc-soft-l:rgba(17,17,19,.08);
   --acc-g1-l:#3b3b42; --acc-g2-l:#111113; --acc-glow-l:rgba(17,17,19,.24);
+  --lg-tint-l:rgba(240,240,246,.30); --lg-rim-l:rgba(17,17,19,.16); --lg-caustic-l:rgba(17,17,19,.12);
   --acc-d:#ffffff; --acc-on-d:#0a0a0c; --acc-soft-d:rgba(255,255,255,.14);
   --acc-g1-d:#ffffff; --acc-g2-d:#d4d4d8; --acc-glow-d:rgba(255,255,255,.16);
+  --lg-tint-d:rgba(36,36,44,.34); --lg-rim-d:rgba(255,255,255,.22); --lg-caustic-d:rgba(255,255,255,.14);
+
+  --lg-top-l:rgba(255,255,255,.52); --lg-mid-l:rgba(255,255,255,.16); --lg-bd-l:rgba(255,255,255,.78); --lg-spec-l:rgba(255,255,255,.94);
+  --lg-sh-top-l:rgba(255,255,255,.62); --lg-sh-bot-l:rgba(244,244,252,.48);
+  --lg-top-d:rgba(255,255,255,.18); --lg-mid-d:rgba(255,255,255,.05); --lg-bd-d:rgba(255,255,255,.26); --lg-spec-d:rgba(255,255,255,.44);
+  --lg-sh-top-d:rgba(30,30,38,.60); --lg-sh-bot-d:rgba(14,14,22,.48);
 
   --heart-l:#e11d48; --heart-d:#fb7185;
   --ok-l:#10b981; --ok-d:#34d399;
@@ -44,6 +51,9 @@
   --bd:var(--bd-l); --tx:var(--tx-l); --tx2:var(--tx2-l); --tx3:var(--tx3-l);
   --acc:var(--acc-l); --acc-on:var(--acc-on-l); --acc-soft:var(--acc-soft-l);
   --acc-g1:var(--acc-g1-l); --acc-g2:var(--acc-g2-l); --acc-glow:var(--acc-glow-l);
+  --lg-tint:var(--lg-tint-l); --lg-rim:var(--lg-rim-l); --lg-caustic:var(--lg-caustic-l);
+  --lg-top:var(--lg-top-l); --lg-mid:var(--lg-mid-l); --lg-bd:var(--lg-bd-l); --lg-spec:var(--lg-spec-l);
+  --lg-sh-top:var(--lg-sh-top-l); --lg-sh-bot:var(--lg-sh-bot-l);
   --grad-deg:180deg;
   --acc-bg:var(--acc); --acc-sh:0 10px 22px rgba(0,0,0,.18); --acc-sh-sm:none;
   --heart:var(--heart-l); --ok:var(--ok-l); --err:var(--err-l);
@@ -56,8 +66,10 @@
 :root[data-preset="indigo"]{
   --acc-l:#5c45f0; --acc-on-l:#ffffff; --acc-soft-l:rgba(92,69,240,.11);
   --acc-g1-l:#8a78ff; --acc-g2-l:#553de8; --acc-glow-l:rgba(92,69,240,.30);
+  --lg-tint-l:rgba(224,218,255,.32); --lg-rim-l:rgba(92,69,240,.30); --lg-caustic-l:rgba(92,69,240,.22);
   --acc-d:#8d7eff; --acc-on-d:#0f0d24; --acc-soft-d:rgba(141,126,255,.18);
   --acc-g1-d:#b2a5ff; --acc-g2-d:#6c57f5; --acc-glow-d:rgba(141,126,255,.28);
+  --lg-tint-d:rgba(52,42,110,.36); --lg-rim-d:rgba(176,164,255,.38); --lg-caustic-d:rgba(108,87,245,.30);
   --bg-l:#f7f7fc; --bg-d:#0b0b16;
   --scrim-l:linear-gradient(180deg, rgba(247,247,252,.48) 0%, rgba(247,247,252,.84) 52%, rgba(247,247,252,.97) 100%);
   --scrim-d:linear-gradient(180deg, rgba(11,11,22,.42) 0%, rgba(11,11,22,.80) 54%, rgba(11,11,22,.97) 100%);
@@ -66,8 +78,10 @@
 :root[data-preset="ocean"]{
   --acc-l:#0284c7; --acc-on-l:#ffffff; --acc-soft-l:rgba(2,132,199,.11);
   --acc-g1-l:#38bdf8; --acc-g2-l:#0284c7; --acc-glow-l:rgba(2,132,199,.28);
+  --lg-tint-l:rgba(210,238,255,.32); --lg-rim-l:rgba(2,132,199,.30); --lg-caustic-l:rgba(2,132,199,.22);
   --acc-d:#38bdf8; --acc-on-d:#041520; --acc-soft-d:rgba(56,189,248,.16);
   --acc-g1-d:#7dd3fc; --acc-g2-d:#0ea5e9; --acc-glow-d:rgba(56,189,248,.26);
+  --lg-tint-d:rgba(18,58,88,.36); --lg-rim-d:rgba(125,211,252,.38); --lg-caustic-d:rgba(14,165,233,.30);
   --bg-l:#f5f9fc; --bg-d:#08101a;
   --scrim-l:linear-gradient(180deg, rgba(245,249,252,.48) 0%, rgba(245,249,252,.84) 52%, rgba(245,249,252,.97) 100%);
   --scrim-d:linear-gradient(180deg, rgba(8,16,26,.42) 0%, rgba(8,16,26,.80) 54%, rgba(8,16,26,.97) 100%);
@@ -76,8 +90,10 @@
 :root[data-preset="emerald"]{
   --acc-l:#059669; --acc-on-l:#ffffff; --acc-soft-l:rgba(5,150,105,.11);
   --acc-g1-l:#34d399; --acc-g2-l:#059669; --acc-glow-l:rgba(5,150,105,.28);
+  --lg-tint-l:rgba(206,248,232,.32); --lg-rim-l:rgba(5,150,105,.30); --lg-caustic-l:rgba(5,150,105,.22);
   --acc-d:#34d399; --acc-on-d:#041a12; --acc-soft-d:rgba(52,211,153,.16);
   --acc-g1-d:#6ee7b7; --acc-g2-d:#10b981; --acc-glow-d:rgba(52,211,153,.26);
+  --lg-tint-d:rgba(16,66,50,.36); --lg-rim-d:rgba(110,231,183,.38); --lg-caustic-d:rgba(16,185,129,.28);
   --bg-l:#f5faf7; --bg-d:#08120e;
   --scrim-l:linear-gradient(180deg, rgba(245,250,247,.48) 0%, rgba(245,250,247,.84) 52%, rgba(245,250,247,.97) 100%);
   --scrim-d:linear-gradient(180deg, rgba(8,18,14,.42) 0%, rgba(8,18,14,.80) 54%, rgba(8,18,14,.97) 100%);
@@ -86,8 +102,10 @@
 :root[data-preset="rose"]{
   --acc-l:#be185d; --acc-on-l:#ffffff; --acc-soft-l:rgba(190,24,93,.10);
   --acc-g1-l:#f46095; --acc-g2-l:#be185d; --acc-glow-l:rgba(190,24,93,.28);
+  --lg-tint-l:rgba(255,216,234,.32); --lg-rim-l:rgba(190,24,93,.30); --lg-caustic-l:rgba(190,24,93,.22);
   --acc-d:#f472b6; --acc-on-d:#210713; --acc-soft-d:rgba(244,114,182,.16);
   --acc-g1-d:#f9a8d4; --acc-g2-d:#ec4899; --acc-glow-d:rgba(244,114,182,.26);
+  --lg-tint-d:rgba(82,24,56,.36); --lg-rim-d:rgba(249,168,212,.38); --lg-caustic-d:rgba(236,72,153,.28);
   --bg-l:#fcf6f9; --bg-d:#130a10;
   --scrim-l:linear-gradient(180deg, rgba(252,246,249,.48) 0%, rgba(252,246,249,.84) 52%, rgba(252,246,249,.97) 100%);
   --scrim-d:linear-gradient(180deg, rgba(19,10,16,.42) 0%, rgba(19,10,16,.80) 54%, rgba(19,10,16,.97) 100%);
@@ -99,6 +117,9 @@
     --bd:var(--bd-d); --tx:var(--tx-d); --tx2:var(--tx2-d); --tx3:var(--tx3-d);
     --acc:var(--acc-d); --acc-on:var(--acc-on-d); --acc-soft:var(--acc-soft-d);
     --acc-g1:var(--acc-g1-d); --acc-g2:var(--acc-g2-d); --acc-glow:var(--acc-glow-d);
+    --lg-tint:var(--lg-tint-d); --lg-rim:var(--lg-rim-d); --lg-caustic:var(--lg-caustic-d);
+    --lg-top:var(--lg-top-d); --lg-mid:var(--lg-mid-d); --lg-bd:var(--lg-bd-d); --lg-spec:var(--lg-spec-d);
+    --lg-sh-top:var(--lg-sh-top-d); --lg-sh-bot:var(--lg-sh-bot-d);
     --heart:var(--heart-d); --ok:var(--ok-d); --err:var(--err-d);
     --glass:var(--glass-d); --scrim:var(--scrim-d); --art-op:var(--art-op-d);
     --sb-thumb:var(--sb-d);
@@ -110,6 +131,9 @@
   --bd:var(--bd-l); --tx:var(--tx-l); --tx2:var(--tx2-l); --tx3:var(--tx3-l);
   --acc:var(--acc-l); --acc-on:var(--acc-on-l); --acc-soft:var(--acc-soft-l);
   --acc-g1:var(--acc-g1-l); --acc-g2:var(--acc-g2-l); --acc-glow:var(--acc-glow-l);
+  --lg-tint:var(--lg-tint-l); --lg-rim:var(--lg-rim-l); --lg-caustic:var(--lg-caustic-l);
+  --lg-top:var(--lg-top-l); --lg-mid:var(--lg-mid-l); --lg-bd:var(--lg-bd-l); --lg-spec:var(--lg-spec-l);
+  --lg-sh-top:var(--lg-sh-top-l); --lg-sh-bot:var(--lg-sh-bot-l);
   --heart:var(--heart-l); --ok:var(--ok-l); --err:var(--err-l);
   --glass:var(--glass-l); --scrim:var(--scrim-l); --art-op:var(--art-op-l);
   --sb-thumb:var(--sb-l);
@@ -120,6 +144,9 @@
   --bd:var(--bd-d); --tx:var(--tx-d); --tx2:var(--tx2-d); --tx3:var(--tx3-d);
   --acc:var(--acc-d); --acc-on:var(--acc-on-d); --acc-soft:var(--acc-soft-d);
   --acc-g1:var(--acc-g1-d); --acc-g2:var(--acc-g2-d); --acc-glow:var(--acc-glow-d);
+  --lg-tint:var(--lg-tint-d); --lg-rim:var(--lg-rim-d); --lg-caustic:var(--lg-caustic-d);
+  --lg-top:var(--lg-top-d); --lg-mid:var(--lg-mid-d); --lg-bd:var(--lg-bd-d); --lg-spec:var(--lg-spec-d);
+  --lg-sh-top:var(--lg-sh-top-d); --lg-sh-bot:var(--lg-sh-bot-d);
   --heart:var(--heart-d); --ok:var(--ok-d); --err:var(--err-d);
   --glass:var(--glass-d); --scrim:var(--scrim-d); --art-op:var(--art-op-d);
   --sb-thumb:var(--sb-d);
@@ -140,6 +167,15 @@
     --acc-g1:light-dark(var(--acc-g1-l),var(--acc-g1-d));
     --acc-g2:light-dark(var(--acc-g2-l),var(--acc-g2-d));
     --acc-glow:light-dark(var(--acc-glow-l),var(--acc-glow-d));
+    --lg-tint:light-dark(var(--lg-tint-l),var(--lg-tint-d));
+    --lg-rim:light-dark(var(--lg-rim-l),var(--lg-rim-d));
+    --lg-caustic:light-dark(var(--lg-caustic-l),var(--lg-caustic-d));
+    --lg-top:light-dark(var(--lg-top-l),var(--lg-top-d));
+    --lg-mid:light-dark(var(--lg-mid-l),var(--lg-mid-d));
+    --lg-bd:light-dark(var(--lg-bd-l),var(--lg-bd-d));
+    --lg-spec:light-dark(var(--lg-spec-l),var(--lg-spec-d));
+    --lg-sh-top:light-dark(var(--lg-sh-top-l),var(--lg-sh-top-d));
+    --lg-sh-bot:light-dark(var(--lg-sh-bot-l),var(--lg-sh-bot-d));
     --heart:light-dark(var(--heart-l),var(--heart-d));
     --ok:light-dark(var(--ok-l),var(--ok-d));
     --err:light-dark(var(--err-l),var(--err-d));
@@ -152,6 +188,239 @@
   --acc-bg:linear-gradient(var(--grad-deg, 180deg), var(--acc-g1) 0%, var(--acc-g2) 100%);
   --acc-sh:0 10px 24px var(--acc-glow);
   --acc-sh-sm:0 4px 12px var(--acc-glow);
+}
+
+/* =====================================================================
+   液态玻璃质感（Liquid Glass · 强通透折射 + 双边高光 + 全页面深度覆盖）
+   ===================================================================== */
+:root[data-glass="1"]{
+  --art-op-l:.62; --art-op-d:.72;
+  --art-op:var(--art-op-l);
+}
+@media (prefers-color-scheme:dark){
+  :root[data-glass="1"]:not([data-theme="light"]){--art-op:var(--art-op-d)}
+}
+:root[data-glass="1"][data-theme="dark"]{--art-op:var(--art-op-d)}
+:root[data-glass="1"][data-theme="light"]{--art-op:var(--art-op-l)}
+/* 丰富的底层配色光斑，供所有玻璃控件实时折射透色 */
+:root[data-glass="1"] .bg-art::before{
+  content:"";position:absolute;inset:-16%;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(64% 48% at 12% 10%, var(--acc-g1) 0%, transparent 62%),
+    radial-gradient(60% 50% at 92% 46%, var(--acc-g2) 0%, transparent 64%),
+    radial-gradient(70% 46% at 28% 92%, var(--acc-g1) 0%, transparent 66%);
+  opacity:.40;filter:blur(46px) saturate(1.35);
+}
+:root[data-glass="1"] .bg-art::after{z-index:2;opacity:.56}
+:root[data-glass="1"] .art{
+  border:1.5px solid var(--lg-bd);
+  box-shadow:
+    inset 0 1.5px 0 var(--lg-spec),
+    0 24px 52px rgba(0,0,0,.22),
+    0 8px 28px var(--lg-caustic);
+}
+:root[data-glass="1"] .art-hint{
+  background:linear-gradient(150deg, rgba(255,255,255,.30), rgba(15,15,20,.42));
+  border:1px solid rgba(255,255,255,.42);
+  backdrop-filter:blur(14px) saturate(180%);-webkit-backdrop-filter:blur(14px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+}
+/* 主体玻璃面板（3 段斜向高光折射：亮边 -> 通透中腹 -> 配色折光底） */
+:root[data-glass="1"] .dev-btn,
+:root[data-glass="1"] .ibtn,
+:root[data-glass="1"] .fav-btn:not(.on),
+:root[data-glass="1"] .vol-row,
+:root[data-glass="1"] .upnext,
+:root[data-glass="1"] .card,
+:root[data-glass="1"] .ring-banner,
+:root[data-glass="1"] .lrc-fab:not(.pri),
+:root[data-glass="1"] .menu-item,
+:root[data-glass="1"] .radio-card,
+:root[data-glass="1"] .search-bar{
+  background:linear-gradient(142deg, var(--lg-top) 0%, var(--lg-mid) 44%, var(--lg-tint) 100%);
+  backdrop-filter:blur(26px) saturate(210%);
+  -webkit-backdrop-filter:blur(26px) saturate(210%);
+  border:1px solid var(--lg-bd);
+  box-shadow:
+    inset 0 1.5px 0 var(--lg-spec),
+    inset 1px 0 0 rgba(255,255,255,.32),
+    inset 0 -1.5px 0 var(--lg-rim),
+    0 12px 32px rgba(0,0,0,.09),
+    0 3px 14px var(--lg-caustic);
+}
+:root[data-glass="1"] .fav-btn.on{
+  background:linear-gradient(145deg, rgba(255,255,255,.52) 0%, rgba(225,29,72,.18) 100%);
+  backdrop-filter:blur(22px) saturate(200%);-webkit-backdrop-filter:blur(22px) saturate(200%);
+  border-color:rgba(251,113,133,.58);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(225,29,72,.28), 0 6px 18px rgba(225,29,72,.22);
+}
+/* 播控辅助圆钮（循环 / 上下曲 / 队列）也变为通透圆晶按钮 */
+:root[data-glass="1"] .tbtn:not(.play){
+  border-radius:50%;
+  background:linear-gradient(145deg, var(--lg-top) 0%, var(--lg-mid) 48%, var(--lg-tint) 100%);
+  backdrop-filter:blur(22px) saturate(200%);-webkit-backdrop-filter:blur(22px) saturate(200%);
+  border:1px solid var(--lg-bd);
+  box-shadow:
+    inset 0 1.5px 0 var(--lg-spec),
+    inset 0 -1px 0 var(--lg-rim),
+    0 6px 18px rgba(0,0,0,.08),
+    0 2px 10px var(--lg-caustic);
+}
+:root[data-glass="1"] .tbtn.skip{inline-size:48px;block-size:48px}
+/* 次级按钮、标签胶囊、队列小按钮、输入框、日历键全覆盖液态玻璃 */
+:root[data-glass="1"] .btn:not(.pri):not(.dgr),
+:root[data-glass="1"] .mbtn:not(.pri),
+:root[data-glass="1"] .day-btn:not(.on),
+:root[data-glass="1"] .upnext-lnk,
+:root[data-glass="1"] .tag,
+:root[data-glass="1"] .search-bar select,
+:root[data-glass="1"] .cp-hex{
+  background:linear-gradient(148deg, var(--lg-top) 0%, var(--lg-tint) 100%);
+  backdrop-filter:blur(18px) saturate(190%);-webkit-backdrop-filter:blur(18px) saturate(190%);
+  border:1px solid var(--lg-bd);
+  box-shadow:inset 0 1px 0 var(--lg-spec), inset 0 -1px 0 var(--lg-rim), 0 3px 10px var(--lg-caustic);
+}
+:root[data-glass="1"] .tag.acc,
+:root[data-glass="1"] .upnext-lnk.pri{
+  background:linear-gradient(148deg, var(--lg-top) 0%, var(--acc-soft) 100%);
+  border:1px solid var(--lg-rim);
+  box-shadow:inset 0 1px 0 var(--lg-spec), 0 3px 10px var(--lg-caustic);
+}
+:root[data-glass="1"] .btn.dgr{
+  background:linear-gradient(148deg, rgba(255,255,255,.35), rgba(220,38,38,.18));
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(248,113,113,.45);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+}
+/* 滑块轨道与晶球滑块 */
+:root[data-glass="1"] input[type="range"].rslider::-webkit-slider-runnable-track{
+  block-size:6px;border-radius:999px;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.14), 0 1px 0 var(--lg-spec);
+}
+:root[data-glass="1"] input[type="range"].rslider::-webkit-slider-thumb{
+  inline-size:16px;block-size:16px;margin-block-start:-5px;
+  border:1.5px solid rgba(255,255,255,.88);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.75), 0 2px 10px var(--acc-glow);
+}
+/* 开关轨道与滑珠 */
+:root[data-glass="1"] .sw{
+  border:1px solid var(--lg-bd);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.14), 0 2px 8px var(--lg-caustic);
+}
+:root[data-glass="1"] .sw::after{
+  background:linear-gradient(180deg, #ffffff 0%, rgba(240,242,248,.92) 100%);
+  box-shadow:inset 0 1px 0 #ffffff, 0 2px 6px rgba(0,0,0,.24);
+}
+:root[data-glass="1"] .seg{
+  background:linear-gradient(180deg, var(--lg-mid), var(--lg-tint));
+  backdrop-filter:blur(20px) saturate(190%);-webkit-backdrop-filter:blur(20px) saturate(190%);
+  border:1px solid var(--lg-bd);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.08), inset 0 -1px 0 var(--lg-spec);
+}
+:root[data-glass="1"] .seg button.on{
+  background:linear-gradient(160deg, var(--lg-top) 0%, var(--lg-tint) 100%);
+  border:1px solid var(--lg-bd);
+  box-shadow:inset 0 1.5px 0 var(--lg-spec), inset 0 -1px 0 var(--lg-rim), 0 4px 14px var(--lg-caustic);
+}
+:root[data-glass="1"] .preset-opt{
+  background:linear-gradient(150deg, var(--lg-top) 0%, var(--lg-mid) 45%, var(--lg-tint) 100%);
+  backdrop-filter:blur(18px) saturate(190%);-webkit-backdrop-filter:blur(18px) saturate(190%);
+  border-color:var(--lg-bd);
+  box-shadow:inset 0 1.5px 0 var(--lg-spec), inset 0 -1px 0 var(--lg-rim);
+}
+:root[data-glass="1"] .preset-opt.on{
+  border-color:var(--acc);
+  background:linear-gradient(155deg, var(--lg-top) 0%, var(--acc-soft) 100%);
+  box-shadow:inset 0 1.5px 0 var(--lg-spec), 0 6px 18px var(--lg-caustic);
+}
+:root[data-glass="1"] .up-item.cur,
+:root[data-glass="1"] .item.cur{
+  background:linear-gradient(135deg, var(--lg-top) 0%, var(--acc-soft) 100%);
+  border:1px solid var(--lg-bd);
+  box-shadow:inset 0 1px 0 var(--lg-spec), 0 3px 12px var(--lg-caustic);
+}
+/* 主播放晶球 + 主强调液态玻璃按钮 */
+:root[data-glass="1"] .tbtn.play{
+  position:relative;overflow:hidden;
+  border:1px solid rgba(255,255,255,.46);
+  backdrop-filter:blur(20px) saturate(220%);-webkit-backdrop-filter:blur(20px) saturate(220%);
+  box-shadow:
+    inset 0 2px 2px rgba(255,255,255,.72),
+    inset 0 -2px 3px rgba(0,0,0,.18),
+    0 14px 32px var(--acc-glow),
+    0 4px 12px rgba(0,0,0,.14);
+}
+:root[data-glass="1"] .tbtn.play::after{
+  content:"";position:absolute;left:10%;right:10%;top:2px;height:46%;border-radius:999px;
+  background:linear-gradient(180deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.08) 68%, rgba(255,255,255,0) 100%);
+  pointer-events:none;
+}
+:root[data-glass="1"] .btn.pri,
+:root[data-glass="1"] .lrc-fab.pri,
+:root[data-glass="1"] .mbtn.pri,
+:root[data-glass="1"] .day-btn.on,
+:root[data-glass="1"] .cp-demo,
+:root[data-glass="1"] #toast{
+  border:1px solid rgba(255,255,255,.42);
+  backdrop-filter:blur(18px) saturate(210%);-webkit-backdrop-filter:blur(18px) saturate(210%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.62),
+    inset 0 -1.5px 0 rgba(0,0,0,.16),
+    0 8px 22px var(--acc-glow);
+}
+@supports (color:color-mix(in srgb, red 50%, transparent)){
+  :root[data-glass="1"][data-grad="1"] .tbtn.play,
+  :root[data-glass="1"][data-grad="1"] .btn.pri,
+  :root[data-glass="1"][data-grad="1"] .lrc-fab.pri,
+  :root[data-glass="1"][data-grad="1"] .mbtn.pri,
+  :root[data-glass="1"][data-grad="1"] .day-btn.on,
+  :root[data-glass="1"][data-grad="1"] .cp-demo,
+  :root[data-glass="1"][data-grad="1"] #toast{
+    background:linear-gradient(var(--grad-deg, 180deg), color-mix(in srgb, var(--acc-g1) 74%, transparent) 0%, color-mix(in srgb, var(--acc-g2) 86%, transparent) 100%);
+  }
+  :root[data-glass="1"]:not([data-grad="1"]) .tbtn.play,
+  :root[data-glass="1"]:not([data-grad="1"]) .btn.pri,
+  :root[data-glass="1"]:not([data-grad="1"]) .lrc-fab.pri,
+  :root[data-glass="1"]:not([data-grad="1"]) .mbtn.pri,
+  :root[data-glass="1"]:not([data-grad="1"]) .day-btn.on,
+  :root[data-glass="1"]:not([data-grad="1"]) .cp-demo,
+  :root[data-glass="1"]:not([data-grad="1"]) #toast{
+    background:color-mix(in srgb, var(--acc) 78%, transparent);
+  }
+}
+/* 底部通栏导航 & 迷你条 & 抽屉弹窗 */
+:root[data-glass="1"] .bnav,
+:root[data-glass="1"] .mini{
+  background:linear-gradient(180deg, var(--lg-top) 0%, var(--lg-mid) 45%, var(--lg-tint) 100%);
+  backdrop-filter:blur(28px) saturate(215%);-webkit-backdrop-filter:blur(28px) saturate(215%);
+  border-top:1px solid var(--lg-bd);
+  box-shadow:inset 0 1.5px 0 var(--lg-spec), 0 -10px 30px rgba(0,0,0,.07), 0 -2px 14px var(--lg-caustic);
+}
+:root[data-glass="1"] .bnav button[aria-current="page"]{
+  border-radius:11px;margin:2px 4px;
+  background:linear-gradient(155deg, var(--lg-top) 0%, var(--acc-soft) 100%);
+  border:1px solid var(--lg-bd);
+  box-shadow:inset 0 1.5px 0 var(--lg-spec), inset 0 -1px 0 var(--lg-rim), 0 4px 14px var(--lg-caustic);
+}
+:root[data-glass="1"] dialog.sheet{
+  background:linear-gradient(160deg, var(--lg-sh-top) 0%, var(--lg-mid) 42%, var(--lg-sh-bot) 100%);
+  backdrop-filter:blur(34px) saturate(210%);-webkit-backdrop-filter:blur(34px) saturate(210%);
+  border-top:1.5px solid var(--lg-bd);
+  box-shadow:inset 0 2px 0 var(--lg-spec), 0 -20px 52px rgba(0,0,0,.22), 0 -4px 20px var(--lg-caustic);
+}
+:root[data-glass="1"] .sh-head{border-bottom-color:var(--lg-bd)}
+@media (prefers-reduced-transparency:reduce){
+  :root[data-glass="1"] .dev-btn,
+  :root[data-glass="1"] .ibtn,
+  :root[data-glass="1"] .tbtn:not(.play),
+  :root[data-glass="1"] .vol-row,
+  :root[data-glass="1"] .upnext,
+  :root[data-glass="1"] .card,
+  :root[data-glass="1"] .bnav,
+  :root[data-glass="1"] .mini,
+  :root[data-glass="1"] dialog.sheet{
+    background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -257,11 +526,23 @@ button,input,select{font-family:inherit}
 }
 .lrc-scroll::-webkit-scrollbar{display:none}
 .lrc-ln{
-  font-size:15px;line-height:2.15;color:var(--tx3);text-align:center;
-  transition:color .22s,font-size .22s,opacity .22s;opacity:.72;
+  font-size:15px;line-height:2.15;color:var(--tx2);text-align:center;
+  transition:color .22s,font-size .22s,opacity .22s,transform .22s;opacity:.56;
+}
+@supports (color:color-mix(in srgb, red 50%, blue)){
+  .lrc-ln{color:color-mix(in srgb, var(--tx2) 74%, var(--acc) 26%)}
 }
 .lrc-ln.on{
-  color:var(--tx);font-weight:800;font-size:18.5px;line-height:1.75;opacity:1;
+  color:var(--acc);font-weight:800;font-size:19px;line-height:1.72;opacity:1;
+  width:fit-content;max-inline-size:100%;margin-inline:auto;
+  text-shadow:0 3px 16px var(--lg-caustic);
+}
+:root[data-grad="1"] .lrc-ln.on{
+  background:linear-gradient(var(--grad-deg, 180deg), var(--acc-g1) 0%, var(--acc-g2) 100%);
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 3px 12px var(--lg-caustic));
 }
 /* 沉浸歌词右下角悬浮操作组（清晰可辨、拇指顺手） */
 .lrc-corner{
@@ -420,7 +701,16 @@ input[type="range"].rslider::-moz-range-thumb{inline-size:var(--slider-thumb-siz
 .lrc-fs.open{display:flex;animation:pageIn .22s ease-out}
 .lrc-fs-bg{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .lrc-fs-bg img{position:absolute;inset:-20%;inline-size:140%;block-size:140%;object-fit:cover;filter:blur(64px) saturate(1.55);opacity:var(--art-op)}
-.lrc-fs-bg::after{content:"";position:absolute;inset:0;background:var(--scrim)}
+:root[data-glass="1"] .lrc-fs-bg::before{
+  content:"";position:absolute;inset:-16%;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(64% 48% at 12% 10%, var(--acc-g1) 0%, transparent 62%),
+    radial-gradient(60% 50% at 92% 46%, var(--acc-g2) 0%, transparent 64%),
+    radial-gradient(70% 46% at 28% 92%, var(--acc-g1) 0%, transparent 66%);
+  opacity:.42;filter:blur(46px) saturate(1.35);
+}
+.lrc-fs-bg::after{content:"";position:absolute;inset:0;z-index:2;background:var(--scrim)}
+:root[data-glass="1"] .lrc-fs-bg::after{opacity:.56}
 .lrc-fs-top{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   max-inline-size:520px;inline-size:100%;margin-inline:auto;padding-bottom:10px;
@@ -436,7 +726,7 @@ input[type="range"].rslider::-moz-range-thumb{inline-size:var(--slider-thumb-siz
 }
 .lrc-fs-body::-webkit-scrollbar{display:none}
 .lrc-fs-body .lrc-ln{font-size:17px;line-height:2.35;text-align:left;padding:4px 0}
-.lrc-fs-body .lrc-ln.on{font-size:24px;line-height:1.5;font-weight:800;color:var(--tx);padding:8px 0}
+.lrc-fs-body .lrc-ln.on{font-size:25px;line-height:1.48;font-weight:800;padding:8px 0;margin-inline:0}
 .lrc-fs-ctl{
   max-inline-size:520px;inline-size:100%;margin-inline:auto;
   display:flex;align-items:center;justify-content:center;gap:24px;padding-top:12px;
@@ -453,6 +743,7 @@ input[type="range"].rslider::-moz-range-thumb{inline-size:var(--slider-thumb-siz
 .card-h small{font-weight:500;font-size:11px;color:var(--tx3)}
 
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px;border-radius:10px;background:var(--surf2);margin-bottom:12px}
+.seg.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .seg.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .seg button{border:0;background:transparent;color:var(--tx2);font-size:12.5px;font-weight:650;padding:8px 6px;border-radius:7px;cursor:pointer}
 .seg button.on{background:var(--surf);color:var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.08)}
@@ -1022,8 +1313,14 @@ dialog.sheet[open]:where(:not([data-closing]))::backdrop{
     <button type="button" class="btn sm" onclick="closeSheet('dlgTheme')">完成</button>
   </div>
   <div class="sh-body">
-    <div class="card-h" style="margin-bottom:6px"><span>明暗模式</span></div>
-    <div class="seg c3" id="modeSeg">
+    <div class="card-h" style="margin-bottom:6px"><span>界面质感</span><small>与所选配色实时融合</small></div>
+    <div class="seg c2" id="glassSeg" style="margin-bottom:10px">
+      <button type="button" data-gl="0" onclick="setGlassMode('0')">极简磨砂</button>
+      <button type="button" data-gl="1" onclick="setGlassMode('1')">液态玻璃</button>
+    </div>
+
+    <div class="card-h" style="margin:2px 0 6px"><span>明暗模式</span></div>
+    <div class="seg c3" id="modeSeg" style="margin-bottom:10px">
       <button type="button" data-m="" onclick="setThemeMode('')">跟随系统</button>
       <button type="button" data-m="light" onclick="setThemeMode('light')">浅色</button>
       <button type="button" data-m="dark" onclick="setThemeMode('dark')">深色</button>
@@ -1182,7 +1479,9 @@ var PRESET_META = {
 };
 var CUSTOM_VARS = [
   "--acc-l","--acc-on-l","--acc-soft-l","--acc-g1-l","--acc-g2-l","--acc-glow-l",
+  "--lg-tint-l","--lg-rim-l","--lg-caustic-l",
   "--acc-d","--acc-on-d","--acc-soft-d","--acc-g1-d","--acc-g2-d","--acc-glow-d",
+  "--lg-tint-d","--lg-rim-d","--lg-caustic-d",
   "--bg-l","--bg-d","--scrim-l","--scrim-d"
 ];
 var CP = { h: 245, s: 0.72, v: 0.79 };
@@ -1260,6 +1559,8 @@ function applyCustomVars(hex) {
   var gl = gradStops(c.r, c.g, c.b), gd = gradStops(dk.r, dk.g, dk.b);
   var bgL = mixRgb(250, 250, 250, c.r, c.g, c.b, 0.04);
   var bgD = mixRgb(10, 10, 12, c.r, c.g, c.b, 0.07);
+  var lgL = mixRgb(255, 255, 255, c.r, c.g, c.b, 0.14);
+  var lgD = mixRgb(24, 24, 30, dk.r, dk.g, dk.b, 0.22);
   var bgLHex = rgbToHex(bgL.r, bgL.g, bgL.b), bgDHex = rgbToHex(bgD.r, bgD.g, bgD.b);
   var st = document.documentElement.style;
   st.setProperty("--acc-l", rgbToHex(c.r, c.g, c.b));
@@ -1268,12 +1569,18 @@ function applyCustomVars(hex) {
   st.setProperty("--acc-g1-l", gl.g1);
   st.setProperty("--acc-g2-l", gl.g2);
   st.setProperty("--acc-glow-l", "rgba(" + c.r + "," + c.g + "," + c.b + ",.28)");
+  st.setProperty("--lg-tint-l", "rgba(" + lgL.r + "," + lgL.g + "," + lgL.b + ",.32)");
+  st.setProperty("--lg-rim-l", "rgba(" + c.r + "," + c.g + "," + c.b + ",.30)");
+  st.setProperty("--lg-caustic-l", "rgba(" + c.r + "," + c.g + "," + c.b + ",.22)");
   st.setProperty("--acc-d", rgbToHex(dk.r, dk.g, dk.b));
   st.setProperty("--acc-on-d", onColor(dk.r, dk.g, dk.b));
   st.setProperty("--acc-soft-d", "rgba(" + dk.r + "," + dk.g + "," + dk.b + ",.18)");
   st.setProperty("--acc-g1-d", gd.g1);
   st.setProperty("--acc-g2-d", gd.g2);
   st.setProperty("--acc-glow-d", "rgba(" + dk.r + "," + dk.g + "," + dk.b + ",.26)");
+  st.setProperty("--lg-tint-d", "rgba(" + lgD.r + "," + lgD.g + "," + lgD.b + ",.36)");
+  st.setProperty("--lg-rim-d", "rgba(" + dk.r + "," + dk.g + "," + dk.b + ",.38)");
+  st.setProperty("--lg-caustic-d", "rgba(" + dk.r + "," + dk.g + "," + dk.b + ",.30)");
   st.setProperty("--bg-l", bgLHex);
   st.setProperty("--bg-d", bgDHex);
   st.setProperty("--scrim-l", "linear-gradient(180deg, rgba(" + bgL.r + "," + bgL.g + "," + bgL.b + ",.48) 0%, rgba(" + bgL.r + "," + bgL.g + "," + bgL.b + ",.84) 52%, rgba(" + bgL.r + "," + bgL.g + "," + bgL.b + ",.97) 100%)");
@@ -1312,7 +1619,7 @@ function setCustomColor(hex, fromPad, keepHexInput) {
   syncThemeUI(keepHexInput, fromPad);
 }
 function syncThemeUI(keepHexInput, fromPad) {
-  var mode = "", preset = "mono", customHex = "", grad = "180";
+  var mode = "", preset = "mono", customHex = "", grad = "180", glass = "1";
   try {
     mode = localStorage.getItem("r1_m_theme") || "";
     preset = localStorage.getItem("r1_m_preset") || "mono";
@@ -1320,12 +1627,23 @@ function syncThemeUI(keepHexInput, fromPad) {
     var g = localStorage.getItem("r1_m_grad");
     if (g === "0" || g === "180" || g === "135" || g === "90") grad = g;
     else if (g === "1") grad = "180";
+    var gl = localStorage.getItem("r1_m_glass");
+    if (gl === "0" || gl === "1") glass = gl;
   } catch (e) {}
   if (preset !== "custom" && !PRESET_META[preset]) preset = "mono";
   if (preset === "custom" && !hexToRgb(customHex)) preset = "mono";
 
   if (mode === "light" || mode === "dark") document.documentElement.setAttribute("data-theme", mode);
   else document.documentElement.removeAttribute("data-theme");
+
+  if (glass === "1") document.documentElement.setAttribute("data-glass", "1");
+  else document.documentElement.removeAttribute("data-glass");
+  var gls = $("glassSeg");
+  if (gls) {
+    for (var m = 0; m < gls.children.length; m++) {
+      gls.children[m].className = (gls.children[m].getAttribute("data-gl") === glass) ? "on" : "";
+    }
+  }
 
   if (grad !== "0") {
     document.documentElement.setAttribute("data-grad", "1");
@@ -1397,6 +1715,10 @@ function setPreset(p) {
 }
 function setGradMode(g) {
   try { localStorage.setItem("r1_m_grad", g); } catch (e) {}
+  syncThemeUI();
+}
+function setGlassMode(gl) {
+  try { localStorage.setItem("r1_m_glass", gl); } catch (e) {}
   syncThemeUI();
 }
 (function () {
