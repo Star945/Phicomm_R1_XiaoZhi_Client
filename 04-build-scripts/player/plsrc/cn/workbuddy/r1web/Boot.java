@@ -74,6 +74,11 @@ public final class Boot {
                         log("起 web 失败: " + t);
                     }
                     try {
+                        Extras.start(app);
+                    } catch (Throwable t) {
+                        log("extras 失败: " + t);
+                    }
+                    try {
                         // 蓝牙广播 + A2DP sink 代理（蓝牙开着才会拿到代理，
                         // 之后 STATE_ON 广播里还会再试一次）
                         Bt.init(app);

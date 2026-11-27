@@ -315,6 +315,17 @@ public final class WebSrv {
             json(os, statusJson().toString());
             return;
         }
+        /* 专辑封面主色提取（服务端直拉免 CORS，供移动端封面色联动底环 RGB） */
+        if (path.equals("/api/pic_color")) {
+            String u = def(q.get("u"), "");
+            String hex = Extras.extractCoverHex(u);
+            if (hex != null) {
+                json(os, "{\"ok\":true,\"hex\":\"" + hex + "\"}");
+            } else {
+                json(os, "{\"ok\":false,\"hex\":\"\"}");
+            }
+            return;
+        }
         /* ★ pl-1.6.66：收藏里「本地库没有、导入时也没搜过源」的那批歌，排进播放
            列表时拿的是占位地址 http://127.0.0.1:8080/r/fav?k=<key>。播到它时引擎
            来取 ⇒ 这时才回头问 device（op=fav_resolve）现搜一次，搜到就 302 跳到
@@ -1758,6 +1769,34 @@ public final class WebSrv {
                 boolean on = !"0".equals(q.get("v"));
                 return jsonOk(true, Svc.set(op, on));
             }
+            /* ---- 助眠渐弱定时 + 日出渐亮闹钟 + 局域网扫码派对点歌台 ---- */
+            if ("sleep".equals(op)) {
+                String v = def(q.get("v"), "state").trim();
+                if ("off".equals(v) || "0".equals(v) || "cancel".equals(v)) {
+                    return jsonOk(true, Extras.sleepCancel());
+                }
+                if ("state".equals(v)) {
+                    return Extras.sleepJson().toString();
+                }
+                int mins = Integer.parseInt(v);
+                boolean dimNight = !"0".equals(q.get("night"));
+                return jsonOk(true, Extras.sleepStart(mins, dimNight));
+            }
+            if ("sunrise".equals(op)) {
+                String v = def(q.get("v"), "state").trim();
+                return jsonOk(true, Extras.sunriseCmd(v));
+            }
+            if ("party_vote".equals(op)) {
+                String k = def(q.get("k"), "");
+                int c = Extras.partyVote(k);
+                return jsonOk(c > 0, c > 0 ? ("已顶歌（当前 " + c + " 票）") : "缺少曲目信息");
+            }
+            if ("party_say".equals(op)) {
+                return jsonOk(true, Extras.partySay(q.get("nick"), q.get("text")));
+            }
+            if ("party_clear".equals(op)) {
+                return jsonOk(true, Extras.partyClear());
+            }
             if ("ping".equals(op)) {
                 return jsonOk(true, "pong ver=" + Boot.VER + " proc=" + Boot.proc
                         + " dev=" + (DevCtl.alive() ? "on" : "off"));
@@ -1928,6 +1967,10 @@ public final class WebSrv {
             o.put("btLightOn", Bt.isBtLightEnabled());
             /* pl-1.6.42：收藏条数（-1 = 读不到）—— 页面收藏卡的标题上显示 */
             o.put("favTotal", Fav.total());
+            /* 进阶玩法状态：助眠定时 / 日出渐亮闹钟 / 派对点歌投票与弹幕 */
+            o.put("sleep", Extras.sleepJson());
+            o.put("sunrise", Extras.sunriseJson());
+            o.put("party", Extras.partyJson());
 
             /* ---- music：player 直供（device 拿不到总时长）---- */
             /* ★ pl-1.6.44：顺手把**电台名册**喂给 PCtl（零额外请求 ——

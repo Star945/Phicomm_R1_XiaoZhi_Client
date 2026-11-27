@@ -1491,6 +1491,166 @@ dialog.sheet[open]:where(:not([data-closing]))::backdrop{
 }
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+/* ---------- 4 项进阶玩法样式（桌搭时钟 / 封面联动 / 助眠渐弱 / 日出唤醒 / 派对点歌） ---------- */
+.sleep-pill{
+  display:none;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;
+  border:1px solid var(--bd);background:var(--surf);color:var(--acc);
+  font-size:11px;font-weight:750;font-family:var(--mono);cursor:pointer;
+}
+.sleep-pill.on{display:inline-flex}
+:root[data-glass="1"] .sleep-pill{
+  background:linear-gradient(148deg, var(--lg-top) 0%, var(--lg-tint) 100%);
+  border-color:var(--lg-bd);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+:root[data-glass="1"][data-gtint="0"] .sleep-pill{color:var(--tx)}
+
+/* 桌搭待机时钟（嵌入 #lrcFs，天然适配竖屏 / 自然横屏 / 90° 虚拟横屏与动态流光背景） */
+.lrc-fs-clock{
+  display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:12px 10px;gap:10px;min-block-size:0;position:relative;z-index:3;
+}
+.lrc-fs.clock-mode .lrc-fs-body,
+.lrc-fs.clock-mode .lrc-fs-art,
+.lrc-fs.clock-mode .lrc-fs-meta,
+.lrc-fs.clock-mode .lrc-fs-ctl{display:none !important}
+.lrc-fs.clock-mode{display:flex !important;flex-direction:column !important}
+.lrc-fs.clock-mode .lrc-fs-head{display:flex !important;justify-content:flex-end;max-inline-size:none}
+.lrc-fs.clock-mode .lrc-fs-acts{position:static !important}
+.lrc-fs.clock-mode .lrc-fs-clock{display:flex}
+.clk-time{
+  font-size:clamp(64px, 19vmin, 138px);font-weight:800;line-height:1;letter-spacing:-.04em;
+  font-family:var(--mono);font-variant-numeric:tabular-nums;
+  display:inline-flex;align-items:baseline;gap:2px;color:var(--tx);
+  text-shadow:0 4px 24px rgba(0,0,0,.16);
+}
+:root[data-glass="1"] .clk-time{
+  color:rgba(15,23,42,.88);
+  text-shadow:0 1px 0 rgba(255,255,255,.85), 0 8px 28px rgba(15,23,42,.18);
+}
+@media (prefers-color-scheme:dark){
+  :root[data-glass="1"]:not([data-theme="light"]) .clk-time{
+    color:rgba(255,255,255,.94);text-shadow:0 4px 26px rgba(0,0,0,.55);
+  }
+}
+:root[data-glass="1"][data-theme="dark"] .clk-time{
+  color:rgba(255,255,255,.94);text-shadow:0 4px 26px rgba(0,0,0,.55);
+}
+.clk-colon{animation:clkBlink 1s steps(2, start) infinite}
+@keyframes clkBlink{0%,49%{opacity:1}50%,100%{opacity:.28}}
+.clk-sec{
+  font-size:clamp(16px, 4vmin, 28px);font-weight:700;opacity:.58;margin-left:6px;
+}
+.clk-date{font-size:clamp(13px, 2.8vmin, 17px);font-weight:650;color:var(--tx2);letter-spacing:.04em}
+.clk-np{
+  display:inline-flex;align-items:center;gap:8px;max-inline-size:min(440px, 88%);
+  padding:8px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--surf);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  font-size:13px;font-weight:650;color:var(--tx);cursor:pointer;margin-top:4px;
+}
+.clk-np span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clk-pills{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:6px}
+.clk-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;
+  border:1px solid var(--bd);background:var(--surf);color:var(--tx);font-size:12.5px;font-weight:650;
+  cursor:pointer;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:scale .13s;
+}
+.clk-pill:active{scale:.94}
+.clk-pill.on{background:var(--acc-bg);color:var(--acc-on);border-color:transparent;box-shadow:var(--acc-sh-sm)}
+:root[data-glass="1"][data-gtint="0"] .clk-pill.on{
+  background:var(--pg-seg-on);color:var(--pg-pri-tx);
+  border-color:rgba(255,255,255,.9);box-shadow:var(--pg-in), 0 4px 12px rgba(15,23,42,.12);
+}
+
+/* 全屏大屏漂浮弹幕 */
+.fs-dm-wrap{position:absolute;inset:54px 0 84px;pointer-events:none;overflow:hidden;z-index:5}
+.fs-dm{
+  position:absolute;left:100%;white-space:nowrap;padding:6px 13px;border-radius:999px;
+  background:var(--glass);border:1px solid var(--bd);color:var(--tx);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  font-size:13px;font-weight:650;box-shadow:0 6px 18px rgba(0,0,0,.16);
+  animation:dmGlide 11s linear forwards;
+}
+.fs-dm b{color:var(--acc);margin-right:5px}
+:root[data-glass="1"][data-gtint="0"] .fs-dm b{color:var(--tx)}
+@keyframes dmGlide{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(calc(-100vw - 120%),0,0)}}
+
+/* 封面取色联动行 */
+.cov-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:999px;
+  background:var(--surf2);border:1px solid var(--bd);font-size:11px;font-family:var(--mono);font-weight:700;
+}
+.cov-dot{inline-size:13px;block-size:13px;border-radius:50%;border:1.5px solid rgba(255,255,255,.75);box-shadow:0 1px 4px rgba(0,0,0,.22);background:#3b82f6;flex:none}
+
+/* 助眠定时 & 日出唤醒 */
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.chip-btn{
+  flex:1;min-inline-size:52px;padding:8px 6px;border-radius:var(--r-sm);
+  border:1px solid var(--bd);background:var(--surf2);color:var(--tx2);
+  font-size:12px;font-weight:700;cursor:pointer;text-align:center;transition:scale .12s;
+}
+.chip-btn:active{scale:.94}
+.chip-btn.on{background:var(--acc-bg);color:var(--acc-on);border-color:transparent;box-shadow:var(--acc-sh-sm)}
+:root[data-glass="1"][data-gtint="0"] .chip-btn.on{
+  background:var(--pg-seg-on);color:var(--pg-pri-tx);border-color:rgba(255,255,255,.9);box-shadow:var(--pg-in);
+}
+.sleep-box{
+  display:none;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 11px;border-radius:var(--r-sm);background:var(--acc-soft);margin-bottom:8px;
+}
+.sleep-box.on{display:flex}
+.sr-bar{
+  position:relative;block-size:8px;border-radius:999px;overflow:hidden;margin:8px 0 10px;
+  background:linear-gradient(90deg, #ff2e00 0%, #ff7b14 35%, #ffc452 70%, #fff1cc 100%);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.18);
+}
+.sr-dot{
+  position:absolute;top:50%;left:0%;inline-size:12px;block-size:12px;border-radius:50%;
+  background:#fff;border:2px solid rgba(15,23,42,.35);transform:translate(-50%,-50%);
+  box-shadow:0 1px 5px rgba(0,0,0,.35);display:none;transition:left .35s linear;
+}
+.sr-dot.on{display:block}
+
+/* 局域网扫码点歌台 & 宾客派对模式 */
+.qr-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0 6px;
+}
+.qr-box{
+  inline-size:196px;block-size:196px;padding:10px;border-radius:14px;background:#ffffff;
+  box-shadow:0 8px 24px rgba(15,23,42,.14);border:1px solid rgba(15,23,42,.08);
+  display:grid;place-items:center;
+}
+.qr-box svg{inline-size:100%;block-size:100%;display:block}
+.qr-url{
+  font-family:var(--mono);font-size:12px;color:var(--tx2);background:var(--surf2);
+  padding:6px 10px;border-radius:var(--r-sm);border:1px solid var(--bd);word-break:break-all;text-align:center;
+}
+body.party-mode .bnav,
+body.party-mode .mini,
+body.party-mode #btnHdrParty{display:none !important}
+body.party-mode .shell{padding-bottom:28px}
+.party-hero{
+  display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r);
+  background:var(--surf);border:1px solid var(--bd);margin-bottom:12px;
+}
+.party-art{inline-size:52px;block-size:52px;border-radius:10px;overflow:hidden;position:relative;background:var(--surf2);flex:none;display:grid;place-items:center}
+.party-art img{position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:cover;display:none}
+.party-art img.on{display:block}
+.vote-btn{
+  display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;
+  border:1px solid var(--bd);background:var(--surf2);color:var(--tx);font-size:11.5px;font-weight:700;cursor:pointer;flex:none;
+}
+.vote-btn:active{scale:.92}
+.vote-btn.hot{background:var(--acc-soft);color:var(--acc);border-color:transparent}
+.dm-row{display:flex;gap:6px;margin-top:8px}
+.dm-row input{
+  min-inline-size:0;padding:8px 10px;border-radius:var(--r-sm);
+  border:1px solid var(--bd);background:var(--surf2);color:var(--tx);font-size:13px;outline:none;
+}
+.dm-row input:focus{border-color:var(--acc)}
+.dm-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-block-size:150px;overflow-y:auto}
+.dm-it{font-size:12px;color:var(--tx2);padding:6px 9px;border-radius:8px;background:var(--surf2);line-height:1.4}
+.dm-it b{color:var(--tx);margin-right:6px}
+
 @media (forced-colors:active){
   .card,.upnext,.bnav,.mini,.dev-btn,.ibtn,.lrc-fab{border:1px solid CanvasText}
   .bnav button[aria-current="page"]{border-top:2px solid Highlight}
@@ -1512,6 +1672,10 @@ dialog.sheet[open]:where(:not([data-closing]))::backdrop{
       <span id="stSub">R1 连接中…</span>
     </button>
     <div class="hdr-act">
+      <button type="button" class="sleep-pill" id="sleepPill" onclick="goTab('alarm')" title="助眠定时倒计时">🌙 <span id="sleepPillTxt">--:--</span></button>
+      <button type="button" class="ibtn" id="btnHdrParty" onclick="openPartyDlg()" aria-label="扫码点歌台" title="扫码点歌台">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3h-3zM19 14h2v2M14 19h2v2M18 19h3v2"/></svg>
+      </button>
       <button type="button" class="ibtn" onclick="openSheet('dlgTheme')" aria-label="配色与主题" title="配色与主题">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 1 0 0 19c1.5 0 2.5-1 2.5-2.2 0-.6-.2-1.1-.6-1.5-.3-.4-.5-.9-.5-1.4 0-1.1.9-2 2-2h2.3A4.3 4.3 0 0 0 22 10.1C22 5.9 17.5 2.5 12 2.5z"/><circle cx="7.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="11" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/></svg>
       </button>
@@ -1694,6 +1858,19 @@ dialog.sheet[open]:where(:not([data-closing]))::backdrop{
         <div class="r-tx"><div class="r-lb">多彩节奏 <span id="lbAmbMs" style="color:var(--tx2)">600ms</span></div></div>
         <div style="inline-size:150px"><input type="range" class="rslider" id="rgAmbMs" min="60" max="3000" step="20" value="600" aria-label="多彩速度"></div>
       </div>
+      <div class="row" id="rowCoverRgb" style="margin-top:4px">
+        <div class="r-tx">
+          <div class="r-lb" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span>封面自动取色联动</span>
+            <span class="cov-chip"><span class="cov-dot" id="covDot"></span><span id="covHex">#3B82F6</span></span>
+          </div>
+          <div class="r-ds">切歌时自动提取专辑主色同步到底环 15 颗 RGB</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex:none">
+          <button type="button" class="btn sm" onclick="syncCoverRgb(true)" title="立即按当前封面色设置底环">同步</button>
+          <button type="button" class="sw" id="swCoverRgb" role="switch" aria-checked="false" aria-label="封面自动取色联动" onclick="toggleCoverRgb()"></button>
+        </div>
+      </div>
     </div>
 
     <div class="card">
@@ -1765,6 +1942,92 @@ dialog.sheet[open]:where(:not([data-closing]))::backdrop{
         <span class="vol-num" id="alVolTxt">50%</span>
       </div>
     </div>
+
+    <div class="card" id="cardSleep">
+      <div class="card-h"><span>助眠渐弱定时</span><small>音箱端独立倒计时</small></div>
+      <div class="sleep-box" id="sleepBox">
+        <div>
+          <div style="font-size:14px;font-weight:800;font-family:var(--mono)" id="sleepRemTxt">剩余 30:00</div>
+          <div style="font-size:11px;color:var(--tx2)" id="sleepSubTxt">末尾 3 分钟渐弱音量并渐暗熄灭夜灯</div>
+        </div>
+        <button type="button" class="btn sm dgr" onclick="setSleep(0)">取消</button>
+      </div>
+      <div class="chip-row" id="sleepChips">
+        <button type="button" class="chip-btn" data-m="15" onclick="setSleep(15)">15 分</button>
+        <button type="button" class="chip-btn" data-m="30" onclick="setSleep(30)">30 分</button>
+        <button type="button" class="chip-btn" data-m="45" onclick="setSleep(45)">45 分</button>
+        <button type="button" class="chip-btn" data-m="60" onclick="setSleep(60)">60 分</button>
+        <button type="button" class="chip-btn" data-m="90" onclick="setSleep(90)">90 分</button>
+      </div>
+      <div class="row">
+        <div class="r-tx"><div class="r-lb">同步渐暗并熄灭夜灯</div><div class="r-ds">到期自动暂停播放、熄灯并悄悄恢复原音量</div></div>
+        <button type="button" class="sw" id="swSleepNight" role="switch" aria-checked="true" aria-label="助眠同步渐暗夜灯" onclick="toggleSleepNight()"></button>
+      </div>
+    </div>
+
+    <div class="card" id="cardSunrise">
+      <div class="card-h"><span>日出渐亮唤醒</span><small id="srStat">闹铃前模拟晨光渐亮</small></div>
+      <div class="row">
+        <div class="r-tx"><div class="r-lb">开启日出渐亮闹钟</div><div class="r-ds">暗红 → 暖橙 → 晨金 → 柔白平滑点亮底环 RGB</div></div>
+        <button type="button" class="sw" id="swSunrise" role="switch" aria-checked="false" aria-label="开启日出渐亮闹钟" onclick="toggleSunrise()"></button>
+      </div>
+      <div class="sr-bar" aria-hidden="true"><span class="sr-dot" id="srDot"></span></div>
+      <div class="seg c3" id="srMinSeg" style="margin:6px 0 8px">
+        <button type="button" data-m="5" onclick="setSunriseMins(5)">提前 5 分</button>
+        <button type="button" data-m="10" class="on" onclick="setSunriseMins(10)">提前 10 分</button>
+        <button type="button" data-m="15" onclick="setSunriseMins(15)">提前 15 分</button>
+      </div>
+      <div class="row">
+        <div class="r-tx"><div class="r-lb">日出峰值亮度 <span id="lbSrLuma" style="color:var(--tx2)">55%</span></div></div>
+        <div style="inline-size:145px"><input type="range" class="rslider" id="rgSrLuma" min="15" max="60" step="5" value="55" aria-label="日出峰值亮度"></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px">
+        <button type="button" class="btn sm pri" id="btnSrPrev" onclick="previewSunrise()">☀ 10 秒实机预览</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 宾客模式：局域网派对点歌台（/m?party=1） ===== -->
+  <section id="p-party" class="page">
+    <div class="sec-h">
+      <h2>🎉 派对点歌台</h2>
+      <button type="button" class="btn sm" id="btnPartyExit" onclick="enterPartyMode(false)" style="display:none">返回主控</button>
+    </div>
+    <div class="party-hero">
+      <div class="party-art">
+        <img id="ptArtImg" alt="">
+        <svg viewBox="0 0 24 24" style="inline-size:22px;block-size:22px;fill:var(--tx3)"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+      </div>
+      <div style="min-inline-size:0;flex:1">
+        <div style="font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="ptT">未在播放</div>
+        <div style="font-size:12px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="ptA">—</div>
+      </div>
+      <button type="button" class="btn sm pri" onclick="act('next')">切歌 ⏭</button>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>搜歌点播</span><small>搜到即点播到音箱</small></div>
+      <div class="search-bar">
+        <input type="search" id="ptQ" placeholder="输入歌名或歌手点歌…" onkeydown="if(event.key==='Enter')ptSearch()">
+        <button type="button" class="btn pri sm" onclick="ptSearch()">搜索</button>
+      </div>
+      <div class="list" id="ptRes"><div class="note" style="margin:2px 0">输入歌名搜索，或直接给下方队列顶歌。</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>当前队列 · 顶歌投票</span><small id="ptQCount">0 首</small></div>
+      <div class="list" id="ptQueue"><div class="note" style="margin:2px 0">加载队列中…</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>发条大屏弹幕</span><small>实时飘过全屏歌词与时钟屏</small></div>
+      <div class="dm-row">
+        <input type="text" id="ptNick" placeholder="昵称" maxlength="12" style="inline-size:82px;flex:none">
+        <input type="text" id="ptDm" placeholder="发条点歌祝福或弹幕…" maxlength="60" style="flex:1" onkeydown="if(event.key==='Enter')partySendDm()">
+        <button type="button" class="btn pri sm" onclick="partySendDm()">发送</button>
+      </div>
+      <div class="dm-list" id="ptDmList"></div>
+    </div>
   </section>
 </main>
 
@@ -1784,10 +2047,28 @@ dialog.sheet[open]:where(:not([data-closing]))::backdrop{
       <small id="fsA">—</small>
     </div>
     <div class="lrc-fs-acts">
+      <button type="button" class="ibtn" id="btnFsClock" onclick="toggleFsClock()" aria-label="切换桌搭时钟" title="切换桌搭时钟">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
+      </button>
       <button type="button" class="ibtn" id="btnFsLand" onclick="toggleFsLand()" aria-label="切换横屏模式" title="切换横屏模式">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M10 10v4l4-2-4-2z" fill="currentColor" stroke="none"/></svg>
       </button>
       <button type="button" class="ibtn" onclick="closeFsLrc()" aria-label="退出全屏歌词" title="退出全屏">✕</button>
+    </div>
+  </div>
+  <div class="fs-dm-wrap" id="fsDmWrap" aria-hidden="true"></div>
+  <div class="lrc-fs-clock" id="fsClock">
+    <div class="clk-time"><span id="clkH">00</span><span class="clk-colon">:</span><span id="clkM">00</span><span class="clk-sec" id="clkS">00</span></div>
+    <div class="clk-date" id="clkDate">—</div>
+    <button type="button" class="clk-np" onclick="togglePlay()" title="轻点播放或暂停">
+      <span id="clkPlayIc">▶</span>
+      <span id="clkNpTxt">R1 待机中</span>
+    </button>
+    <div class="clk-pills">
+      <button type="button" class="clk-pill" id="clkBtnNight" onclick="nightToggle()">🌙 夜灯</button>
+      <button type="button" class="clk-pill" id="clkBtnAmb" onclick="ambToggle()">✨ 氛围灯</button>
+      <button type="button" class="clk-pill" id="clkBtnSleep" onclick="closeFsLrc();goTab('alarm')">⏱ 助眠定时</button>
+      <button type="button" class="clk-pill" onclick="toggleFsClock(false)">🎵 看歌词</button>
     </div>
   </div>
   <div class="lrc-fs-art" id="fsArtBox" aria-hidden="true">
@@ -1967,17 +2248,45 @@ dialog.sheet[open]:where(:not([data-closing]))::backdrop{
   </div>
   <div class="sh-body">
     <div class="menu-list">
+      <button type="button" class="menu-item" onclick="closeSheet('dlgMore');openDeskClock()"><span>桌搭待机时钟（支持横屏）</span><span style="color:var(--tx3)">🕒</span></button>
+      <button type="button" class="menu-item" onclick="closeSheet('dlgMore');openPartyDlg()"><span>局域网扫码点歌台</span><span style="color:var(--tx3)">🎉</span></button>
+      <button type="button" class="menu-item" onclick="closeSheet('dlgMore');goTab('alarm')"><span>助眠渐弱定时 & 日出闹钟</span><span style="color:var(--tx3)">🌙</span></button>
       <button type="button" class="menu-item" onclick="closeSheet('dlgMore');openSheet('dlgTheme')"><span>外观与配色预设</span><span style="color:var(--tx3)">🎨</span></button>
       <button type="button" class="menu-item" onclick="closeSheet('dlgMore');act('stop')"><span>停止当前播放</span><span style="color:var(--tx3)">■</span></button>
       <button type="button" class="menu-item" onclick="closeSheet('dlgMore');act('reload')"><span>重载音乐索引</span><span style="color:var(--tx3)">⟳</span></button>
       <button type="button" class="menu-item" id="btnPwa" onclick="closeSheet('dlgMore');doInstall()" style="display:none"><span>安装「R1 遥控器」到桌面</span><span>+</span></button>
       <a class="menu-item" id="lnkFull" href="/?full=1"><span>进入完整专业后台（/）</span><span style="color:var(--tx3)">↗</span></a>
       <div class="menu-item" style="cursor:default">
+        <span>全屏暂停/空闲时自动切桌搭时钟</span>
+        <button type="button" class="sw" id="swAutoClk" role="switch" aria-checked="false" aria-label="全屏空闲自动切时钟" onclick="toggleAutoClk()"></button>
+      </div>
+      <div class="menu-item" style="cursor:default">
         <span>窄屏打开后台自动进入移动端</span>
         <button type="button" class="sw" id="swAutoM" role="switch" aria-checked="false" aria-label="窄屏自动进入移动端" onclick="toggleAutoMobile()"></button>
       </div>
     </div>
     <div class="note" id="moreMeta" style="margin-top:12px">系统配置、蓝牙配对、日志与备份恢复请进入完整后台。</div>
+  </div>
+</dialog>
+
+<!-- 原生 <dialog>：局域网扫码点歌台 -->
+<dialog id="dlgParty" class="sheet" closedby="any" aria-labelledby="dlgPartyTitle">
+  <div class="sh-grab" aria-hidden="true"></div>
+  <div class="sh-head">
+    <h1 id="dlgPartyTitle">局域网扫码点歌台</h1>
+    <button type="button" class="btn sm" onclick="closeSheet('dlgParty')">完成</button>
+  </div>
+  <div class="sh-body">
+    <div class="qr-wrap">
+      <div class="qr-box" id="partyQrBox" aria-label="扫码点歌二维码"></div>
+      <div class="qr-url" id="partyUrlTxt">—</div>
+      <div class="note" style="margin:0;text-align:center">同一 Wi-Fi 好友微信/相机扫码即进「宾客点歌台」，可搜歌、顶歌、发大屏弹幕，不影响你的灯光与闹钟设置。</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px">
+        <button type="button" class="btn pri sm" onclick="copyPartyUrl()">复制链接</button>
+        <button type="button" class="btn sm" onclick="closeSheet('dlgParty');enterPartyMode(true)">本机体验派对页</button>
+        <button type="button" class="btn sm dgr" onclick="partyClear()">清空投票弹幕</button>
+      </div>
+    </div>
   </div>
 </dialog>
 
@@ -2501,14 +2810,15 @@ function cycleMode() {
 }
 function paintMode() { $("modeBadge").textContent = ({ 1: "随", 2: "顺", 3: "单" })[CUR_MODE] || "顺"; }
 
-/* ---------- 封面 ↔ 沉浸歌词 & 全屏歌词（含横屏切换） ---------- */
-var LRC_LAND_FORCE = false, LRC_LAND_FOCUS = false;
+/* ---------- 封面 ↔ 沉浸歌词 & 全屏歌词（含横屏切换 + 桌搭待机时钟） ---------- */
+var LRC_LAND_FORCE = false, LRC_LAND_FOCUS = false, LRC_CLK = false, LRC_CLK_AUTO = false;
 function isNativeLand() { return window.innerWidth >= 560 && window.innerWidth > window.innerHeight; }
 function syncFsClass() {
-  var fs = $("lrcFs"), btn = $("btnFsLand");
+  var fs = $("lrcFs"), btn = $("btnFsLand"), cbtn = $("btnFsClock");
   if (!fs) return;
   fs.classList.toggle("open", LRC_FS);
   fs.classList.toggle("playing", IS_PLAY);
+  fs.classList.toggle("clock-mode", LRC_FS && LRC_CLK);
   fs.classList.toggle("force-land", LRC_FS && LRC_LAND_FORCE && !isNativeLand());
   fs.classList.toggle("land-focus", LRC_FS && LRC_LAND_FOCUS && isNativeLand());
   document.body.classList.toggle("fs-open", LRC_FS);
@@ -2516,6 +2826,10 @@ function syncFsClass() {
     var active = isNativeLand() ? !LRC_LAND_FOCUS : LRC_LAND_FORCE;
     btn.classList.toggle("on", active);
     btn.setAttribute("title", isNativeLand() ? (LRC_LAND_FOCUS ? "切回横屏分栏" : "切换纯歌词宽屏") : (LRC_LAND_FORCE ? "退出横屏模式" : "切换横屏模式"));
+  }
+  if (cbtn) {
+    cbtn.classList.toggle("on", LRC_CLK);
+    cbtn.setAttribute("title", LRC_CLK ? "切回歌词" : "切换桌搭时钟");
   }
 }
 function toggleInlineLrc(force) {
@@ -2525,12 +2839,30 @@ function toggleInlineLrc(force) {
 }
 function openFsLrc() {
   LRC_FS = true;
+  LRC_CLK = false;
+  LRC_CLK_AUTO = false;
   syncFsClass();
   ensureLrc();
   requestAnimationFrame(function () { paintLrcActive(true, true); });
 }
+function openDeskClock() {
+  LRC_FS = true;
+  LRC_CLK = true;
+  LRC_CLK_AUTO = false;
+  paintClock();
+  syncFsClass();
+}
+function toggleFsClock(force) {
+  LRC_CLK = (typeof force === "boolean") ? force : !LRC_CLK;
+  LRC_CLK_AUTO = false;
+  if (LRC_CLK) paintClock();
+  syncFsClass();
+  if (!LRC_CLK) requestAnimationFrame(function () { paintLrcActive(true, true); });
+}
 function closeFsLrc() {
   LRC_FS = false;
+  LRC_CLK = false;
+  LRC_CLK_AUTO = false;
   LRC_LAND_FORCE = false;
   syncFsClass();
   try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
@@ -2542,13 +2874,39 @@ function toggleFsLand() {
     LRC_LAND_FORCE = !LRC_LAND_FORCE;
   }
   syncFsClass();
-  requestAnimationFrame(function () { paintLrcActive(true, true); });
+  if (!LRC_CLK) requestAnimationFrame(function () { paintLrcActive(true, true); });
+}
+function paintClock() {
+  var d = new Date();
+  var p2 = function (n) { return (n < 10 ? "0" : "") + n; };
+  var wds = ["周日","周一","周二","周三","周四","周五","周六"];
+  if ($("clkH")) $("clkH").textContent = p2(d.getHours());
+  if ($("clkM")) $("clkM").textContent = p2(d.getMinutes());
+  if ($("clkS")) $("clkS").textContent = p2(d.getSeconds());
+  if ($("clkDate")) $("clkDate").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日 · " + wds[d.getDay()];
+  if ($("clkPlayIc")) $("clkPlayIc").textContent = IS_PLAY ? "❚❚" : "▶";
+  var m = (S && S.music) || {};
+  if ($("clkNpTxt")) $("clkNpTxt").textContent = m.curTitle ? (m.curTitle + (m.curArtist ? (" · " + m.curArtist) : "")) : "R1 待机中 · 轻点播放";
+  if ($("clkBtnNight")) $("clkBtnNight").classList.toggle("on", $("swNight") && $("swNight").getAttribute("aria-checked") === "true");
+  if ($("clkBtnAmb")) $("clkBtnAmb").classList.toggle("on", $("swAmb") && $("swAmb").getAttribute("aria-checked") === "true");
+  if ($("clkBtnSleep")) $("clkBtnSleep").classList.toggle("on", SLEEP_ST.active);
+}
+function syncAutoClkUI() {
+  var on = false;
+  try { on = localStorage.getItem("r1_m_auto_clk") === "1"; } catch (e) {}
+  setSw("swAutoClk", on);
+}
+function toggleAutoClk() {
+  var on = $("swAutoClk") && $("swAutoClk").getAttribute("aria-checked") === "true";
+  try { localStorage.setItem("r1_m_auto_clk", on ? "0" : "1"); } catch (e) {}
+  syncAutoClkUI();
+  toast(on ? "已关闭空闲自动切时钟" : "全屏暂停/空闲时将自动切桌搭时钟");
 }
 window.addEventListener("resize", function () {
   if (!LRC_FS) return;
   if (isNativeLand() && LRC_LAND_FORCE) LRC_LAND_FORCE = false;
   syncFsClass();
-  requestAnimationFrame(function () { paintLrcActive(true, true); });
+  if (!LRC_CLK) requestAnimationFrame(function () { paintLrcActive(true, true); });
 });
 window.addEventListener("keydown", function (e) {
   if (e.key === "Escape" && LRC_FS) closeFsLrc();
@@ -2939,6 +3297,8 @@ function renderStatus(o) {
   $("miniS").textContent = artist;
   $("fsT").textContent = title;
   $("fsA").textContent = artist;
+  if ($("ptT")) $("ptT").textContent = title;
+  if ($("ptA")) $("ptA").textContent = artist;
 
   var pic = m.curPic || "";
   setCoverImg($("artImg"), pic);
@@ -2946,7 +3306,18 @@ function renderStatus(o) {
   setCoverImg($("bgArtImg"), pic);
   setCoverImg($("fsBgImg"), pic);
   setCoverImg($("fsArtImg"), pic);
+  setCoverImg($("ptArtImg"), pic);
   paintPlayBtn();
+  maybeExtractCoverRgb(pic);
+  if (LRC_FS) {
+    var autoClk = false;
+    try { autoClk = localStorage.getItem("r1_m_auto_clk") === "1"; } catch (e) {}
+    if (autoClk) {
+      if (!IS_PLAY && !LRC_CLK) { LRC_CLK = true; LRC_CLK_AUTO = true; syncFsClass(); }
+      else if (IS_PLAY && LRC_CLK && LRC_CLK_AUTO) { LRC_CLK = false; LRC_CLK_AUTO = false; syncFsClass(); }
+    }
+    if (LRC_CLK) paintClock();
+  }
 
   var tag = m.curVia === "lx" ? "洛雪" : (m.curVia === "online" ? "在线" : (m.curVia === "radio" ? "电台" : (m.curTitle ? "本地" : "")));
   $("npTag").style.display = tag ? "inline-block" : "none"; $("npTag").textContent = tag;
@@ -2992,7 +3363,492 @@ function renderStatus(o) {
     if (nt.color) $("inNightC").value = "#" + String(nt.color).replace("#", "");
     if (nt.luma != null) { $("rgNightL").value = nt.luma; syncSlider($("rgNightL")); $("lbNightL").textContent = nt.luma + "%"; }
   }
+  if (S.sleep) renderSleep(S.sleep);
+  if (S.sunrise) renderSunrise(S.sunrise);
+  if (S.party) renderParty(S.party);
+  if (PARTY_MODE) renderPartyQueue();
 }
+
+/* =====================================================================
+   进阶玩法：① 封面取色联动 RGB / ② 助眠渐弱定时 / ③ 日出闹钟 / ④ 扫码点歌台
+   ===================================================================== */
+var COV_LAST_URL = "", COV_HEX = "#3B82F6";
+function syncCoverRgbUI() {
+  var on = false;
+  try { on = localStorage.getItem("r1_m_cov_rgb") === "1"; } catch (e) {}
+  setSw("swCoverRgb", on);
+  if ($("covDot")) $("covDot").style.background = COV_HEX;
+  if ($("covHex")) $("covHex").textContent = COV_HEX;
+}
+function toggleCoverRgb() {
+  var on = $("swCoverRgb") && $("swCoverRgb").getAttribute("aria-checked") === "true";
+  try { localStorage.setItem("r1_m_cov_rgb", on ? "0" : "1"); } catch (e) {}
+  syncCoverRgbUI();
+  if (!on) syncCoverRgb(true);
+  else toast("已关闭封面自动取色联动");
+}
+function extractCanvasHex(url, cb) {
+  var img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = function () {
+    try {
+      var cv = document.createElement("canvas");
+      cv.width = 24; cv.height = 24;
+      var ctx = cv.getContext("2d");
+      ctx.drawImage(img, 0, 0, 24, 24);
+      var d = ctx.getImageData(0, 0, 24, 24).data;
+      var bw = [], br = [], bg = [], bb = [];
+      for (var k = 0; k < 18; k++) { bw[k] = 0; br[k] = 0; bg[k] = 0; bb[k] = 0; }
+      for (var i = 0; i < d.length; i += 4) {
+        var r = d[i], g = d[i + 1], b = d[i + 2];
+        var hsv = rgbToHsv(r, g, b);
+        if (hsv.s < 0.22 || hsv.v < 0.18 || hsv.v > 0.96) continue;
+        var bi = Math.floor(hsv.h / 20) % 18;
+        var w = (hsv.s * hsv.s) * (0.4 + 0.6 * hsv.v);
+        bw[bi] += w; br[bi] += r * w; bg[bi] += g * w; bb[bi] += b * w;
+      }
+      var best = -1, bestW = 0;
+      for (var j = 0; j < 18; j++) if (bw[j] > bestW) { bestW = bw[j]; best = j; }
+      if (best >= 0 && bestW > 0.1) {
+        var c = { r: br[best] / bestW, g: bg[best] / bestW, b: bb[best] / bestW };
+        var hv = rgbToHsv(c.r, c.g, c.b);
+        var b2 = hsvToRgb(hv.h, Math.max(0.68, Math.min(0.95, hv.s * 1.12)), Math.max(0.74, Math.min(0.94, hv.v * 1.08)));
+        cb(rgbToHex(b2.r, b2.g, b2.b).toUpperCase());
+        return;
+      }
+    } catch (e) {}
+    cb(null);
+  };
+  img.onerror = function () { cb(null); };
+  img.src = url;
+}
+function applyExtractedHex(hex, pushNow, manual) {
+  if (!hex) return;
+  COV_HEX = hex.toUpperCase();
+  if ($("covDot")) $("covDot").style.background = COV_HEX;
+  if ($("covHex")) $("covHex").textContent = COV_HEX;
+  if (pushNow) {
+    LOCKS.amb = Date.now() + 2500;
+    paintAmbMode("solo");
+    if ($("inSolo")) $("inSolo").value = COV_HEX;
+    postAct("amb7", "v=solo:" + COV_HEX.replace("#", ""), !manual);
+    if (manual) toast("底环已同步封面色 " + COV_HEX);
+  }
+}
+function maybeExtractCoverRgb(pic) {
+  if (!pic || pic === COV_LAST_URL) return;
+  COV_LAST_URL = pic;
+  var autoOn = false;
+  try { autoOn = localStorage.getItem("r1_m_cov_rgb") === "1"; } catch (e) {}
+  if (pic.indexOf("data:") === 0) {
+    extractCanvasHex(pic, function (hx) { if (hx) applyExtractedHex(hx, autoOn, false); });
+  } else if (!DEMO) {
+    fetch("/api/pic_color?u=" + encodeURIComponent(pic)).then(function (r) { return r.json(); }).then(function (o) {
+      if (o && o.ok && o.hex) applyExtractedHex(o.hex, autoOn, false);
+    })["catch"](function () {});
+  }
+}
+function syncCoverRgb(manual) {
+  var pic = (S && S.music && S.music.curPic) || "";
+  if (pic && pic !== COV_LAST_URL) {
+    COV_LAST_URL = pic;
+    if (pic.indexOf("data:") === 0) {
+      extractCanvasHex(pic, function (hx) { applyExtractedHex(hx || COV_HEX, true, manual); });
+      return;
+    }
+    if (!DEMO) {
+      fetch("/api/pic_color?u=" + encodeURIComponent(pic)).then(function (r) { return r.json(); }).then(function (o) {
+        applyExtractedHex((o && o.ok && o.hex) ? o.hex : COV_HEX, true, manual);
+      })["catch"](function () { applyExtractedHex(COV_HEX, true, manual); });
+      return;
+    }
+  }
+  applyExtractedHex(COV_HEX, true, manual);
+}
+
+/* ---- 助眠渐弱定时 ---- */
+var SLEEP_ST = { active: false, remSec: 0, totalSec: 0, dimNight: true };
+var DEMO_SLEEP = { active: false, endMs: 0, totalSec: 0, dimNight: true };
+function fmtClockSec(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+}
+function renderSleep(sl) {
+  SLEEP_ST = sl || { active: false, remSec: 0, totalSec: 0, dimNight: true };
+  var on = !!SLEEP_ST.active && SLEEP_ST.remSec > 0;
+  if ($("sleepBox")) $("sleepBox").classList.toggle("on", on);
+  if ($("sleepPill")) $("sleepPill").classList.toggle("on", on);
+  if (on) {
+    var tx = fmtClockSec(SLEEP_ST.remSec);
+    if ($("sleepRemTxt")) $("sleepRemTxt").textContent = "剩余 " + tx;
+    if ($("sleepPillTxt")) $("sleepPillTxt").textContent = tx;
+    if ($("sleepSubTxt")) $("sleepSubTxt").textContent = SLEEP_ST.dimNight ? "末尾 3 分钟渐弱音量并渐暗熄灭夜灯" : "末尾 3 分钟渐弱音量后自动暂停";
+  }
+  setSw("swSleepNight", SLEEP_ST.dimNight !== false);
+  var ch = $("sleepChips");
+  if (ch) {
+    var activeMin = on ? Math.round((SLEEP_ST.totalSec || 0) / 60) : 0;
+    for (var i = 0; i < ch.children.length; i++) {
+      ch.children[i].classList.toggle("on", +ch.children[i].getAttribute("data-m") === activeMin);
+    }
+  }
+  if ($("clkBtnSleep")) $("clkBtnSleep").classList.toggle("on", on);
+}
+function toggleSleepNight() {
+  var cur = $("swSleepNight") && $("swSleepNight").getAttribute("aria-checked") === "true";
+  setSw("swSleepNight", !cur);
+  SLEEP_ST.dimNight = !cur;
+  DEMO_SLEEP.dimNight = !cur;
+  if (SLEEP_ST.active) {
+    var remMin = Math.max(1, Math.ceil((SLEEP_ST.remSec || 60) / 60));
+    setSleep(remMin);
+  }
+}
+function setSleep(mins) {
+  var dim = $("swSleepNight") ? ($("swSleepNight").getAttribute("aria-checked") === "true") : true;
+  if (DEMO) {
+    if (!mins) {
+      DEMO_SLEEP.active = false; DEMO_SLEEP.endMs = 0;
+      renderSleep({ active: false, remSec: 0, totalSec: 0, dimNight: dim });
+      toast("已取消助眠定时");
+    } else {
+      DEMO_SLEEP.active = true; DEMO_SLEEP.endMs = Date.now() + mins * 60000; DEMO_SLEEP.totalSec = mins * 60; DEMO_SLEEP.dimNight = dim;
+      renderSleep({ active: true, remSec: mins * 60, totalSec: mins * 60, dimNight: dim });
+      toast("演示：助眠定时已设 " + mins + " 分钟");
+    }
+    return;
+  }
+  postAct("sleep", "v=" + mins + "&night=" + (dim ? "1" : "0"), false).then(function () {
+    setTimeout(function () { load(0); }, 350);
+  });
+}
+
+/* ---- 日出渐亮闹钟 ---- */
+var DEMO_SR = { on: false, mins: 10, maxLuma: 55, active: false, previewing: false, progress: 0, target: "" };
+var DEMO_SR_T = null;
+function renderSunrise(sr) {
+  sr = sr || {};
+  setSw("swSunrise", !!sr.on);
+  var seg = $("srMinSeg");
+  if (seg) {
+    var m = sr.mins || 10;
+    for (var i = 0; i < seg.children.length; i++) {
+      seg.children[i].className = (+seg.children[i].getAttribute("data-m") === m) ? "on" : "";
+    }
+  }
+  if (sr.maxLuma != null && $("rgSrLuma")) {
+    $("rgSrLuma").value = sr.maxLuma;
+    syncSlider($("rgSrLuma"));
+    if ($("lbSrLuma")) $("lbSrLuma").textContent = sr.maxLuma + "%";
+  }
+  var dot = $("srDot"), st = $("srStat");
+  var showProg = !!(sr.previewing || sr.active);
+  if (dot) {
+    dot.classList.toggle("on", showProg);
+    dot.style.left = Math.max(0, Math.min(100, sr.progress || 0)) + "%";
+  }
+  if (st) {
+    if (sr.previewing) st.textContent = "正在演示日出渐亮 " + (sr.progress || 0) + "%";
+    else if (sr.active) st.textContent = "日出渐亮中 (" + (sr.target || "") + ") " + (sr.progress || 0) + "%";
+    else st.textContent = sr.on ? ("已开启 · 提前 " + (sr.mins || 10) + " 分钟渐亮") : "闹铃前模拟晨光渐亮";
+  }
+}
+function toggleSunrise() {
+  var on = $("swSunrise") && $("swSunrise").getAttribute("aria-checked") === "true";
+  if (DEMO) {
+    DEMO_SR.on = !on; renderSunrise(DEMO_SR);
+    toast(DEMO_SR.on ? ("演示：日出渐亮已开启（提前 " + DEMO_SR.mins + " 分钟）") : "演示：日出渐亮已关闭");
+    return;
+  }
+  postAct("sunrise", "v=" + (on ? "off" : "on"), false).then(function () { setTimeout(function () { load(0); }, 350); });
+}
+function setSunriseMins(m) {
+  if (DEMO) { DEMO_SR.mins = m; renderSunrise(DEMO_SR); toast("演示：提前 " + m + " 分钟"); return; }
+  postAct("sunrise", "v=mins:" + m, false).then(function () { setTimeout(function () { load(0); }, 350); });
+}
+function previewSunrise() {
+  if (DEMO) {
+    if (DEMO_SR_T) clearInterval(DEMO_SR_T);
+    DEMO_SR.previewing = true; DEMO_SR.progress = 0; renderSunrise(DEMO_SR);
+    toast("演示：10 秒日出渐亮（暗红→暖橙→晨金→柔白）");
+    DEMO_SR_T = setInterval(function () {
+      DEMO_SR.progress += 5;
+      if (DEMO_SR.progress > 100) {
+        clearInterval(DEMO_SR_T); DEMO_SR_T = null;
+        DEMO_SR.previewing = false; DEMO_SR.progress = 0;
+      }
+      renderSunrise(DEMO_SR);
+    }, 450);
+    return;
+  }
+  postAct("sunrise", "v=preview", false).then(function () { setTimeout(function () { load(0); }, 500); });
+}
+(function () {
+  var rl = $("rgSrLuma");
+  if (!rl) return;
+  rl.addEventListener("input", function () { syncSlider(rl); if ($("lbSrLuma")) $("lbSrLuma").textContent = rl.value + "%"; });
+  rl.addEventListener("change", function () {
+    if (DEMO) { DEMO_SR.maxLuma = +rl.value; renderSunrise(DEMO_SR); toast("演示：日出峰值亮度 " + rl.value + "%"); return; }
+    postAct("sunrise", "v=luma:" + rl.value, false);
+  });
+})();
+
+/* ---- 离线标准 QR 码 SVG 生成器（ISO/IEC 18004, Version 3-L / 4-L, 零外部依赖） ---- */
+function makeQrSvg(text) {
+  var utf8 = unescape(encodeURIComponent(String(text || "")));
+  var bytes = [];
+  for (var i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i));
+  var ver = bytes.length <= 53 ? 3 : 4;
+  var sz = ver === 3 ? 29 : 33;
+  var dataCap = ver === 3 ? 55 : 80;
+  var ecLen = ver === 3 ? 15 : 20;
+  var alignC = ver === 3 ? 22 : 26;
+  if (bytes.length > dataCap - 2) bytes = bytes.slice(0, dataCap - 2);
+
+  var bits = [];
+  function pushBits(val, len) { for (var b = len - 1; b >= 0; b--) bits.push((val >> b) & 1); }
+  pushBits(4, 4); pushBits(bytes.length, 8);
+  for (var j = 0; j < bytes.length; j++) pushBits(bytes[j], 8);
+  for (var z = 0; z < 4 && bits.length < dataCap * 8; z++) bits.push(0);
+  while (bits.length % 8 !== 0) bits.push(0);
+  var cw = [];
+  for (var k = 0; k < bits.length; k += 8) {
+    var v = 0; for (var b2 = 0; b2 < 8; b2++) v = (v << 1) | bits[k + b2];
+    cw.push(v);
+  }
+  var pads = [0xEC, 0x11], pi = 0;
+  while (cw.length < dataCap) { cw.push(pads[pi & 1]); pi++; }
+
+  var exp = [], log = [];
+  for (var e = 0, x = 1; e < 255; e++) { exp[e] = x; log[x] = e; x <<= 1; if (x & 0x100) x ^= 0x11D; }
+  function gfMul(a, b) { return (a && b) ? exp[(log[a] + log[b]) % 255] : 0; }
+  var gen = [1];
+  for (var g = 0; g < ecLen; g++) {
+    var nxt = new Array(gen.length + 1);
+    for (var ni = 0; ni < nxt.length; ni++) nxt[ni] = 0;
+    for (var gi = 0; gi < gen.length; gi++) {
+      nxt[gi] ^= gen[gi];
+      nxt[gi + 1] ^= gfMul(gen[gi], exp[g]);
+    }
+    gen = nxt;
+  }
+  var rem = new Array(ecLen);
+  for (var ri = 0; ri < ecLen; ri++) rem[ri] = 0;
+  for (var ci = 0; ci < cw.length; ci++) {
+    var f = cw[ci] ^ rem[0];
+    for (var rj = 0; rj < ecLen - 1; rj++) rem[rj] = rem[rj + 1] ^ gfMul(gen[rj + 1], f);
+    rem[ecLen - 1] = gfMul(gen[ecLen], f);
+  }
+  var allCw = cw.concat(rem);
+
+  var mod = [], res = [];
+  for (var r = 0; r < sz; r++) {
+    mod[r] = new Array(sz); res[r] = new Array(sz);
+    for (var c = 0; c < sz; c++) { mod[r][c] = 0; res[r][c] = 0; }
+  }
+  function setM(r, c, val) {
+    if (r >= 0 && r < sz && c >= 0 && c < sz) { mod[r][c] = val ? 1 : 0; res[r][c] = 1; }
+  }
+  function finder(r0, c0) {
+    for (var dr = -1; dr <= 7; dr++) for (var dc = -1; dc <= 7; dc++) {
+      var inB = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6);
+      var dark = inB && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+      setM(r0 + dr, c0 + dc, dark);
+    }
+  }
+  finder(0, 0); finder(0, sz - 7); finder(sz - 7, 0);
+  for (var ar = -2; ar <= 2; ar++) for (var ac = -2; ac <= 2; ac++) {
+    setM(alignC + ar, alignC + ac, Math.max(Math.abs(ar), Math.abs(ac)) !== 1);
+  }
+  for (var t = 8; t < sz - 8; t++) { setM(6, t, (t & 1) === 0); setM(t, 6, (t & 1) === 0); }
+  setM(sz - 8, 8, 1);
+  for (var fi = 0; fi < 9; fi++) { if (fi !== 6) { setM(8, fi, 0); setM(fi, 8, 0); } }
+  for (var fj = 0; fj < 8; fj++) { setM(8, sz - 1 - fj, 0); setM(sz - 1 - fj, 8, 0); }
+
+  var bitIdx = 0, up = true;
+  for (var col = sz - 1; col > 0; col -= 2) {
+    if (col === 6) col--;
+    for (var rowI = 0; rowI < sz; rowI++) {
+      var rr = up ? (sz - 1 - rowI) : rowI;
+      for (var dcol = 0; dcol < 2; dcol++) {
+        var cc = col - dcol;
+        if (res[rr][cc]) continue;
+        var bit = 0;
+        if (bitIdx < allCw.length * 8) bit = (allCw[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+        bitIdx++;
+        if (((rr + cc) & 1) === 0) bit ^= 1;
+        mod[rr][cc] = bit;
+      }
+    }
+    up = !up;
+  }
+  /* Format Info: EC Level L (01) + Mask 0 (000) => 15-bit BCH + mask 101010000010010 = 0x77C4 */
+  var fmt = 0x77C4;
+  var f1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+  var f2 = [[sz-1,8],[sz-2,8],[sz-3,8],[sz-4,8],[sz-5,8],[sz-6,8],[sz-7,8],[8,sz-8],[8,sz-7],[8,sz-6],[8,sz-5],[8,sz-4],[8,sz-3],[8,sz-2],[8,sz-1]];
+  for (var fb = 0; fb < 15; fb++) {
+    var fv = (fmt >> (14 - fb)) & 1;
+    mod[f1[fb][0]][f1[fb][1]] = fv;
+    mod[f2[fb][0]][f2[fb][1]] = fv;
+  }
+
+  var qz = 2, vb = sz + qz * 2, path = "";
+  for (var pr = 0; pr < sz; pr++) for (var pc = 0; pc < sz; pc++) {
+    if (mod[pr][pc]) path += "M" + (pc + qz) + "," + (pr + qz) + "h1v1h-1z";
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vb + ' ' + vb + '" shape-rendering="crispEdges">'
+    + '<rect width="' + vb + '" height="' + vb + '" fill="#ffffff"/>'
+    + '<path d="' + path + '" fill="#0f172a"/></svg>';
+}
+
+/* ---- 局域网派对扫码点歌台（投票 + 弹幕） ---- */
+var PARTY_MODE = location.search.indexOf("party=1") >= 0;
+var PARTY_DATA = { votes: {}, msgs: [] };
+var LAST_DM_ID = 0;
+var DEMO_PARTY = {
+  votes: { "夜曲|周杰伦": 3, "七里香|周杰伦": 2 },
+  msgs: [{ id: 1, nick: "阿明", text: "点一首《夜曲》送给今晚的朋友们！", ts: Date.now() - 20000 }]
+};
+function partyUrl() {
+  if (DEMO || !S || !S.ip) return location.origin + location.pathname + (DEMO ? "?demo=1&party=1" : "?party=1");
+  return "http://" + S.ip + ":" + (S.port || 8080) + "/m?party=1";
+}
+function openPartyDlg() {
+  var u = partyUrl();
+  if ($("partyUrlTxt")) $("partyUrlTxt").textContent = u;
+  if ($("partyQrBox")) $("partyQrBox").innerHTML = makeQrSvg(u);
+  openSheet("dlgParty");
+}
+function copyPartyUrl() {
+  var u = partyUrl();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(u).then(function () { toast("已复制点歌台链接"); })["catch"](function () { toast(u); });
+  } else {
+    toast("链接：" + u);
+  }
+}
+function enterPartyMode(on) {
+  PARTY_MODE = !!on;
+  document.body.classList.toggle("party-mode", PARTY_MODE);
+  if ($("btnPartyExit")) $("btnPartyExit").style.display = (location.search.indexOf("party=1") < 0 && PARTY_MODE) ? "inline-flex" : "none";
+  if (PARTY_MODE) {
+    var ps = document.querySelectorAll(".page");
+    for (var i = 0; i < ps.length; i++) ps[i].className = "page" + (ps[i].id === "p-party" ? " on" : "");
+    renderPartyQueue();
+    renderParty(PARTY_DATA);
+    window.scrollTo(0, 0);
+  } else {
+    goTab("play");
+  }
+}
+function renderPartyQueue() {
+  var box = $("ptQueue"), cnt = $("ptQCount");
+  if (!box) return;
+  var list = (Q && Q.list) || [], base = (Q && Q.start) || 0, cur = (Q && Q.cur != null) ? Q.cur : -1;
+  if (cnt) cnt.textContent = (Q.total || list.length) + " 首";
+  if (!list.length) { box.innerHTML = '<div class="note" style="margin:2px 0">队列为空，快搜一首歌点播吧！</div>'; return; }
+  var votes = (PARTY_DATA && PARTY_DATA.votes) || {};
+  box.innerHTML = list.slice(0, 30).map(function (it, i) {
+    var abs = base + i, isC = (abs === cur);
+    var t = it.title || it.name || ("曲目 " + (abs + 1)), a = it.artist || "";
+    var k = t + "|" + a, vc = votes[k] || 0;
+    return '<div class="item' + (isC ? " cur" : "") + '">'
+      + '<span class="idx">' + (isC ? "▶" : (abs + 1)) + '</span>'
+      + '<div class="it-tx" onclick="playQAt(' + abs + ')"><div class="it-t">' + esc(t) + '</div><div class="it-s">' + esc(a || "—") + '</div></div>'
+      + '<button type="button" class="vote-btn' + (vc > 0 ? " hot" : "") + '" onclick="partyVote(\'' + esc(k).replace(/'/g, "\\'") + '\')">🔥 ' + (vc > 0 ? vc : "顶") + '</button>'
+      + '</div>';
+  }).join("");
+}
+function ptSearch() {
+  var q = ($("ptQ") && $("ptQ").value || "").trim(), box = $("ptRes");
+  if (!q) { toast("先输入歌名或歌手"); return; }
+  box.innerHTML = '<div class="note">搜索中…</div>';
+  if (DEMO) {
+    LX_RES = [
+      { title: q + " (Live)", artist: "周杰伦", album: "派对点播", source: "wy", rid: "d1" },
+      { title: "晴天", artist: "周杰伦", album: "叶惠美", source: "wy", rid: "d2" },
+      { title: "稻香", artist: "周杰伦", album: "魔杰座", source: "tx", rid: "d3" }
+    ];
+    box.innerHTML = LX_RES.map(function (it, i) {
+      return '<div class="item" onclick="lxPlay(' + i + ')"><span class="idx">' + (i + 1) + '</span>'
+        + '<div class="it-tx"><div class="it-t">' + esc(it.title) + '</div><div class="it-s">' + esc(it.artist) + '</div></div>'
+        + '<button type="button" class="btn sm pri">点播</button></div>';
+    }).join("");
+    return;
+  }
+  fetch("/api/lx/search?q=" + encodeURIComponent(q) + "&limit=12").then(function (r) { return r.json(); }).then(function (o) {
+    LX_RES = (o && (o.data || o.list)) || [];
+    if (!LX_RES.length) { box.innerHTML = '<div class="note">未搜到结果，换个关键词试试</div>'; return; }
+    box.innerHTML = LX_RES.map(function (it, i) {
+      var t = it.name || it.title || "", a = it.singer || it.artist || "";
+      return '<div class="item" onclick="lxPlay(' + i + ')"><span class="idx">' + (i + 1) + '</span>'
+        + '<div class="it-tx"><div class="it-t">' + esc(t) + '</div><div class="it-s">' + esc(a) + '</div></div>'
+        + '<button type="button" class="btn sm pri">点播</button></div>';
+    }).join("");
+  })["catch"](function () { box.innerHTML = '<div class="note">搜索失败，请稍后重试</div>'; });
+}
+function partyVote(key) {
+  if (DEMO) {
+    DEMO_PARTY.votes[key] = (DEMO_PARTY.votes[key] || 0) + 1;
+    renderParty(DEMO_PARTY);
+    toast("已顶歌（当前 " + DEMO_PARTY.votes[key] + " 票）");
+    return;
+  }
+  postAct("party_vote", "k=" + encodeURIComponent(key), false).then(function () { setTimeout(function () { load(0); }, 300); });
+}
+function partySendDm() {
+  var nick = ($("ptNick") && $("ptNick").value || "").trim() || "好友";
+  var inp = $("ptDm"), txt = (inp && inp.value || "").trim();
+  if (!txt) { toast("输入一点内容再发吧"); return; }
+  if (inp) inp.value = "";
+  if (DEMO) {
+    var nid = (DEMO_PARTY.msgs.length ? DEMO_PARTY.msgs[DEMO_PARTY.msgs.length - 1].id : 0) + 1;
+    DEMO_PARTY.msgs.push({ id: nid, nick: nick, text: txt, ts: Date.now() });
+    renderParty(DEMO_PARTY);
+    toast("弹幕已飘上大屏！");
+    return;
+  }
+  postAct("party_say", "nick=" + encodeURIComponent(nick) + "&text=" + encodeURIComponent(txt), false)
+    .then(function () { setTimeout(function () { load(0); }, 300); });
+}
+function partyClear() {
+  if (DEMO) { DEMO_PARTY.votes = {}; DEMO_PARTY.msgs = []; renderParty(DEMO_PARTY); toast("已清空派对投票与弹幕"); return; }
+  postAct("party_clear", "", false).then(function () { setTimeout(function () { load(0); }, 300); });
+}
+function spawnFsDanmaku(nick, text) {
+  var wrap = $("fsDmWrap");
+  if (!wrap || !LRC_FS) return;
+  var el = document.createElement("div");
+  el.className = "fs-dm";
+  el.style.top = (8 + Math.floor(Math.random() * 68)) + "%";
+  el.innerHTML = "<b>" + esc(nick || "好友") + "</b>" + esc(text || "");
+  wrap.appendChild(el);
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 11500);
+}
+function renderParty(pt) {
+  PARTY_DATA = pt || { votes: {}, msgs: [] };
+  var msgs = PARTY_DATA.msgs || [];
+  if (msgs.length) {
+    if (LAST_DM_ID === 0) {
+      LAST_DM_ID = msgs[msgs.length - 1].id || 0;
+    } else {
+      for (var i = 0; i < msgs.length; i++) {
+        if ((msgs[i].id || 0) > LAST_DM_ID) {
+          LAST_DM_ID = msgs[i].id;
+          spawnFsDanmaku(msgs[i].nick, msgs[i].text);
+        }
+      }
+    }
+  }
+  if ($("ptDmList")) {
+    $("ptDmList").innerHTML = msgs.slice(-8).reverse().map(function (m) {
+      return '<div class="dm-it"><b>' + esc(m.nick || "好友") + '</b>' + esc(m.text || "") + '</div>';
+    }).join("") || '<div class="note" style="margin:0">暂无弹幕，发一条试试看！</div>';
+  }
+  if (PARTY_MODE) renderPartyQueue();
+}
+
 function paintTime(pos, dur) {
   $("tmPos").textContent = fmtMs(pos);
   $("tmDur").textContent = dur > 0 ? fmtMs(dur) : "—";
@@ -3005,17 +3861,32 @@ setInterval(function () {
     paintTime(Math.min(DUR_MS, POS_MS + (Date.now() - POS_TS)), DUR_MS);
     if (LRC_OPEN || LRC_FS) paintLrcActive(false);
   }
+  if (LRC_FS && LRC_CLK) paintClock();
+  if (SLEEP_ST.active && SLEEP_ST.remSec > 0) {
+    if (DEMO && DEMO_SLEEP.active) {
+      var r = Math.max(0, Math.ceil((DEMO_SLEEP.endMs - Date.now()) / 1000));
+      if (r <= 0) { DEMO_SLEEP.active = false; IS_PLAY = false; paintPlayBtn(); toast("演示：助眠定时到期，已暂停并熄灯"); }
+      renderSleep({ active: r > 0, remSec: r, totalSec: DEMO_SLEEP.totalSec, dimNight: DEMO_SLEEP.dimNight });
+    } else {
+      SLEEP_ST.remSec = Math.max(0, SLEEP_ST.remSec - 1);
+      renderSleep(SLEEP_ST);
+    }
+  }
 }, 1000);
 
 function load(manual) {
   if (DEMO) {
+    var dRem = (DEMO_SLEEP.active && DEMO_SLEEP.endMs > Date.now()) ? Math.ceil((DEMO_SLEEP.endMs - Date.now()) / 1000) : 0;
     renderStatus({
-      ver: "pl-2.0.6", ip: "192.168.123.201", btLightOn: false,
+      ver: "pl-2.0.6", ip: "192.168.123.201", port: 8080, btLightOn: false,
       ambient: { on: 1 }, amb7mode: 2, amb7ms: 600, amb7solo: "F59E0B",
       audio: { wakeLight: true, busyLight: true, listenLight: false },
       night: { on: false, part: "both", color: "F59E0B", luma: 30 },
       lx: { configured: true, source: "wy", quality: "320k" },
       queue: { cur: 1, total: 5 },
+      sleep: { active: dRem > 0, remSec: dRem, totalSec: DEMO_SLEEP.totalSec, dimNight: DEMO_SLEEP.dimNight },
+      sunrise: DEMO_SR,
+      party: DEMO_PARTY,
       music: {
         playing: true, curTitle: "珊瑚海", curArtist: "周杰伦、Lara梁心颐", curAlbum: "十一月的萧邦",
         curPic: DEMO_COVER, curVia: "lx", fmt: "flac", br: 920, favCur: true, mode: 2,
@@ -3040,6 +3911,10 @@ syncSlider($("rgVol"));
 syncSlider($("rgAmbMs"));
 syncSlider($("rgNightL"));
 syncSlider($("rgAlVol"));
+syncSlider($("rgSrLuma"));
+syncCoverRgbUI();
+syncAutoClkUI();
+if (PARTY_MODE) enterPartyMode(true);
 load(0);
 setInterval(function () { if (!document.hidden) load(0); }, 4000);
 </script>
