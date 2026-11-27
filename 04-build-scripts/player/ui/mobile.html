@@ -1424,7 +1424,11 @@ dialog.sheet[open]:where(:not([data-closing]))::backdrop{
       <button type="button" class="menu-item" onclick="closeSheet('dlgMore');act('stop')"><span>停止当前播放</span><span style="color:var(--tx3)">■</span></button>
       <button type="button" class="menu-item" onclick="closeSheet('dlgMore');act('reload')"><span>重载音乐索引</span><span style="color:var(--tx3)">⟳</span></button>
       <button type="button" class="menu-item" id="btnPwa" onclick="closeSheet('dlgMore');doInstall()" style="display:none"><span>安装「R1 遥控器」到桌面</span><span>+</span></button>
-      <a class="menu-item" href="/"><span>进入完整专业后台（/）</span><span style="color:var(--tx3)">↗</span></a>
+      <a class="menu-item" id="lnkFull" href="/?full=1"><span>进入完整专业后台（/）</span><span style="color:var(--tx3)">↗</span></a>
+      <div class="menu-item" style="cursor:default">
+        <span>窄屏打开后台自动进入移动端</span>
+        <button type="button" class="sw" id="swAutoM" role="switch" aria-checked="false" aria-label="窄屏自动进入移动端" onclick="toggleAutoMobile()"></button>
+      </div>
     </div>
     <div class="note" id="moreMeta" style="margin-top:12px">系统配置、蓝牙配对、日志与备份恢复请进入完整后台。</div>
   </div>
@@ -1721,6 +1725,27 @@ function setGlassMode(gl) {
   try { localStorage.setItem("r1_m_glass", gl); } catch (e) {}
   syncThemeUI();
 }
+function syncAutoMobileUI() {
+  var on = false;
+  try { on = localStorage.getItem("r1_m_route") === "auto"; } catch (e) {}
+  var sw = $("swAutoM");
+  if (sw) sw.setAttribute("aria-checked", on ? "true" : "false");
+  var lf = $("lnkFull");
+  if (lf && /_preview_m\.html$/i.test(location.pathname)) {
+    lf.setAttribute("href", "_preview.html?full=1" + (DEMO ? "&demo=1" : ""));
+  }
+}
+function toggleAutoMobile() {
+  var on = false;
+  try { on = localStorage.getItem("r1_m_route") === "auto"; } catch (e) {}
+  try {
+    if (on) localStorage.removeItem("r1_m_route");
+    else localStorage.setItem("r1_m_route", "auto");
+  } catch (e) {}
+  syncAutoMobileUI();
+  toast(on ? "已恢复窄屏弹窗询问" : "已开启窄屏自动进入移动端");
+}
+syncAutoMobileUI();
 (function () {
   var pad = $("cpPad"), hue = $("cpHue"), hx = $("cpHex"), nt = $("cpNative");
   function pickPad(e) {

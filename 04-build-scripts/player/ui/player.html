@@ -627,6 +627,37 @@ body.embed .wrap{max-width:none;padding:8px}
   .kv b{max-width:60%}
   #toast{bottom:calc(78px + env(safe-area-inset-bottom, 0px))}
 }
+dialog.msw-dlg{
+  margin:auto;padding:0;border:1px solid var(--bd);border-radius:16px;
+  width:min(380px, calc(100vw - 28px));max-width:none;
+  background:var(--card);color:var(--tx);
+  box-shadow:0 24px 60px rgba(15,23,42,.28);overflow:hidden;
+}
+dialog.msw-dlg::backdrop{
+  background:rgba(15,23,42,.52);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+.msw-in{padding:20px 20px 18px}
+.msw-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.msw-ic{
+  width:38px;height:38px;border-radius:10px;flex:none;display:grid;place-items:center;
+  background:var(--pri-soft, rgba(14,116,144,.12));color:var(--pri);font-size:19px;
+}
+.msw-hd h3{margin:0;font-size:16px;font-weight:800;line-height:1.3}
+.msw-p{margin:0 0 14px;font-size:13px;line-height:1.6;color:var(--tx2)}
+.msw-chk{
+  display:flex;align-items:center;gap:8px;padding:9px 11px;margin-bottom:14px;
+  border-radius:10px;background:var(--bg2, rgba(148,163,184,.1));
+  font-size:12.5px;font-weight:600;color:var(--tx);cursor:pointer;user-select:none;
+}
+.msw-chk input{width:16px;height:16px;accent-color:var(--pri);margin:0;cursor:pointer}
+.msw-acts{display:flex;flex-direction:column;gap:8px}
+.msw-acts .btn{width:100%;justify-content:center;padding:10px 14px;font-size:13.5px}
+.msw-row2{display:grid;grid-template-columns:1fr auto;gap:8px}
+.msw-mute{
+  border:0;background:transparent;color:var(--tx3);font-size:12px;font-weight:600;
+  padding:8px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;
+}
+.msw-mute:hover{color:var(--tx2);background:var(--bg2, rgba(148,163,184,.1))}
 </style>
 </head>
 <body>
@@ -1450,6 +1481,25 @@ body.embed .wrap{max-width:none;padding:8px}
 </div>
 
 <div id="toast"></div>
+
+<!-- 窄屏 / 移动端自动检测弹窗（支持一键进入 /m 或开启以后自动进入） -->
+<dialog id="mSwitchDlg" class="msw-dlg" closedby="any" aria-labelledby="mSwitchTitle">
+  <div class="msw-in">
+    <div class="msw-hd">
+      <div class="msw-ic" aria-hidden="true">📱</div>
+      <h3 id="mSwitchTitle">切换到移动端遥控器？</h3>
+    </div>
+    <p class="msw-p">检测到当前为窄屏 / 手机视图。独立移动端（/m）专为单手操控设计，支持液态玻璃、自由配色、沉浸歌词与快捷点歌。</p>
+    <label class="msw-chk"><input type="checkbox" id="mSwitchAuto"> 以后检测到窄屏自动进入移动端（/m）</label>
+    <div class="msw-acts">
+      <button type="button" class="btn pri" onclick="mSwitchGo()">立即进入移动端（/m）</button>
+      <div class="msw-row2">
+        <button type="button" class="btn" onclick="mSwitchStay(0)">留在完整后台</button>
+        <button type="button" class="msw-mute" onclick="mSwitchStay(1)">不再提示</button>
+      </div>
+    </div>
+  </div>
+</dialog>
 
 <div id="donate" style="display:none;position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.72);
   backdrop-filter:blur(6px);place-items:center" onclick="hideQR()">
@@ -7395,6 +7445,79 @@ function copyHomeInfo(kind) {
   }
 }
 
+function getMobileUrl() {
+  if (/_preview\.html$/i.test(location.pathname)) {
+    return "_preview_m.html" + (location.search.indexOf("demo=1") >= 0 ? "?demo=1" : "");
+  }
+  return "/m";
+}
+function mSwitchGo() {
+  var cb = $("mSwitchAuto");
+  try {
+    sessionStorage.removeItem("r1_stay_full");
+    if (cb && cb.checked) localStorage.setItem("r1_m_route", "auto");
+  } catch (e) {}
+  location.href = getMobileUrl();
+}
+function mSwitchStay(never) {
+  var d = $("mSwitchDlg");
+  try {
+    sessionStorage.setItem("r1_stay_full", "1");
+    if (never) localStorage.setItem("r1_m_route", "never");
+  } catch (e) {}
+  if (d && d.open) d.close();
+}
+function initMobileSwitch() {
+  var mUrl = getMobileUrl();
+  if (mUrl !== "/m") {
+    var ls = document.querySelectorAll('a[href="/m"]');
+    for (var i = 0; i < ls.length; i++) ls[i].setAttribute("href", mUrl);
+  }
+  if (/[?&]full=1(?:&|$)/.test(location.search)) {
+    try { sessionStorage.setItem("r1_stay_full", "1"); } catch (e) {}
+  }
+  var d = $("mSwitchDlg");
+  if (d) {
+    d.addEventListener("click", function (e) {
+      if (e.target === d) mSwitchStay(0);
+    });
+    d.addEventListener("cancel", function () {
+      try { sessionStorage.setItem("r1_stay_full", "1"); } catch (e) {}
+    });
+  }
+  var mq = window.matchMedia ? window.matchMedia("(max-width: 760px)") : null;
+  function checkNarrow() {
+    var narrow = mq ? mq.matches : (window.innerWidth <= 760);
+    if (!narrow) {
+      if (d && d.open) d.close();
+      return;
+    }
+    var stay = false, pref = "";
+    try {
+      stay = sessionStorage.getItem("r1_stay_full") === "1";
+      pref = localStorage.getItem("r1_m_route") || "";
+    } catch (e) {}
+    if (stay) return;
+    if (pref === "auto") {
+      location.replace(mUrl);
+      return;
+    }
+    if (pref === "never") return;
+    if (d && !d.open && d.showModal) {
+      var cb = $("mSwitchAuto");
+      if (cb) cb.checked = false;
+      try { d.showModal(); } catch (e) {}
+    }
+  }
+  checkNarrow();
+  if (mq && mq.addEventListener) mq.addEventListener("change", checkNarrow);
+  var rszT = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(rszT);
+    rszT = setTimeout(checkNarrow, 180);
+  });
+}
+
 (function () {
   var savedTheme = "light";
   try {
@@ -7402,6 +7525,7 @@ function copyHomeInfo(kind) {
     if (st === "dark" || st === "light") savedTheme = st;
   } catch (e) {}
   applyTheme(savedTheme);
+  initMobileSwitch();
   updateClock();
   setInterval(updateClock, 15000);
   var qi = $('ablQ');
