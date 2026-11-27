@@ -280,6 +280,37 @@ public final class WebSrv {
             writeBytes(os, 200, "text/html; charset=utf-8", hb, cc);
             return;
         }
+        if (path.equals("/m") || path.equals("/m/") || path.equals("/m/index.html")) {
+            String html = UiMobile.html();
+            byte[] hb = html.getBytes("UTF-8");
+            String etag = "\"m-" + Boot.VER + "-" + Integer.toHexString(html.hashCode()) + "\"";
+            String cc = "Cache-Control: no-cache\r\nETag: " + etag + "\r\n";
+            if (inm != null && inm.indexOf(etag) >= 0) {
+                writeEmpty(os, 304, "Not Modified", cc);
+                return;
+            }
+            writeBytes(os, 200, "text/html; charset=utf-8", hb, cc);
+            return;
+        }
+        if (path.equals("/m/manifest.webmanifest") || path.equals("/m/manifest.json")) {
+            String mm = "{\n"
+                    + "  \"name\": \"R1 遥控器\",\n"
+                    + "  \"short_name\": \"R1 遥控\",\n"
+                    + "  \"description\": \"斐讯 R1 小智独立移动端遥控器\",\n"
+                    + "  \"start_url\": \"/m\",\n"
+                    + "  \"scope\": \"/\",\n"
+                    + "  \"display\": \"standalone\",\n"
+                    + "  \"orientation\": \"portrait\",\n"
+                    + "  \"theme_color\": \"#090f1d\",\n"
+                    + "  \"background_color\": \"#090f1d\",\n"
+                    + "  \"icons\": [\n"
+                    + "    {\"src\": \"/icon-192.png\", \"sizes\": \"192x192\", \"type\": \"image/png\", \"purpose\": \"any maskable\"},\n"
+                    + "    {\"src\": \"/icon-512.png\", \"sizes\": \"512x512\", \"type\": \"image/png\", \"purpose\": \"any maskable\"}\n"
+                    + "  ]\n"
+                    + "}\n";
+            json(os, mm);
+            return;
+        }
         if (path.equals("/api/status")) {
             json(os, statusJson().toString());
             return;

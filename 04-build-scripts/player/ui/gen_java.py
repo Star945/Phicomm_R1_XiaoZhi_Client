@@ -151,6 +151,52 @@ def main():
         html.replace('var DEMO = location.search.indexOf("demo=1") >= 0;',
                      'var DEMO = true;   /* 预览副本：强制演示模式 */'))
     print("   预览：%s" % pv)
+
+    # 同步生成独立移动端视图 UiMobile.java（/m）
+    msrc = os.path.join(HERE, "mobile.html")
+    if os.path.exists(msrc):
+        mhtml = io.open(msrc, encoding="utf-8").read()
+        print("源 mobile.html：%d 字符 / %d 字节(UTF-8)" % (len(mhtml), len(mhtml.encode("utf-8"))))
+        if not check_js(mhtml):
+            print("中止：先修好 mobile.html JS 语法")
+            return 1
+        mesc = esc_java(mhtml)
+        mparts = split_by_bytes(mesc, CHUNK_BYTES)
+        for i, p in enumerate(mparts):
+            nb = len(p.encode("utf-8"))
+            tail = len(p) - len(p.rstrip("\\"))
+            if nb >= 60000 or tail != 0:
+                print("中止：mobile.html 分块 %d 自检未通过" % (i + 1))
+                return 1
+        mbuf = [
+            "package cn.workbuddy.r1web;",
+            "",
+            "/** player 侧独立移动端遥控器页面（/m，由 ui/gen_java.py 自动生成）。 */",
+            "public final class UiMobile {",
+            "    private static final String[] P = {",
+        ]
+        for p in mparts:
+            mbuf.append('        "' + p + '",')
+        mbuf.extend([
+            "    };",
+            "    public static String html() {",
+            "        StringBuilder sb = new StringBuilder(%d);" % (len(mhtml) + 64),
+            "        for (int i = 0; i < P.length; i++) {",
+            "            sb.append(P[i]);",
+            "        }",
+            "        return sb.toString();",
+            "    }",
+            "    private UiMobile() {}",
+            "}",
+        ])
+        mout = os.path.abspath(os.path.join(HERE, "..", "plsrc", "cn", "workbuddy", "r1web", "UiMobile.java"))
+        io.open(mout, "w", encoding="utf-8", newline="\n").write("\n".join(mbuf) + "\n")
+        print("   写出：%s（%d 字节，%d 块）" % (mout, os.path.getsize(mout), len(mparts)))
+        mpv = os.path.join(HERE, "_preview_m.html")
+        io.open(mpv, "w", encoding="utf-8", newline="\n").write(
+            mhtml.replace('var DEMO = location.search.indexOf("demo=1") >= 0;',
+                          'var DEMO = true;   /* 预览副本：强制演示模式 */'))
+        print("   预览：%s" % mpv)
     return 0
 
 
