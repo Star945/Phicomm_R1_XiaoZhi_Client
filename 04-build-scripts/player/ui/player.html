@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f8fb" id="metaTheme">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -35,6 +35,8 @@
   --grad:linear-gradient(135deg,#0369a1,#0284c7);
   --r:8px;
   --shadow:0 1px 2px rgba(15,23,42,.06);
+  --sb-thumb:#94a3b8; --sb-track:transparent;
+  --top-bg:rgba(246,248,251,.88);
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 :root[data-theme="dark"]{
@@ -52,23 +54,29 @@
   --err:#f87171; --dangerSoft:rgba(248,113,113,.12);
   --grad:linear-gradient(135deg,#0284c7,#38bdf8);
   --shadow:0 1px 2px rgba(0,0,0,.35);
+  --sb-thumb:#475569; --sb-track:transparent;
+  --top-bg:rgba(11,17,32,.88);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
+html{scroll-padding-top:72px}
+img,video{max-inline-size:100%;block-size:auto}
+:where(a,code){overflow-wrap:anywhere}
 #updBar{display:none;position:fixed;left:0;right:0;top:env(safe-area-inset-top);z-index:99;background:var(--warn);color:#fff;padding:10px 14px;font-size:13px;font-weight:600;text-align:center;cursor:pointer}
 body{
-  background:var(--bg); color:var(--tx); min-height:100vh;
+  background:var(--bg); color:var(--tx); min-height:100vh; min-block-size:100dvh;
   font:14px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-  overflow-x:hidden;
+  overflow-wrap:break-word;
 }
 
 /* ---------- 专业控制台框架：左侧深色导航 + 右侧工作区 ---------- */
-.app{display:flex;min-height:100vh;background:var(--bg)}
+.app{display:flex;min-height:100vh;min-block-size:100dvh;background:var(--bg)}
 .side{
   width:236px;flex:none;display:flex;flex-direction:column;gap:14px;
   padding:18px 13px;background:var(--sidebar);color:var(--sidebarText);
   border-right:1px solid rgba(148,163,184,.18);
-  position:sticky;top:0;height:100vh;z-index:40;overflow-y:auto;
+  position:sticky;top:0;height:100vh;block-size:100dvh;z-index:40;overflow-y:auto;
+  overscroll-behavior:contain;
 }
 .brand{display:flex;align-items:center;gap:10px;padding:2px 7px 14px;border-bottom:1px solid rgba(148,163,184,.14)}
 .logo{
@@ -115,11 +123,12 @@ body{
 /* ---------- 顶部吸顶状态栏 ---------- */
 .top{
   position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:14px;
-  min-height:58px;padding:10px 0;margin-bottom:16px;
-  border-bottom:1px solid var(--border);background:var(--bg);
+  min-height:58px;padding:max(10px, env(safe-area-inset-top, 0px)) 0 10px;margin-bottom:16px;
+  border-bottom:1px solid var(--border);background:var(--top-bg);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
 }
 .page-title{min-width:0}
-.page-title h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--tx);line-height:1.25}
+.page-title h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--tx);line-height:1.25;text-wrap:balance}
 .top .sub{margin-top:3px;font-size:11px;color:var(--tx3);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .top .sub b{font-weight:600;color:var(--tx2)}
 .top-right{display:flex;align-items:center;gap:10px;flex:none}
@@ -143,13 +152,15 @@ body{
 .theme-toggle:hover{border-color:var(--borderStrong);color:var(--primary);background:var(--surface2)}
 
 /* ---------- 布局网格 ---------- */
-.page-desc{margin:-4px 0 14px;font-size:12px;color:var(--tx3)}
-.home-lower{display:grid;grid-template-columns:minmax(310px,1.02fr) minmax(0,1.38fr);gap:16px;align-items:start}
+.page-desc{margin:-4px 0 14px;font-size:12px;color:var(--tx3);text-wrap:pretty}
+.home-lower{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(300px,1.02fr);gap:16px;align-items:start}
 .grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
-.grid2.single-focus{grid-template-columns:1fr}
+.grid2.single-focus{grid-template-columns:minmax(0,1fr)}
 .set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .span-full{grid-column:1 / -1}
-.col-stack{display:flex;flex-direction:column;gap:0;min-width:0}
+.col-stack{display:flex;flex-direction:column;gap:0;min-inline-size:0}
+.subpane{display:none;min-inline-size:0}
+.subpane.on{display:block;animation:fade .16s ease}
 
 /* ---------- 子页签与概览指标格 ---------- */
 .subtabs{
@@ -166,8 +177,6 @@ body{
   background:var(--primarySoft);border-color:var(--primaryBorder);
   color:var(--primary);font-weight:650;
 }
-.subpane{display:none}
-.subpane.on{display:block;animation:fade .16s ease}
 .stat-grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
 .stat-box{
   padding:10px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);
@@ -179,13 +188,14 @@ body{
 /* 手机端「更多」抽屉 */
 .more-ov{
   display:none;position:fixed;inset:0;z-index:75;background:rgba(15,23,42,.52);
-  backdrop-filter:blur(3px);align-items:flex-end;justify-content:center;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);align-items:flex-end;justify-content:center;
+  overflow:hidden;overscroll-behavior:contain;
 }
 .more-ov.open{display:flex}
 .more-sheet{
   width:100%;max-width:480px;background:var(--surface);border-top:1px solid var(--border);
-  border-radius:14px 14px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));
-  box-shadow:0 -12px 30px rgba(15,23,42,.28);
+  border-radius:14px 14px 0 0;padding:14px 16px max(16px, env(safe-area-inset-bottom, 0px));
+  box-shadow:0 -12px 30px rgba(15,23,42,.28);overscroll-behavior:contain;
 }
 .more-sheet h3{margin:0 0 10px;font-size:14px;color:var(--tx);font-weight:700}
 .more-sheet .btns{flex-direction:column}
@@ -195,10 +205,11 @@ body{
 .card{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
   padding:16px 18px;margin-bottom:16px;box-shadow:var(--shadow);
+  min-inline-size:0;max-inline-size:100%;
 }
 .card.tight{padding:14px 16px}
 .ttl{
-  font-size:14px;color:var(--tx);font-weight:700;letter-spacing:0;
+  font-size:14px;color:var(--tx);font-weight:700;letter-spacing:0;text-wrap:balance;
   margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--border);
   display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
 }
@@ -215,17 +226,21 @@ body{
 }
 .anchor-chips button:hover{border-color:var(--primaryBorder);color:var(--primary);background:var(--primarySoft)}
 
-/* ---------- Hero 播放器卡片 ---------- */
+/* ---------- Hero 播放器卡片（容器查询自适应） ---------- */
+.player-hero{container:hero / inline-size}
 .eyebrow{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--primary);margin-bottom:4px}
-.np{display:flex;gap:24px;align-items:center}
+.np{display:grid;grid-template-columns:164px minmax(0,1fr);grid-template-rows:auto auto;column-gap:24px;align-items:start}
 .cover{
-  width:164px;height:164px;flex:none;border-radius:10px;position:relative;
+  grid-row:1 / span 2;align-self:center;
+  width:164px;height:164px;aspect-ratio:1 / 1;flex:none;border-radius:10px;position:relative;
   border:1px solid var(--border);
   background:linear-gradient(135deg,var(--primarySoft),var(--surface2)),
     repeating-linear-gradient(45deg,rgba(15,23,42,.03) 0 8px,transparent 8px 16px);
   box-shadow:var(--shadow);
   display:grid;place-items:center;overflow:hidden;
 }
+.np-ctrl{grid-column:2;min-inline-size:0}
+.np-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cover::after{display:none}
 .cover.spin{box-shadow:0 0 0 2px var(--primaryBorder),var(--shadow)}
 .cover.wait{animation:waitPulse 1.3s ease-in-out infinite}
@@ -285,7 +300,7 @@ body{
 
 /* 播控行 */
 .hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;margin-top:14px}
-.hero-actions .btns{flex:1;min-width:0;gap:8px}
+.hero-actions .btns{flex:1;min-width:0;gap:8px;flex-wrap:wrap;flex-wrap:balance}
 .hero-actions .btns .btn{flex:0 0 auto;min-width:0;padding:8px 14px;white-space:nowrap}
 .ctl{display:flex;align-items:center;gap:10px;margin:0}
 .cb{
@@ -305,6 +320,7 @@ body{
 
 /* ---------- 行 / 开关 ---------- */
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--border)}
+.row>div:first-child{min-inline-size:0;flex:1}
 .row:last-child{border-bottom:none;padding-bottom:0}
 .row:first-child{padding-top:0}
 .row.sub{padding-left:13px;position:relative}
@@ -354,8 +370,8 @@ input[type=text]:focus,input[type=number]:focus,textarea:focus{
   border-color:var(--primary);box-shadow:0 0 0 3px var(--primarySoft);
 }
 textarea{resize:vertical;min-height:74px;line-height:1.5;font-size:12px;font-family:var(--mono)}
-.inline{display:flex;gap:8px;align-items:center}
-.inline input{flex:1}
+.inline{display:flex;gap:8px;align-items:center;min-inline-size:0}
+.inline input{flex:1;min-inline-size:0}
 
 /* 滑块与音量 */
 input[type=range]{-webkit-appearance:none;width:100%;height:24px;background:transparent;outline:none}
@@ -395,11 +411,12 @@ input[type=range]::-webkit-slider-thumb{
   position:fixed;inset:0;background:rgba(15,23,42,.58);backdrop-filter:blur(4px);
   -webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;
   z-index:9999;padding:20px;animation:ovIn .16s ease;
+  overflow:hidden;overscroll-behavior:contain;
 }
 @keyframes ovIn{from{opacity:0}to{opacity:1}}
 /* 保留实色断言锚点，同时按主题变量覆写为明/暗实色面板 */
-.modal{background:#141b27;color:var(--tx);max-width:92vw;width:440px;max-height:82vh;
-  overflow:auto;border:1px solid var(--border);border-radius:10px;padding:18px 18px 16px;
+.modal{background:#141b27;color:var(--tx);max-width:92vw;width:440px;max-height:82dvh;
+  overflow:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:10px;padding:18px 18px 16px;
   box-shadow:0 20px 50px rgba(15,23,42,.35);animation:mdIn .18s ease}
 .modal{background:var(--surface)}
 @keyframes mdIn{from{transform:scale(.96);opacity:.3}to{transform:scale(1);opacity:1}}
@@ -420,13 +437,19 @@ input[type=range]::-webkit-slider-thumb{
 .rl-res{max-height:42vh;overflow:auto;margin:0 -4px;padding:0 4px}
 .rl-res .li{padding:8px 6px}
 
-.scroll{max-height:360px;overflow-y:auto;margin:0 -6px;padding:0 6px}
-.scroll::-webkit-scrollbar{width:5px}
-.scroll::-webkit-scrollbar-thumb{background:var(--borderStrong);border-radius:9px}
+.scroll,.progbox,.log,.vscroll,.modal,.modal-list,.rl-res{
+  scrollbar-color:var(--sb-thumb) var(--sb-track);
+  scrollbar-width:thin;
+}
+.scroll{max-height:360px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;margin:0 -6px;padding:0 6px}
 .scroll.r5{max-height:230px}
-.progbox{max-height:236px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.progbox::-webkit-scrollbar{width:6px}
-.progbox::-webkit-scrollbar-thumb{background:var(--borderStrong);border-radius:9px}
+.progbox{max-height:236px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}
+@supports not (scrollbar-color:auto){
+  .scroll,.progbox,.log,.vscroll,.modal,.modal-list,.rl-res{scrollbar-width:auto}
+  .scroll::-webkit-scrollbar,.log::-webkit-scrollbar,.vscroll::-webkit-scrollbar{width:5px;height:5px}
+  .progbox::-webkit-scrollbar{width:6px;height:6px}
+  .scroll::-webkit-scrollbar-thumb,.progbox::-webkit-scrollbar-thumb,.log::-webkit-scrollbar-thumb,.vscroll::-webkit-scrollbar-thumb{background:var(--sb-thumb);border-radius:9px}
+}
 @media (max-height:560px){
   #ebResults,#ebProg,#ablList{max-height:150px !important}
 }
@@ -467,14 +490,19 @@ input[type=range]::-webkit-slider-thumb{
 .hmrow .hmmeta .ds{font-size:11px;color:var(--tx3);margin-top:2px;line-height:1.45}
 .hmrow .hmchev{flex:none;color:var(--tx3);font-size:15px;transition:transform .22s}
 .hmrow.open .hmchev{transform:rotate(180deg)}
-.hmpanel{max-height:0;overflow:hidden;transition:max-height .28s ease}
-.hmpanel.open{max-height:420px;margin-top:10px}
+.hmpanel{max-height:0;overflow:hidden;transition:max-height .28s ease;min-inline-size:0;max-inline-size:100%}
+.hmpanel.open{max-height:460px;margin-top:10px}
 .hminp{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .hminp input{width:60px;flex:none;text-align:center;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;padding:7px 4px}
 .hminp .hcolon{font-size:16px;font-weight:700;color:var(--primary);margin:0 -2px}
-.hstrip{position:relative;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:4px 2px;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x}
+.hstrip{
+  position:relative;display:flex;gap:6px;max-inline-size:100%;min-inline-size:0;
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;padding:4px 2px;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;touch-action:pan-x;
+}
 .hstrip::-webkit-scrollbar{display:none}
-.hchip{flex:none;min-width:40px;padding:7px 0;text-align:center;border-radius:7px;background:var(--surface);border:1px solid var(--borderStrong);color:var(--tx2);font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer}
+.hchip{flex:none;min-width:40px;padding:7px 0;text-align:center;border-radius:7px;background:var(--surface);border:1px solid var(--borderStrong);color:var(--tx2);font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer;scroll-snap-align:center}
 .hchip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}
 select{padding:7px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--borderStrong);color:var(--tx);font-size:13px;font-family:inherit;outline:none;flex:none;max-width:54%}
 select option{background:var(--surface);color:var(--tx)}
@@ -486,14 +514,12 @@ select option{background:var(--surface);color:var(--tx)}
 /* 日志 */
 .log{
   font:12px/1.6 var(--mono);white-space:pre-wrap;word-break:break-all;
-  max-height:52vh;overflow-y:auto;background:var(--surface2);border:1px solid var(--border);
+  max-height:52dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface2);border:1px solid var(--border);
   border-radius:8px;padding:12px;color:var(--tx2);
 }
-.log::-webkit-scrollbar{width:5px}
-.log::-webkit-scrollbar-thumb{background:var(--borderStrong);border-radius:9px}
 
 /* 快捷入口按钮网格 */
-.quick-grid{display:flex;flex-wrap:wrap;gap:8px}
+.quick-grid{display:flex;flex-wrap:wrap;flex-wrap:balance;gap:8px}
 .quick-grid .btn{flex:none;min-width:68px;padding:7px 12px}
 
 section{display:none}
@@ -514,7 +540,7 @@ section.on{display:block;animation:fade .18s ease}
 .kv{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:7px 0;color:var(--tx3);border-bottom:1px dashed var(--border)}
 .kv:last-of-type{border-bottom:none}
 .kv b{color:var(--tx);font-weight:500;font-family:var(--mono);word-break:break-all;text-align:right;max-width:66%}
-.note{font-size:11px;color:var(--tx3);line-height:1.6;margin-top:8px}
+.note{font-size:11px;color:var(--tx3);line-height:1.6;margin-top:8px;text-wrap:pretty}
 .qr-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4)}
 
 /* iframe 嵌入模式 */
@@ -524,16 +550,48 @@ body.embed .foot{display:none}
 body.embed #updBar{display:none}
 body.embed .wrap{max-width:none;padding:8px}
 
-/* ---------- 响应式断点（参照 68.77） ---------- */
+/* ---------- 容器查询：Hero 播放器窄容器（手机 / 窄屏）自适应 ---------- */
+@container hero (inline-size <= 540px){
+  .np{grid-template-columns:84px minmax(0,1fr);gap:10px 14px;align-items:center}
+  .cover{grid-row:1;width:84px;height:84px;border-radius:10px}
+  .cover svg{width:34px;height:34px}
+  .np .eyebrow{font-size:10px;margin-bottom:2px}
+  .np .t{font-size:17px}
+  .np .a{font-size:12px}
+  .np-ctrl{grid-column:1 / -1}
+  .prog{margin-top:6px}
+  .hero-actions{flex-direction:column;align-items:stretch;gap:12px;margin-top:12px}
+  .ctl{justify-content:center;gap:16px}
+  .hero-actions .btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .hero-actions .btns .btn{width:100%;padding:8px 6px;font-size:12px}
+  .moderow{margin-top:10px;gap:8px}
+  .moderow .seg{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .moderow .seg div{min-width:0;padding:7px 4px;font-size:12px}
+}
+
+/* ---------- 触控热区（WCAG 2.5.5：粗指针 >= 44px） ---------- */
+@media(pointer:coarse){
+  .btn,.subtabs button,.anchor-chips button,.seg div,.hchip,select,input[type=text],input[type=number]{min-block-size:40px}
+  .cb{width:46px;height:46px}
+  .cb.main{width:56px;height:56px}
+  .theme-toggle{width:38px;height:38px}
+  .star{min-width:36px;min-height:36px;display:inline-grid;place-items:center}
+  .tabbar div,.nav-more{min-block-size:48px}
+}
+
+/* ---------- 响应式断点（参照 68.77 + 移动端精修） ---------- */
 @media(max-width:1020px){
-  .home-lower,.grid2,.set-grid{grid-template-columns:1fr}
+  .home-lower,.grid2,.set-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:760px){
-  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  html{scroll-padding-top:64px;scroll-padding-bottom:calc(5rem + env(safe-area-inset-bottom, 0px))}
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom, 0px))}
   .app{flex-direction:column}
   .side{
-    position:fixed;left:0;right:0;top:auto;bottom:0;width:100%;height:auto;
-    flex-direction:row;padding:4px 6px calc(4px + env(safe-area-inset-bottom));
+    position:fixed;left:0;right:0;top:auto;bottom:0;width:100%;height:auto;block-size:auto;
+    flex-direction:row;
+    padding:4px max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+    background:rgba(15,23,42,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
     border-right:none;border-top:1px solid rgba(148,163,184,.2);overflow:visible;
   }
   .brand,.sidefoot,.tabbar .nav-group,.tabbar .nav-sep,.tabbar .nav-sys{display:none}
@@ -543,11 +601,31 @@ body.embed .wrap{max-width:none;padding:8px}
     flex:1;flex-direction:column;justify-content:center;gap:2px;padding:6px 4px;font-size:11px;
   }
   .wrap{padding:0 12px 24px}
-  .top{padding:8px 0;margin-bottom:12px}
+  .top{padding:max(8px, env(safe-area-inset-top, 0px)) 0 8px;margin-bottom:10px;min-height:52px;gap:8px}
+  .page-title h1{font-size:17px}
+  .top .sub{font-size:10.5px;gap:6px}
+  .top-right{gap:6px}
+  .pill-chip{padding:4px 8px;font-size:10.5px}
   .clock,.top-sep{display:none}
-  .np{flex-direction:column;align-items:flex-start;gap:14px}
-  .cover{width:116px;height:116px}
-  #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+  .page-desc{margin:-2px 0 10px;font-size:11.5px}
+  .card{padding:14px;margin-bottom:12px;border-radius:10px}
+  .card.tight{padding:12px 14px}
+  .subtabs,.anchor-chips{
+    flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;
+    scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;padding-bottom:8px;margin-bottom:12px;
+  }
+  .subtabs::-webkit-scrollbar,.anchor-chips::-webkit-scrollbar{display:none}
+  .subtabs button,.anchor-chips button{flex:none;scroll-snap-align:start;white-space:nowrap}
+  .hmrow{padding:10px;gap:10px}
+  .hmrow .hmbig{font-size:24px}
+  .inline{flex-wrap:wrap}
+  .inline input{min-width:140px}
+  .volrow{gap:8px}
+  .volrow .v{min-width:44px}
+  .alrow{flex-wrap:wrap;gap:8px}
+  .kv b{max-width:60%}
+  #toast{bottom:calc(78px + env(safe-area-inset-bottom, 0px))}
 }
 </style>
 </head>
@@ -603,38 +681,42 @@ body.embed .wrap{max-width:none;padding:8px}
         <span class="pill-chip"><span class="dot" id="dot"></span><span class="pill" id="wsPill">WS …</span></span>
         <span class="top-sep"></span>
         <div class="clock"><b id="clkTime">--:--</b><span id="clkDate">—</span></div>
-        <button class="theme-toggle icon-only" id="topRefresh" onclick="topRefreshNow()" title="刷新状态">⟳</button>
-        <button class="theme-toggle icon-only" id="themeBtn" onclick="toggleTheme()" title="切换明暗主题">◐</button>
+        <button class="theme-toggle icon-only" id="topRefresh" onclick="topRefreshNow()" title="刷新状态" aria-label="刷新状态">⟳</button>
+        <button class="theme-toggle icon-only" id="themeBtn" onclick="toggleTheme()" title="切换明暗主题" aria-label="切换明暗主题">◐</button>
       </div>
     </div>
 
     <!-- ================= Tab 1：概览（工作台） ================= -->
     <section id="s-play" class="on">
-      <div class="page-desc">设备信息、运行状态、实时播放控制、队列与快捷入口。</div>
+      <div class="page-desc">实时播放控制、队列、音量、快捷入口与设备运行状态。</div>
       <div class="card player-hero">
         <div class="np">
           <div class="cover" id="cover">
             <img id="npImg" alt="">
-            <svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
           </div>
           <div class="meta">
             <div class="eyebrow">NOW PLAYING</div>
             <div class="tline"><div class="t" id="npT">—</div>
-              <span class="star" id="npStar" onclick="favToggleCur()">☆</span></div>
+              <span class="star" id="npStar" onclick="favToggleCur()" role="button" aria-label="收藏当前歌曲">☆</span></div>
             <div class="a" id="npA"> </div>
             <div class="a2" id="npMeta"></div>
             <div class="a2 q" id="npQual"></div>
-            <span class="tag" id="npTag" style="visibility:hidden">本地音乐</span>
-            <span class="tag tc" id="npTc" style="visibility:hidden">转码</span>
+            <div class="np-tags">
+              <span class="tag" id="npTag" style="visibility:hidden">本地音乐</span>
+              <span class="tag tc" id="npTc" style="visibility:hidden">转码</span>
+            </div>
+          </div>
+          <div class="np-ctrl">
             <div class="prog">
               <div class="bar" id="prBox"><i id="npBar"></i><u id="prKnob"></u></div>
               <div class="tm"><span id="npPos">0:00</span><span id="npDur">0:00</span></div>
             </div>
             <div class="hero-actions">
               <div class="ctl">
-                <div class="cb" id="bPrev" onclick="skip(-1)" title="上一首"><svg viewBox="0 0 24 24"><path d="M6 6h2.5v12H6zm3.5 6L18 6v12z"/></svg></div>
-                <div class="cb main" id="bPlay" onclick="togglePlay()" title="播放 / 暂停"><svg id="icPlay" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
-                <div class="cb" id="bNext" onclick="skip(1)" title="下一首"><svg viewBox="0 0 24 24"><path d="M15.5 6H18v12h-2.5zM6 6l8.5 6L6 18z"/></svg></div>
+                <div class="cb" id="bPrev" onclick="skip(-1)" title="上一首" role="button" aria-label="上一首"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2.5v12H6zm3.5 6L18 6v12z"/></svg></div>
+                <div class="cb main" id="bPlay" onclick="togglePlay()" title="播放 / 暂停" role="button" aria-label="播放或暂停"><svg id="icPlay" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>
+                <div class="cb" id="bNext" onclick="skip(1)" title="下一首" role="button" aria-label="下一首"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 6H18v12h-2.5zM6 6l8.5 6L6 18z"/></svg></div>
               </div>
               <div class="btns">
                 <button class="btn pri" onclick="act('random', randomExtra())">随便听</button>
@@ -662,40 +744,7 @@ body.embed .wrap{max-width:none;padding:8px}
       </div>
 
       <div class="home-lower">
-        <!-- 左侧：设备信息 / 网络 / 运行状态（对齐魔改版概览左栏） -->
-        <div class="col-stack">
-          <div class="card tight">
-            <div class="ttl">设备信息 <span class="hint">身份与版本</span></div>
-            <div class="kv"><span>当前版本</span><b id="hDevVer">—</b></div>
-            <div class="kv"><span>Device ID</span><b id="hDevDid">—</b></div>
-            <div class="kv"><span>激活码</span><b id="hDevCode">—</b></div>
-            <div class="kv"><span>会话状态</span><b id="hDevSt">—</b></div>
-          </div>
-
-          <div class="card tight">
-            <div class="ttl">网络 <span class="hint" id="hNetHint">局域网直连</span></div>
-            <div class="kv"><span>本机 IP</span><b id="hNetIp">—</b></div>
-            <div class="kv"><span>控制台地址</span><b id="hNetUrl">—</b></div>
-            <div class="kv"><span>连接链路</span><b id="hNetWs">—</b></div>
-            <div class="btns" style="margin-top:10px">
-              <button class="btn sm" onclick="copyHomeInfo('ip')">复制 IP</button>
-              <button class="btn sm" onclick="copyHomeInfo('url')">复制控制台地址</button>
-            </div>
-          </div>
-
-          <div class="card tight">
-            <div class="ttl">运行状态 <span class="hint" id="hProcHint">每 5 秒同步</span><span class="lnk" onclick="jumpDev('maint')">维护详情</span></div>
-            <div class="stat-grid4">
-              <div class="stat-box"><div class="sk">CPU</div><div class="sv" id="hCpu">—</div><div class="sd" id="hCpuSub">—</div></div>
-              <div class="stat-box"><div class="sk">内存</div><div class="sv" id="hMem">—</div><div class="sd" id="hMemSub">—</div></div>
-              <div class="stat-box"><div class="sk">温度</div><div class="sv" id="hTemp">—</div><div class="sd">主板传感</div></div>
-              <div class="stat-box"><div class="sk">存储</div><div class="sv" id="hDisk">—</div><div class="sd" id="hDiskSub">—</div></div>
-            </div>
-            <div class="kv"><span>进程概况</span><b id="hProc">—</b></div>
-          </div>
-        </div>
-
-        <!-- 右侧：播放队列 / 音量 / 快捷入口 -->
+        <!-- 主栏（DOM 在前：移动端紧跟播放器，键盘焦点顺序与视觉一致）：播放队列 / 音量 / 快捷入口 -->
         <div class="col-stack">
           <div class="card">
             <div class="ttl">播放队列 <span class="hint" id="qHint">点一下即播</span><span class="lnk" onclick="jumpCur()">定位当前</span></div>
@@ -726,6 +775,39 @@ body.embed .wrap{max-width:none;padding:8px}
               <button class="btn sm" onclick="tab('about')">关于</button>
             </div>
             <div class="note">设备与播放状态会随状态轮询自动更新。</div>
+          </div>
+        </div>
+
+        <!-- 副栏：设备信息 / 网络 / 运行状态 -->
+        <div class="col-stack">
+          <div class="card tight">
+            <div class="ttl">设备信息 <span class="hint">身份与版本</span></div>
+            <div class="kv"><span>当前版本</span><b id="hDevVer">—</b></div>
+            <div class="kv"><span>Device ID</span><b id="hDevDid">—</b></div>
+            <div class="kv"><span>激活码</span><b id="hDevCode">—</b></div>
+            <div class="kv"><span>会话状态</span><b id="hDevSt">—</b></div>
+          </div>
+
+          <div class="card tight">
+            <div class="ttl">网络 <span class="hint" id="hNetHint">局域网直连</span></div>
+            <div class="kv"><span>本机 IP</span><b id="hNetIp">—</b></div>
+            <div class="kv"><span>控制台地址</span><b id="hNetUrl">—</b></div>
+            <div class="kv"><span>连接链路</span><b id="hNetWs">—</b></div>
+            <div class="btns" style="margin-top:10px">
+              <button class="btn sm" onclick="copyHomeInfo('ip')">复制 IP</button>
+              <button class="btn sm" onclick="copyHomeInfo('url')">复制控制台地址</button>
+            </div>
+          </div>
+
+          <div class="card tight">
+            <div class="ttl">运行状态 <span class="hint" id="hProcHint">每 5 秒同步</span><span class="lnk" onclick="jumpDev('maint')">维护详情</span></div>
+            <div class="stat-grid4">
+              <div class="stat-box"><div class="sk">CPU</div><div class="sv" id="hCpu">—</div><div class="sd" id="hCpuSub">—</div></div>
+              <div class="stat-box"><div class="sk">内存</div><div class="sv" id="hMem">—</div><div class="sd" id="hMemSub">—</div></div>
+              <div class="stat-box"><div class="sk">温度</div><div class="sv" id="hTemp">—</div><div class="sd">主板传感</div></div>
+              <div class="stat-box"><div class="sk">存储</div><div class="sv" id="hDisk">—</div><div class="sd" id="hDiskSub">—</div></div>
+            </div>
+            <div class="kv"><span>进程概况</span><b id="hProc">—</b></div>
           </div>
         </div>
       </div>
@@ -2348,6 +2430,8 @@ function tab(t) {
     var on = (tabs[j].getAttribute("data-t") === t);
     if (tabs[j].classList) tabs[j].classList.toggle("on", on);
     else tabs[j].className = on ? "on" : "";
+    if (on) tabs[j].setAttribute("aria-current", "page");
+    else tabs[j].removeAttribute("aria-current");
   }
   var pt = $("pageTitle");
   if (pt) {
