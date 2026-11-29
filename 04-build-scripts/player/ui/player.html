@@ -755,6 +755,7 @@ dialog.msw-dlg::backdrop{
                 <button class="btn" onclick="act('reload')">重载索引</button>
                 <button class="btn" onclick="act('status')">播放在哪</button>
                 <button class="btn" id="bLrc" onclick="toggleLrc()">歌词</button>
+                <a class="btn" href="/m?clock=1" style="text-decoration:none" title="进入 R1 DeskView 全屏桌搭（机械表盘 / 歌词 / 番茄钟 / 天气 / 15灯环）">🖥️ 桌搭</a>
               </div>
             </div>
             <div class="moderow">
@@ -801,9 +802,12 @@ dialog.msw-dlg::backdrop{
               <button class="btn sm" onclick="jumpDev('light')">灯光</button>
               <button class="btn sm" onclick="jumpDev('maint')">维护</button>
               <button class="btn sm" onclick="jumpDev('log')">日志</button>
-              <button class="btn sm" onclick="jumpTool('alarm')">闹钟</button>
+              <button class="btn sm" onclick="jumpTool('alarm')">闹钟/助眠</button>
+              <button class="btn sm" onclick="jumpTool('desk')">🍅 桌搭/番茄钟</button>
               <button class="btn sm" onclick="tab('set')">设置</button>
               <button class="btn sm" onclick="tab('about')">关于</button>
+              <a class="btn sm pri" href="/m?clock=1" style="text-decoration:none">🖥️ 桌搭大屏</a>
+              <a class="btn sm" href="/m?party=1" style="text-decoration:none">🎉 扫码点歌</a>
               <a class="btn sm" href="/m" style="text-decoration:none">📱 移动版</a>
             </div>
             <div class="note">设备与播放状态会随状态轮询自动更新。</div>
@@ -850,6 +854,10 @@ dialog.msw-dlg::backdrop{
       <div class="page-desc">曲库搜索、在线/本地有声节目、网络电台与我的收藏。</div>
       <div class="subtabs" id="musicSubTabs">
         <button class="on" data-ms="all" onclick="musicSub('all')">全部内容</button>
+        <button data-ms="ne" onclick="musicSub('ne')">网易云发现</button>
+        <button data-ms="pod" onclick="musicSub('pod')">播客</button>
+        <button data-ms="news" onclick="musicSub('news')">每日新闻</button>
+        <button data-ms="amb" onclick="musicSub('amb')">白噪音</button>
         <button data-ms="search" onclick="musicSub('search')">搜索曲库</button>
         <button data-ms="lx" onclick="musicSub('lx')">洛雪音乐</button>
         <button data-ms="prog" onclick="musicSub('prog')">有声节目</button>
@@ -858,6 +866,40 @@ dialog.msw-dlg::backdrop{
       </div>
       <div class="grid2" id="musicGrid">
         <div class="col-stack" id="musicColL">
+          <div class="card" id="mCardNe">
+            <div class="ttl">网易云发现 <span class="hint" id="neHint">直连 :3000 VIP · 灰歌自动回落洛雪</span></div>
+            <div class="btns" style="margin-bottom:8px">
+              <button class="btn sm pri" onclick="nePlayQuick('daily')">每日推荐</button>
+              <button class="btn sm pri" onclick="nePlayQuick('fm')">私人 FM</button>
+              <button class="btn sm" onclick="neLoadToplists()">官方榜单</button>
+              <button class="btn sm" onclick="neLoadPlaylists('')">精品歌单</button>
+            </div>
+            <div class="inline">
+              <input type="text" id="neQ" placeholder="搜网易云歌曲或歌单，如：轻音乐 / 周杰伦" onkeydown="if(event.key==='Enter')neSearchSongs()">
+              <button class="btn sm pri" onclick="neSearchSongs()">搜歌曲</button>
+              <button class="btn sm" onclick="neSearchPlaylists()">搜歌单</button>
+            </div>
+            <div class="note" id="neMsg" style="margin-top:6px">先在「设置 → 内容拓展服务」填入网易云 API（如 http://192.168.123.28:3000），也可语音说「播放网易云每日推荐 / 私人 FM / 热歌榜」。</div>
+            <div class="scroll r5" id="neList" style="margin-top:8px"></div>
+          </div>
+
+          <div class="card" id="mCardPod">
+            <div class="ttl">播客频道 <span class="hint" id="podHint">Apple iTunes 检索 + RSS 单集直播</span></div>
+            <div class="inline">
+              <input type="text" id="podQ" placeholder="搜播客节目（如：6 Minute English / 商业 / 科技）" onkeydown="if(event.key==='Enter')podSearch()">
+              <button class="btn sm pri" onclick="podSearch()">搜索</button>
+              <button class="btn sm" onclick="podLoadSubs()">我的订阅</button>
+            </div>
+            <div class="btns" style="margin-top:8px">
+              <button class="btn sm" onclick="podQuick('English')">英语磨耳朵</button>
+              <button class="btn sm" onclick="podQuick('科技')">科技</button>
+              <button class="btn sm" onclick="podQuick('商业')">商业</button>
+              <button class="btn sm" onclick="podQuick('故事')">故事历史</button>
+            </div>
+            <div class="note" id="podMsg" style="margin-top:6px">点击节目可展开最新单集或订阅到音箱；语音说「播放 XX 播客」即可连播。</div>
+            <div class="scroll r5" id="podList" style="margin-top:8px"></div>
+          </div>
+
           <div class="card" id="mCardSearch">
             <div class="ttl">搜索曲库 <span class="hint">留空点搜索 = 列全部；留空点「在线搜歌」= 随机 100 首；填了词点「在线搜歌」= 搜 NAS 全源</span></div>
             <div class="inline">
@@ -895,6 +937,33 @@ dialog.msw-dlg::backdrop{
         </div>
 
         <div class="col-stack" id="musicColR">
+          <div class="card" id="mCardNews">
+            <div class="ttl">每日音频新闻 <span class="hint" id="newsHint">官方音频 RSS · 免爬虫</span></div>
+            <div class="inline">
+              <select id="newsSrcPick" style="flex:1;max-width:none" onchange="newsLoad()">
+                <option value="nhk_zh">NHK 华语新闻</option>
+                <option value="bbc">BBC Global News</option>
+                <option value="nhk_en">NHK English News</option>
+                <option value="npr">NPR News Now</option>
+                <option value="custom">自定义新闻 RSS</option>
+              </select>
+              <button class="btn sm pri" onclick="newsPlayAll()">连播今日新闻</button>
+              <button class="btn sm" onclick="newsLoad()">刷新</button>
+            </div>
+            <div class="note" id="newsMsg" style="margin-top:6px">语音说「播放今日新闻 / 听 BBC 新闻」即可自动连播。</div>
+            <div class="scroll r5" id="newsList" style="margin-top:8px"></div>
+          </div>
+
+          <div class="card" id="mCardAmb">
+            <div class="ttl">助眠白噪音 &amp; 自定义流 <span class="hint" id="ambHint">支持一键联动助眠渐弱</span></div>
+            <div class="inline" style="margin-bottom:8px">
+              <input type="text" id="ambName" placeholder="流名称（如：雨声）" style="max-width:130px">
+              <input type="text" id="ambUrl" placeholder="http(s) 音频流 / m3u8 地址">
+              <button class="btn sm pri" onclick="ambAddCustom()">收藏</button>
+            </div>
+            <div class="scroll r5" id="ambList" style="margin-top:6px"></div>
+          </div>
+
           <div class="card" id="mCardLx">
             <div class="ttl">洛雪音乐 <span class="hint" id="lxHint">直连 lxserver · 点歌名即播</span></div>
             <div class="inline">
@@ -1004,6 +1073,10 @@ dialog.msw-dlg::backdrop{
             <div><div class="lb">单色</div><div class="ds">15 颗同一个颜色，亮度仍跟着音乐起伏</div></div>
             <input type="color" id="inSoloColor" value="#FF8C1A" oninput="ambSoloColor(this.value)"
                    style="width:60px;height:30px;flex:none">
+          </div>
+          <div class="row sub">
+            <div><div class="lb">封面取色联动底环</div><div class="ds">提取当前专辑封面主色，一键同步到 R1 底部 15 颗 RGB 光环</div></div>
+            <button class="btn sm" onclick="pcSyncCoverRgb()">取封面色</button>
           </div>
           <div class="row sub" id="rowAmbMs">
             <div><div class="lb">多彩速度</div><div class="ds">隔多久换一次颜色：越往右越慢（60ms ~ 3000ms）</div></div>
@@ -1134,7 +1207,8 @@ dialog.msw-dlg::backdrop{
     <section id="s-alarm">
       <div class="page-desc">闹钟定时、直链播放与安装到桌面（PWA）。</div>
       <div class="subtabs" id="toolSubTabs">
-        <button class="on" data-ts="alarm" onclick="toolSub('alarm')">闹钟</button>
+        <button class="on" data-ts="alarm" onclick="toolSub('alarm')">闹钟与助眠</button>
+        <button data-ts="desk" onclick="toolSub('desk')">桌搭与番茄钟</button>
         <button data-ts="direct" onclick="toolSub('direct')">直链播放</button>
         <button data-ts="pwa" onclick="toolSub('pwa')">安装到桌面</button>
       </div>
@@ -1245,6 +1319,64 @@ dialog.msw-dlg::backdrop{
             点「歌」可以换这一条的响铃歌曲。闹钟跑在小智本体进程里，关掉语音助手也不影响它。</div>
         </div>
       </div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div class="card">
+          <div class="ttl">助眠渐弱定时 <span class="hint" id="pcSleepSt">音箱端独立倒计时</span></div>
+          <div class="btns">
+            <button class="btn sm" onclick="pcSleepSet(15)">15 分</button>
+            <button class="btn sm" onclick="pcSleepSet(30)">30 分</button>
+            <button class="btn sm" onclick="pcSleepSet(45)">45 分</button>
+            <button class="btn sm" onclick="pcSleepSet(60)">60 分</button>
+            <button class="btn sm" onclick="pcSleepSet(90)">90 分</button>
+            <button class="btn sm dgr" onclick="pcSleepSet(0)">取消</button>
+          </div>
+          <div class="note" style="margin-top:8px">末尾 3 分钟自动平滑渐弱音量并熄灭夜灯，停播后悄悄恢复原音量，次日不静音。</div>
+        </div>
+        <div class="card">
+          <div class="ttl">日出渐亮唤醒 <span class="hint" id="pcSrSt">闹铃前模拟晨光</span></div>
+          <div class="row" style="margin-bottom:8px">
+            <div><div class="lb">开启日出渐亮</div><div class="ds">底环 RGB 从暗红 → 暖橙 → 晨金 → 柔白平滑点亮</div></div>
+            <div class="sw" id="swPcSr" onclick="pcSrToggle()"></div>
+          </div>
+          <div class="btns">
+            <button class="btn sm" onclick="pcSrMins(5)">提前 5 分</button>
+            <button class="btn sm" onclick="pcSrMins(10)">提前 10 分</button>
+            <button class="btn sm" onclick="pcSrMins(15)">提前 15 分</button>
+            <button class="btn sm pri" onclick="pcSrPreview()">10 秒实机预览</button>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <div id="toolP-desk" class="subpane">
+        <div class="grid2">
+          <div class="card">
+            <div class="ttl">R1 DeskView 模块化桌搭 <span class="hint">11 块自由编排小组件</span></div>
+            <div class="note" style="margin:0 0 12px">支持宽屏（6×3 错落混排）/ 横屏 / 竖屏三端独立记忆：内含唱片 5 行悬浮歌词、Braun 机械表盘、15-LED 物理光环、竖向 5 小时气象预报、番茄钟、音量旋钮、红顶日历、夜灯大开关与硬件监控。</div>
+            <div class="btns">
+              <a class="btn pri" href="/m?clock=1" style="text-decoration:none">🖥️ 进入全屏 R1 DeskView 桌搭</a>
+              <a class="btn" href="/m?party=1" style="text-decoration:none">🎉 打开局域网扫码点歌台</a>
+              <a class="btn" href="/m" style="text-decoration:none">📱 进入移动端精简版</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="ttl">番茄专注钟 &amp; 桌面便签 <span class="hint">与桌搭小组件实时互通</span></div>
+            <div style="display:flex;align-items:center;gap:16px;margin:8px 0 12px">
+              <div id="pcPomoClock" style="font-size:38px;font-weight:800;font-family:var(--mono,monospace);letter-spacing:-.03em">25:00</div>
+              <div class="btns" style="margin:0">
+                <button class="btn sm pri" id="pcPomoBtn" onclick="pcPomoToggle()">开始专注</button>
+                <button class="btn sm" onclick="pcPomoReset()">重置 25:00</button>
+              </div>
+            </div>
+            <div class="inline" style="margin-bottom:8px">
+              <input type="text" id="pcNoteIn" placeholder="添加一条桌面待办（与 R1 DeskView 同步）" onkeydown="if(event.key==='Enter')pcNoteAdd()">
+              <button class="btn sm pri" onclick="pcNoteAdd()">添加</button>
+            </div>
+            <div class="scroll r5" id="pcNoteList"></div>
+          </div>
+        </div>
       </div>
 
       <div id="toolP-direct" class="subpane">
@@ -1328,6 +1460,39 @@ dialog.msw-dlg::backdrop{
             <div class="kv" style="margin-top:10px"><span>生效地址</span><b id="kLxApi">未配置</b></div>
             <div class="kv"><span>Token</span><b id="kLxTok">未设置</b></div>
             <div class="note" id="lxSetNote">支持直接粘贴 /admin/ 地址（自动裁剪）；配置完成后自动向小智注册语音工具「用洛雪搜/播…」。</div>
+          </div>
+
+          <div class="card" id="cardContentCfg">
+            <div class="ttl">内容拓展服务 <span class="hint">网易云 API (:3000) · 新闻源（语音 / PC / 手机共享）</span></div>
+            <input type="text" id="inNeBase" placeholder="网易云 API 地址，如 http://192.168.123.28:3000（留空关闭）">
+            <input type="text" id="inNeCookie" placeholder="可选：覆盖 Cookie（若 :3000 服务端已登录 VIP 请直接留空）" style="margin-top:8px">
+            <div class="inline" style="margin-top:8px">
+              <span class="lb" style="min-width:58px">网易云音质</span>
+              <select id="inNeLevel" style="flex:1;max-width:none">
+                <option value="exhigh">极高 (exhigh)</option>
+                <option value="lossless">无损 (lossless)</option>
+                <option value="higher">较高 (higher)</option>
+                <option value="standard">标准 (standard)</option>
+              </select>
+            </div>
+            <div class="inline" style="margin-top:8px">
+              <span class="lb" style="min-width:58px">默认新闻源</span>
+              <select id="inNewsSrc" style="flex:1;max-width:none">
+                <option value="nhk_zh">NHK 华语新闻</option>
+                <option value="bbc">BBC Global News</option>
+                <option value="nhk_en">NHK English News</option>
+                <option value="npr">NPR News Now</option>
+                <option value="custom">自定义 RSS</option>
+              </select>
+            </div>
+            <input type="text" id="inNewsCustom" placeholder="自定义新闻 RSS 地址（选自定义 RSS 时生效）" style="margin-top:8px">
+            <div class="btns" style="margin-top:10px">
+              <button class="btn pri" onclick="saveContentCfg()">保存配置</button>
+              <button class="btn" onclick="testNeApi()">测试网易云</button>
+              <button class="btn sm" onclick="clearNeCookie()">清 Cookie</button>
+            </div>
+            <div class="kv" style="margin-top:10px"><span>网易云地址</span><b id="kNeBase">未配置</b></div>
+            <div class="note" id="ctCfgNote">配置保存在音箱本地，PC 控制台、移动端 /m 与小智语音工具共用同一份配置。</div>
           </div>
 
           <div class="card" id="cardSrc">
@@ -2502,14 +2667,19 @@ function tab(t) {
 }
 
 /* ---------- 开关 ---------- */
+var TG_LOCKS = {};
 function tg(id, key, quiet) {
   var e = $(id);
   var on = e.className.indexOf("on") < 0;
+  TG_LOCKS[id] = Date.now() + 2600;
   e.className = "sw" + (on ? " on" : "");
   if (key === "alc") applyGainLock(on);
   setKV(key, on ? "on" : "off", quiet);
 }
-function setSw(id, on) { $(id).className = "sw" + (on ? " on" : ""); }
+function setSw(id, on) {
+  if (TG_LOCKS[id] && Date.now() < TG_LOCKS[id]) return;
+  $(id).className = "sw" + (on ? " on" : "");
+}
 /* pl-1.6.139：ALC 与固定增益互斥 —— ALC 开着时 device 侧走 applyAlc，
    固定增益整条分支被跳过；界面上却还能点，用户会以为「调了没反应 / 调坏了」。
    这里把整段置灰并拒绝点击，把互斥关系直接做进 UI。 */
@@ -7185,26 +7355,30 @@ function devSub(k) {
 function toolSub(k) {
   var bs = document.querySelectorAll("#toolSubTabs button");
   for (var i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-ts") === k) ? "on" : "";
-  var ps = ["alarm", "direct", "pwa"];
+  var ps = ["alarm", "desk", "direct", "pwa"];
   for (var j = 0; j < ps.length; j++) {
     var el = $("toolP-" + ps[j]);
     if (el) el.className = "subpane" + (ps[j] === k ? " on" : "");
   }
-  if (k === "alarm") { try { loadAlarm(); } catch (e) {} }
+  if (k === "alarm") { try { loadAlarm(); syncPcExtras(); } catch (e) {} }
+  if (k === "desk") { try { pcNoteRender(); } catch (e) {} }
 }
 function musicSub(k) {
   var bs = document.querySelectorAll("#musicSubTabs button");
   for (var i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-ms") === k) ? "on" : "";
   var grid = $("musicGrid"), colL = $("musicColL"), colR = $("musicColR");
-  var map = { search: "mCardSearch", prog: "mCardProg", lx: "mCardLx", radio: "mCardRadio", fav: "mCardFav" };
+  var map = { ne: "mCardNe", pod: "mCardPod", news: "mCardNews", amb: "mCardAmb", search: "mCardSearch", prog: "mCardProg", lx: "mCardLx", radio: "mCardRadio", fav: "mCardFav" };
   var all = (k === "all");
   for (var m in map) {
     var c = $(map[m]);
     if (c) c.style.display = (all || m === k) ? "" : "none";
   }
-  if (colL) colL.style.display = (all || k === "search" || k === "prog") ? "" : "none";
-  if (colR) colR.style.display = (all || k === "lx" || k === "radio" || k === "fav") ? "" : "none";
+  if (colL) colL.style.display = (all || k === "ne" || k === "pod" || k === "search" || k === "prog") ? "" : "none";
+  if (colR) colR.style.display = (all || k === "news" || k === "amb" || k === "lx" || k === "radio" || k === "fav") ? "" : "none";
   if (grid) grid.className = all ? "grid2" : "grid2 single-focus";
+  if (k === "pod") podLoadSubs();
+  if (k === "news") newsLoad();
+  if (k === "amb") ambLoad();
 }
 function jumpDev(sub) {
   tab("device");
@@ -7532,6 +7706,378 @@ function initMobileSwitch() {
   if (qi) qi.onkeydown = function (e) { if (e.keyCode === 13) ablSearchBtn(); };
   ablLoad('');
 })();
+/* ---------- 音箱统一内容拓展（网易云发现 / 播客 / 每日新闻 / 白噪音） ---------- */
+var CT_CFG = null, NE_CUR_LIST = [], POD_SUBS = [], POD_RES = [], NEWS_CUR = [], AMB_CUR = [];
+function loadContentCfg() {
+  fetch("/api/content/config").then(function (r) { return r.json(); }).then(function (o) {
+    if (!o || !o.ok) return;
+    CT_CFG = o;
+    POD_SUBS = o.subs || [];
+    AMB_CUR = o.ambients || [];
+    if ($("inNeBase") && !$("inNeBase").matches(":focus")) $("inNeBase").value = o.neBase || "";
+    if ($("inNeLevel")) $("inNeLevel").value = o.neLevel || "exhigh";
+    if ($("inNewsSrc")) $("inNewsSrc").value = o.newsSource || "nhk_zh";
+    if ($("newsSrcPick")) $("newsSrcPick").value = o.newsSource || "nhk_zh";
+    if ($("inNewsCustom") && !$("inNewsCustom").matches(":focus")) $("inNewsCustom").value = o.newsCustom || "";
+    if ($("kNeBase")) $("kNeBase").textContent = o.neBase ? (o.neBase + (o.neHasCookie ? " · 已填 Cookie" : " · 复用服务端登录")) : "未配置";
+    ambRender();
+  })["catch"](function () {});
+}
+function saveContentCfg() {
+  var body = {
+    neBase: $("inNeBase") ? $("inNeBase").value.trim() : "",
+    neCookie: $("inNeCookie") ? $("inNeCookie").value.trim() : "",
+    neLevel: $("inNeLevel") ? $("inNeLevel").value : "exhigh",
+    newsSource: $("inNewsSrc") ? $("inNewsSrc").value : "nhk_zh",
+    newsCustom: $("inNewsCustom") ? $("inNewsCustom").value.trim() : ""
+  };
+  fetch("/api/content/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (o) {
+      if ($("inNeCookie")) $("inNeCookie").value = "";
+      if ($("ctCfgNote")) $("ctCfgNote").textContent = (o && o.msg) || "已保存";
+      toast((o && o.msg) || "已保存内容服务配置");
+      loadContentCfg();
+    })["catch"](function () { toast("保存失败"); });
+}
+function clearNeCookie() {
+  fetch("/api/content/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clearCookie: true }) })
+    .then(function (r) { return r.json(); })
+    .then(function () { toast("已清空音箱侧覆盖 Cookie"); loadContentCfg(); });
+}
+function testNeApi() {
+  if ($("ctCfgNote")) $("ctCfgNote").textContent = "正在保存并测试网易云 API…";
+  var body = {
+    neBase: $("inNeBase") ? $("inNeBase").value.trim() : "",
+    neCookie: $("inNeCookie") ? $("inNeCookie").value.trim() : "",
+    neLevel: $("inNeLevel") ? $("inNeLevel").value : "exhigh",
+    newsSource: $("inNewsSrc") ? $("inNewsSrc").value : "nhk_zh",
+    newsCustom: $("inNewsCustom") ? $("inNewsCustom").value.trim() : ""
+  };
+  var p = body.neBase
+    ? fetch("/api/content/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then(function (r) { if (!r.ok) throw new Error("R1_HTTP_" + r.status); return r.json(); })
+    : Promise.resolve();
+  p.then(function () {
+    if ($("inNeCookie") && body.neCookie) $("inNeCookie").value = "";
+    return fetch("/api/content/ne/test").then(function (r) { if (!r.ok) throw new Error("R1_HTTP_" + r.status); return r.json(); });
+  }).then(function (o) {
+    var msg = (o && o.msg) || "测试失败";
+    if ($("ctCfgNote")) $("ctCfgNote").textContent = msg;
+    toast(msg);
+    loadContentCfg();
+  })["catch"](function (e) {
+    var m = (e && String(e.message).indexOf("R1_HTTP_404") >= 0)
+      ? "音箱 8080 返回 404：请确认已安装最新 XiaoZhi_EchoService_V2.0.6.apk 并重启音箱"
+      : "测试请求失败";
+    if ($("ctCfgNote")) $("ctCfgNote").textContent = m;
+    toast(m);
+  });
+}
+function nePlayQuick(mode, id, q, idx) {
+  if ($("neMsg")) $("neMsg").textContent = "正在拉取并推送到 R1…";
+  fetch("/api/content/ne/play", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode: mode, id: id || "", q: q || "", index: idx || 0 })
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    var msg = (o && o.msg) || "操作完成";
+    if ($("neMsg")) $("neMsg").textContent = msg;
+    toast(msg);
+    setTimeout(function () { try { poll(); } catch (e) {} }, 500);
+  })["catch"](function () { toast("网易云播放失败"); });
+}
+function neLoadToplists() {
+  if ($("neMsg")) $("neMsg").textContent = "正在拉取官方榜单…";
+  fetch("/api/content/ne/toplists").then(function (r) { return r.json(); }).then(function (o) {
+    if ($("neMsg")) $("neMsg").textContent = (o && o.msg) || "";
+    var arr = (o && o.data) || [];
+    $("neList").innerHTML = arr.map(function (it) {
+      return '<div class="item" onclick="neOpenPlaylist(\'' + esc(it.id) + '\',\'' + esc(it.name) + '\')">'
+        + '<div><b>' + esc(it.name) + '</b><div class="sub">' + esc(it.desc || "官方榜单") + '</div></div>'
+        + '<button class="btn sm pri" onclick="event.stopPropagation();nePlayQuick(\'toplist\',\'' + esc(it.id) + '\',\'' + esc(it.name) + '\',0)">播放</button></div>';
+    }).join("") || '<div class="note">暂无榜单（请先配置网易云 API）</div>';
+  })["catch"](function () { toast("拉取榜单失败"); });
+}
+function neLoadPlaylists(q) {
+  if ($("neMsg")) $("neMsg").textContent = "正在拉取歌单…";
+  fetch("/api/content/ne/playlists?q=" + encodeURIComponent(q || "")).then(function (r) { return r.json(); }).then(function (o) {
+    if ($("neMsg")) $("neMsg").textContent = (o && o.msg) || "";
+    var arr = (o && o.data) || [];
+    $("neList").innerHTML = arr.map(function (it) {
+      return '<div class="item" onclick="neOpenPlaylist(\'' + esc(it.id) + '\',\'' + esc(it.name) + '\')">'
+        + '<div><b>' + esc(it.name) + '</b><div class="sub">' + (it.count ? (it.count + ' 首') : '歌单') + '</div></div>'
+        + '<button class="btn sm pri" onclick="event.stopPropagation();nePlayQuick(\'playlist\',\'' + esc(it.id) + '\',\'' + esc(it.name) + '\',0)">播放</button></div>';
+    }).join("") || '<div class="note">未找到歌单</div>';
+  })["catch"](function () { toast("拉取歌单失败"); });
+}
+function neSearchPlaylists() { neLoadPlaylists($("neQ") ? $("neQ").value.trim() : ""); }
+function neOpenPlaylist(id, name) {
+  if ($("neMsg")) $("neMsg").textContent = "正在展开「" + name + "」…";
+  fetch("/api/content/ne/tracks?id=" + encodeURIComponent(id) + "&limit=40").then(function (r) { return r.json(); }).then(function (o) {
+    if ($("neMsg")) $("neMsg").textContent = name + " · " + ((o && o.msg) || "");
+    var arr = (o && o.data) || [];
+    $("neList").innerHTML = arr.map(function (it, i) {
+      return '<div class="item" onclick="nePlayQuick(\'playlist\',\'' + esc(id) + '\',\'' + esc(name) + '\',' + i + ')">'
+        + '<div><b>' + (i + 1) + '. ' + esc(it.title) + '</b><div class="sub">' + esc(it.artist + (it.album ? (' · ' + it.album) : '')) + '</div></div>'
+        + '<span class="tag">▶</span></div>';
+    }).join("") || '<div class="note">歌单为空</div>';
+  })["catch"](function () { toast("展开歌单失败"); });
+}
+function neSearchSongs() {
+  var q = $("neQ") ? $("neQ").value.trim() : "";
+  if (!q) { nePlayQuick("daily"); return; }
+  if ($("neMsg")) $("neMsg").textContent = "正在搜网易云：" + q + "…";
+  fetch("/api/content/ne/search?q=" + encodeURIComponent(q) + "&limit=20").then(function (r) { return r.json(); }).then(function (o) {
+    if ($("neMsg")) $("neMsg").textContent = (o && o.msg) || "";
+    var arr = (o && o.data) || [];
+    $("neList").innerHTML = arr.map(function (it, i) {
+      return '<div class="item" onclick="nePlayQuick(\'search\',\'\',\'' + esc(q) + '\',' + i + ')">'
+        + '<div><b>' + esc(it.title) + '</b><div class="sub">' + esc(it.artist + (it.album ? (' · ' + it.album) : '')) + '</div></div>'
+        + '<span class="tag">▶</span></div>';
+    }).join("") || '<div class="note">未搜到歌曲</div>';
+  })["catch"](function () { toast("网易云搜索失败"); });
+}
+function podQuick(kw) { if ($("podQ")) $("podQ").value = kw; podSearch(); }
+function podSearch() {
+  var q = $("podQ") ? $("podQ").value.trim() : "";
+  if (!q) { podLoadSubs(); return; }
+  if ($("podMsg")) $("podMsg").textContent = "正在搜索播客：" + q + "…";
+  fetch("/api/content/podcast/search?q=" + encodeURIComponent(q) + "&limit=16").then(function (r) { return r.json(); }).then(function (o) {
+    POD_RES = (o && o.data) || [];
+    if ($("podMsg")) $("podMsg").textContent = (o && o.msg) || "";
+    $("podList").innerHTML = POD_RES.map(function (it, i) {
+      return '<div class="item" onclick="podOpenFeed(' + i + ',false)">'
+        + '<div><b>' + esc(it.title) + '</b><div class="sub">' + esc(it.author + (it.count ? (' · ' + it.count + ' 期') : '')) + '</div></div>'
+        + '<div style="display:flex;gap:6px"><button class="btn sm" onclick="event.stopPropagation();podSubAdd(' + i + ')">+订阅</button>'
+        + '<button class="btn sm pri" onclick="event.stopPropagation();podOpenFeed(' + i + ',false)">单集</button></div></div>';
+    }).join("") || '<div class="note">未搜到相关播客</div>';
+  })["catch"](function () { toast("播客搜索失败"); });
+}
+function podLoadSubs() {
+  fetch("/api/content/podcast/subs?op=list").then(function (r) { return r.json(); }).then(function (o) {
+    POD_SUBS = (o && o.subs) || [];
+    if ($("podMsg")) $("podMsg").textContent = POD_SUBS.length ? ("已订阅 " + POD_SUBS.length + " 个播客") : "还没有订阅播客，输入关键词搜索或点上方快捷标签。";
+    $("podList").innerHTML = POD_SUBS.map(function (it, i) {
+      return '<div class="item" onclick="podOpenFeed(' + i + ',true)">'
+        + '<div><b>' + esc(it.title) + '</b><div class="sub">' + esc(it.author || "已订阅播客") + '</div></div>'
+        + '<div style="display:flex;gap:6px"><button class="btn sm pri" onclick="event.stopPropagation();podPlayFeed(\'' + esc(it.feedUrl) + '\',0)">播最新</button>'
+        + '<button class="btn sm" onclick="event.stopPropagation();podSubDel(\'' + esc(it.feedUrl) + '\')">退订</button></div></div>';
+    }).join("") || '<div class="note">暂无订阅</div>';
+  })["catch"](function () {});
+}
+function podSubAdd(idx) {
+  var it = POD_RES[idx];
+  if (!it) return;
+  fetch("/api/content/podcast/subs", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ op: "add", title: it.title, author: it.author, feedUrl: it.feedUrl, art: it.art })
+  }).then(function (r) { return r.json(); }).then(function (o) { toast((o && o.msg) || "已订阅"); });
+}
+function podSubDel(feedUrl) {
+  fetch("/api/content/podcast/subs", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ op: "del", feedUrl: feedUrl })
+  }).then(function (r) { return r.json(); }).then(function (o) { toast((o && o.msg) || "已退订"); podLoadSubs(); });
+}
+function podOpenFeed(idx, fromSub) {
+  var it = fromSub ? POD_SUBS[idx] : POD_RES[idx];
+  if (!it || !it.feedUrl) return;
+  if ($("podMsg")) $("podMsg").textContent = "正在解析 RSS 单集：" + it.title + "…";
+  fetch("/api/content/podcast/episodes?feed=" + encodeURIComponent(it.feedUrl) + "&limit=25").then(function (r) { return r.json(); }).then(function (o) {
+    if ($("podMsg")) $("podMsg").textContent = it.title + " · " + ((o && o.msg) || "");
+    var eps = (o && o.data) || [];
+    $("podList").innerHTML = eps.map(function (ep, ei) {
+      return '<div class="item" onclick="podPlayFeed(\'' + esc(it.feedUrl) + '\',' + ei + ')">'
+        + '<div><b>' + esc(ep.title) + '</b><div class="sub">' + esc([ep.date, ep.duration].filter(Boolean).join(" · ")) + '</div></div>'
+        + '<span class="tag">▶</span></div>';
+    }).join("") || '<div class="note">暂无可播单集</div>';
+  })["catch"](function () { toast("解析单集失败"); });
+}
+function podPlayFeed(feedUrl, idx) {
+  fetch("/api/content/podcast/play", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ feed: feedUrl, index: idx || 0 })
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    toast((o && o.msg) || "正在播放播客");
+    setTimeout(function () { try { poll(); } catch (e) {} }, 500);
+  })["catch"](function () { toast("播客播放失败"); });
+}
+function newsLoad() {
+  var src = $("newsSrcPick") ? $("newsSrcPick").value : "";
+  if ($("newsMsg")) $("newsMsg").textContent = "正在拉取今日音频新闻…";
+  fetch("/api/content/news/list?src=" + encodeURIComponent(src)).then(function (r) { return r.json(); }).then(function (o) {
+    NEWS_CUR = (o && o.data) || [];
+    if ($("newsMsg")) $("newsMsg").textContent = (o && o.msg) || "";
+    $("newsList").innerHTML = NEWS_CUR.map(function (it, i) {
+      return '<div class="item" onclick="newsPlayIdx(' + i + ')">'
+        + '<div><b>' + esc(it.title) + '</b><div class="sub">' + esc([it.date, it.duration].filter(Boolean).join(" · ")) + '</div></div>'
+        + '<span class="tag">▶</span></div>';
+    }).join("") || '<div class="note">暂无新闻音频</div>';
+  })["catch"](function () { toast("拉取新闻失败"); });
+}
+function newsPlayAll() { newsPlayIdx(0); }
+function newsPlayIdx(idx) {
+  var src = $("newsSrcPick") ? $("newsSrcPick").value : "";
+  fetch("/api/content/news/play", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ src: src, index: idx || 0 })
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    toast((o && o.msg) || "正在播报新闻");
+    setTimeout(function () { try { poll(); } catch (e) {} }, 500);
+  })["catch"](function () { toast("新闻播放失败"); });
+}
+function ambLoad() {
+  fetch("/api/content/ambient/list?op=list").then(function (r) { return r.json(); }).then(function (o) {
+    AMB_CUR = (o && o.data) || [];
+    ambRender();
+  })["catch"](function () {});
+}
+function ambRender() {
+  var box = $("ambList");
+  if (!box) return;
+  box.innerHTML = AMB_CUR.map(function (it, i) {
+    return '<div class="item" onclick="ambPlayIdx(' + i + ',0)">'
+      + '<div><b>' + esc(it.name) + '</b><div class="sub">' + esc(it.tag || "氛围流") + '</div></div>'
+      + '<div style="display:flex;gap:6px">'
+      + '<button class="btn sm" onclick="event.stopPropagation();ambPlayIdx(' + i + ',30)" title="播放并设 30 分钟助眠渐弱">30分助眠</button>'
+      + (it.custom ? ('<button class="btn sm" onclick="event.stopPropagation();ambDelCustom(\'' + esc(it.url) + '\')">删</button>') : '')
+      + '</div></div>';
+  }).join("") || '<div class="note">加载中…</div>';
+}
+function ambPlayIdx(idx, sleepMins) {
+  fetch("/api/content/ambient/play", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ index: idx, sleep: sleepMins || 0 })
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    toast((o && o.msg) || "已开始播放白噪音");
+    setTimeout(function () { try { poll(); } catch (e) {} }, 500);
+  })["catch"](function () { toast("白噪音播放失败"); });
+}
+function ambAddCustom() {
+  var name = $("ambName") ? $("ambName").value.trim() : "";
+  var url = $("ambUrl") ? $("ambUrl").value.trim() : "";
+  if (!url) { toast("请输入音频流地址"); return; }
+  fetch("/api/content/ambient/op", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ op: "add", name: name, url: url, tag: "自定义" })
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    toast((o && o.msg) || "已收藏");
+    if (o && o.ok) {
+      if ($("ambName")) $("ambName").value = "";
+      if ($("ambUrl")) $("ambUrl").value = "";
+      AMB_CUR = o.data || [];
+      ambRender();
+    }
+  });
+}
+function ambDelCustom(url) {
+  fetch("/api/content/ambient/op", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ op: "del", url: url })
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    toast((o && o.msg) || "已移除");
+    AMB_CUR = (o && o.data) || [];
+    ambRender();
+  });
+}
+/* ---------- PC 端同步：助眠渐弱 / 日出唤醒 / 封面取色 / 番茄钟与桌面便签 ---------- */
+var PC_POMO = { running: false, rem: 1500, total: 1500 };
+function pcFmtSec(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+}
+function pcPomoToggle() {
+  PC_POMO.running = !PC_POMO.running;
+  if ($("pcPomoBtn")) $("pcPomoBtn").textContent = PC_POMO.running ? "暂停专注" : "继续专注";
+}
+function pcPomoReset() {
+  PC_POMO.running = false;
+  PC_POMO.rem = PC_POMO.total;
+  if ($("pcPomoClock")) $("pcPomoClock").textContent = pcFmtSec(PC_POMO.rem);
+  if ($("pcPomoBtn")) $("pcPomoBtn").textContent = "开始专注";
+}
+setInterval(function () {
+  if (!PC_POMO.running) return;
+  if (PC_POMO.rem > 0) PC_POMO.rem--;
+  if ($("pcPomoClock")) $("pcPomoClock").textContent = pcFmtSec(PC_POMO.rem);
+  if (PC_POMO.rem === 0) { PC_POMO.running = false; if ($("pcPomoBtn")) $("pcPomoBtn").textContent = "开始专注"; toast("🍅 25 分钟专注完成！"); }
+}, 1000);
+function pcNotesLoad() {
+  try {
+    var arr = JSON.parse(localStorage.getItem("r1_m_hv_notes") || "null");
+    if (arr && arr.length) return arr;
+  } catch (e) {}
+  return [{ t: "睡前开启 30 分钟助眠渐弱", done: false }, { t: "给 R1 收藏几首轻音乐", done: true }, { t: "明早 07:30 日出渐亮闹钟", done: false }];
+}
+function pcNotesSave(arr) {
+  try { localStorage.setItem("r1_m_hv_notes", JSON.stringify(arr)); } catch (e) {}
+}
+function pcNoteRender() {
+  var box = $("pcNoteList");
+  if (!box) return;
+  var arr = pcNotesLoad();
+  box.innerHTML = arr.map(function (it, i) {
+    return '<div class="item" onclick="pcNoteToggle(' + i + ')">'
+      + '<div style="' + (it.done ? 'text-decoration:line-through;opacity:.5' : '') + '"><b>' + (it.done ? '✓ ' : '○ ') + esc(it.t) + '</b></div>'
+      + '<button class="btn sm" onclick="event.stopPropagation();pcNoteDel(' + i + ')">删</button></div>';
+  }).join("") || '<div class="note">暂无待办</div>';
+}
+function pcNoteAdd() {
+  var inp = $("pcNoteIn"), t = (inp && inp.value || "").trim();
+  if (!t) return;
+  var arr = pcNotesLoad();
+  arr.unshift({ t: t.slice(0, 36), done: false });
+  if (arr.length > 8) arr.length = 8;
+  pcNotesSave(arr);
+  if (inp) inp.value = "";
+  pcNoteRender();
+}
+function pcNoteToggle(i) {
+  var arr = pcNotesLoad();
+  if (!arr[i]) return;
+  arr[i].done = !arr[i].done;
+  pcNotesSave(arr);
+  pcNoteRender();
+}
+function pcNoteDel(i) {
+  var arr = pcNotesLoad();
+  arr.splice(i, 1);
+  pcNotesSave(arr);
+  pcNoteRender();
+}
+function pcSleepSet(mins) {
+  act("sleep", "v=" + (mins > 0 ? (mins + ":1") : "off")).then(function () { setTimeout(syncPcExtras, 500); });
+}
+function pcSrToggle() {
+  var on = !($("swPcSr") && $("swPcSr").className.indexOf("on") >= 0);
+  TG_LOCKS["swPcSr"] = Date.now() + 2500;
+  if ($("swPcSr")) $("swPcSr").className = "sw" + (on ? " on" : "");
+  act("sunrise", "v=" + (on ? "on" : "off"));
+}
+function pcSrMins(m) { act("sunrise", "v=min:" + m); }
+function pcSrPreview() { act("sunrise", "v=preview"); }
+function pcSyncCoverRgb() {
+  var pic = (S && S.music && S.music.curPic) || "";
+  if (!pic) { toast("当前曲目没有专辑封面"); return; }
+  fetch("/api/pic_color?u=" + encodeURIComponent(pic)).then(function (r) { return r.json(); }).then(function (o) {
+    if (!o || !o.ok || !o.hex) { toast("封面取色失败"); return; }
+    var hex = String(o.hex).replace("#", "").toUpperCase();
+    act("amb", "v=on", true);
+    act("amb7", "v=solo:" + hex, false);
+    toast("已同步封面主色 #" + hex + " 到 R1 底环");
+  })["catch"](function () { toast("封面取色失败"); });
+}
+function syncPcExtras() {
+  var sl = (S && S.sleep) || {}, sr = (S && S.sunrise) || {};
+  if ($("pcSleepSt")) $("pcSleepSt").textContent = sl.active ? ("计时中 · 剩余 " + pcFmtSec(sl.remSec || 0)) : "未开启";
+  if ($("swPcSr") && !(TG_LOCKS["swPcSr"] && Date.now() < TG_LOCKS["swPcSr"])) {
+    $("swPcSr").className = "sw" + (sr.on ? " on" : "");
+  }
+  if ($("pcSrSt")) $("pcSrSt").textContent = sr.on ? ("已开启 · 提前 " + (sr.mins || 10) + " 分钟渐亮") : "未开启";
+}
+setInterval(syncPcExtras, 3000);
+setTimeout(function () { loadContentCfg(); pcNoteRender(); syncPcExtras(); }, 700);
 </script>
 </body>
 </html>

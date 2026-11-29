@@ -464,6 +464,7 @@ public final class XiaoZhiWs {
                 JSONArray tools = new JSONArray();
                 addLightTools(tools);
                 addAlarmTools(tools);
+                addContentTools(tools);
                 addSessionTools(tools);
                 JSONObject result = new JSONObject();
                 result.put("tools", tools);
@@ -566,6 +567,7 @@ public final class XiaoZhiWs {
 
             addLightTools(tools);
             addAlarmTools(tools);
+            addContentTools(tools);
             addSessionTools(tools);
             addLxTools(tools);
 
@@ -673,6 +675,27 @@ public final class XiaoZhiWs {
      * 回答式「不用了」的区别；本地 STT 兜底词表同步扩充（见 isQuitCommand）。</p>
      */
     private static final String LX_PREFIX = "self.lx.";
+    private static final String CONTENT_PREFIX = "self.r1content.";
+
+    /** 注册音箱端统一内容拓展工具（网易云发现 / 播客 / 每日音频新闻 / 助眠白噪音） */
+    private void addContentTools(JSONArray tools) throws Exception {
+        tools.put(tool(CONTENT_PREFIX, "netease_play",
+                "播放**网易云音乐**发现内容（每日推荐 / 私人FM / 官方榜单 / 歌单 / 搜歌）。用户说「播放网易云每日推荐」「来点日推」「打开私人FM」「播放网易云热歌榜/飙升榜/新歌榜」「播放网易云轻音乐歌单」时**必须调用这个工具**。mode 取值：daily(每日推荐)、fm(私人FM)、toplist(排行榜，keyword 可填榜单名如热歌榜/飙升榜)、playlist(歌单，keyword 填风格或主题如轻音乐/助眠/粤语)、search(搜歌)。",
+                props(prop("mode", "string", "播放类型：daily / fm / toplist / playlist / search"),
+                        prop("keyword", "string", "可选：榜单名、歌单关键词或歌名，如「热歌榜」「助眠轻音乐」"))));
+        tools.put(tool(CONTENT_PREFIX, "podcast_play",
+                "搜索并播放**播客（Podcast）**单集（自动连播最新多期）。用户说「播放播客」「听英语播客」「播放 6 Minute English」「播放科技播客」「听我订阅的播客」时调用。不传 keyword 时默认播放已订阅的第一个播客。",
+                props(prop("keyword", "string", "可选：播客节目名或主题关键词，如「6 Minute English」「英语」「商业」"),
+                        prop("index", "integer", "可选：播第几期（从 1 开始，默认 1 为最新一期）"))));
+        tools.put(tool(CONTENT_PREFIX, "news_play",
+                "播报**每日音频新闻简报**（自动连播今日多条新闻）。用户说「播放今日新闻」「有什么新闻」「播报早间新闻」「听 BBC 新闻」「听英文新闻」「播财经新闻」时调用。",
+                props(prop("keyword", "string", "可选：新闻主题过滤词，如「财经」「科技」"),
+                        prop("source", "string", "可选：新闻源 nhk_zh(NHK华语新闻) / bbc(BBC英文) / nhk_en(NHK英文) / npr(NPR)；不填用默认源"))));
+        tools.put(tool(CONTENT_PREFIX, "ambient_play",
+                "播放**助眠白噪音 / 专注氛围流 / 自定义直播流**，并可顺手开启助眠渐弱定时。用户说「放白噪音」「放点助眠音乐」「放雨声/深空助眠」「放 Lo-Fi / 专注音乐」「放白噪音 30 分钟后关掉」时调用。",
+                props(prop("keyword", "string", "可选：氛围关键词，如「助眠」「冥想」「专注」「Lo-Fi」「爵士」「轻音乐」"),
+                        prop("sleep_mins", "integer", "可选：同时开启多少分钟助眠渐弱定时（如 30）；没提定时就不传"))));
+    }
 
     /** 仅在用户配置了洛雪 API + Token 时注册 2 个精简工具，未配置时不增加模型提示词负担 */
     private void addLxTools(JSONArray tools) throws Exception {
@@ -752,6 +775,9 @@ public final class XiaoZhiWs {
             isError = ret.startsWith("ERR");
         } else if (name.startsWith(LX_PREFIX)) {
             ret = LxSvc.mcp(name.substring(LX_PREFIX.length()), args);
+            isError = ret.startsWith("ERR");
+        } else if (name.startsWith(CONTENT_PREFIX)) {
+            ret = ContentMcp.mcp(name.substring(CONTENT_PREFIX.length()), args);
             isError = ret.startsWith("ERR");
         } else if (name.startsWith(SESSION_PREFIX)) {
             // v1.3.330：「退下」—— 复用 60s 自动断开那条 ws.close -> enterIdle 收尾路径

@@ -351,6 +351,46 @@ public final class LxSvc {
         return url;
     }
 
+    /** 供本机 8080 内容引擎兜底取链：按关键词搜第 1 条可播曲目并返回直链 */
+    public static JSONObject resolveQuickJson(String q) {
+        JSONObject r = new JSONObject();
+        try {
+            if (!configured()) {
+                r.put("ok", false);
+                r.put("url", "");
+                r.put("msg", "洛雪未配置");
+                return r;
+            }
+            JSONArray list = search(q, null, 3);
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject row = list.optJSONObject(i);
+                JSONObject si = (row != null) ? row.optJSONObject("songInfo") : null;
+                if (si == null) continue;
+                try {
+                    String u = resolve(si, null);
+                    if (u != null && u.length() > 0) {
+                        r.put("ok", true);
+                        r.put("url", u);
+                        r.put("title", row.optString("title", ""));
+                        return r;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            r.put("ok", false);
+            r.put("url", "");
+            r.put("msg", "未解析到可用直链");
+        } catch (Throwable t) {
+            try {
+                r.put("ok", false);
+                r.put("url", "");
+                r.put("msg", t.getMessage());
+            } catch (Throwable ignored) {
+            }
+        }
+        return r;
+    }
+
     /** 网页/语音统一播放入口 */
     public static JSONObject playJson(JSONObject args) {
         JSONObject out = new JSONObject();

@@ -341,6 +341,17 @@ public final class WebSrv {
             progResolveRedirect(os, q);
             return;
         }
+        /* 网易云惰性取链代理（播放到该曲时再走 N1 :3000 VIP 取链，无链/30s试听自动回落 lxserver） */
+        if (path.equals("/r/ne")) {
+            neResolveRedirect(os, q);
+            return;
+        }
+        /* R1 音箱统一内容拓展路由（网易云发现 / 播客 / 每日音频新闻 / 助眠白噪音与自定义流）
+           同时服务语音 MCP、PC 控制台 / 与移动端 /m */
+        if (path.startsWith("/api/content/")) {
+            routeContent(os, path, q, body);
+            return;
+        }
         /* ★★ 设备状态（CPU/内存/温度/存储/进程）—— 本地采集，不依赖小智。
            不塞进 /api/status：CPU 要睡 250ms 取两次 /proc/stat，
            status 是 8s 一轮的主心跳，别让它跟着变慢。页面单独 5s 拉这个。 */
@@ -2069,6 +2080,11 @@ public final class WebSrv {
                贴上去只会误导 ⇒ 一律置空，页面回落成转碟。 */
             if (radio) {
                 m.put("curPic", "");
+            } else {
+                String sp = PCtl.picUrl(s);
+                if (sp.startsWith("http://") || sp.startsWith("https://")) {
+                    m.put("curPic", sp);
+                }
             }
             /* ★ pl-1.6.12：这首拖得动吗（本地播放态 + 已拿到播放服务的 Binder）。
                页面据此显示/隐藏拖动把手 —— 推流中或没在播时不给假的拖动条。
@@ -2370,6 +2386,154 @@ public final class WebSrv {
         h.append("Connection: close\r\n\r\n");
         os.write(h.toString().getBytes("UTF-8"));
         os.flush();
+    }
+
+    private static int parseInt(String s, int defVal) {
+        if (s == null || s.trim().length() == 0) return defVal;
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (Throwable t) {
+            return defVal;
+        }
+    }
+
+    private static void neResolveRedirect(OutputStream os, Map<String, String> q) throws Exception {
+        String id = def(q.get("id"), "");
+        String title = def(q.get("t"), "");
+        String artist = def(q.get("a"), "");
+        String u = ContentSvc.resolveNeAudioUrl(id, title, artist);
+        if (u == null || !(u.startsWith("http://") || u.startsWith("https://"))) {
+            txt(os, 404, "not playable");
+            return;
+        }
+        StringBuilder h = new StringBuilder();
+        h.append("HTTP/1.0 302 Found\r\n");
+        h.append("Location: ").append(u).append("\r\n");
+        h.append("Content-Length: 0\r\n");
+        h.append("Connection: close\r\n\r\n");
+        os.write(h.toString().getBytes("UTF-8"));
+    }
+
+    private static void routeContent(OutputStream os, String path, Map<String, String> q, String body)
+            throws Exception {
+        JSONObject jb = null;
+        if (body != null && body.trim().startsWith("{")) {
+            try { jb = new JSONObject(body); } catch (Throwable ignored) {}
+        }
+        if (path.equals("/api/content/config")) {
+            boolean hasWrite = (jb != null && jb.length() > 0)
+                    || q.containsKey("neBase") || q.containsKey("neCookie")
+                    || q.containsKey("neLevel") || q.containsKey("newsSource")
+                    || q.containsKey("newsCustom") || q.containsKey("clearCookie");
+            if (!hasWrite) {
+                json(os, ContentSvc.configJson().toString());
+                return;
+            }
+            String neBase = (jb != null && jb.has("neBase")) ? jb.optString("neBase", "") : q.get("neBase");
+            String neCookie = (jb != null && jb.has("neCookie")) ? jb.optString("neCookie", "") : q.get("neCookie");
+            String neLevel = (jb != null && jb.has("neLevel")) ? jb.optString("neLevel", "") : q.get("neLevel");
+            String newsSource = (jb != null && jb.has("newsSource")) ? jb.optString("newsSource", "") : q.get("newsSource");
+            String newsCustom = (jb != null && jb.has("newsCustom")) ? jb.optString("newsCustom", "") : q.get("newsCustom");
+            boolean clearCk = (jb != null && jb.optBoolean("clearCookie", false)) || "1".equals(q.get("clearCookie"));
+            json(os, ContentSvc.saveConfig(neBase, neCookie, neLevel, newsSource, newsCustom, clearCk).toString());
+            return;
+        }
+        if (path.equals("/api/content/ne/test")) {
+            json(os, ContentSvc.neTest().toString());
+            return;
+        }
+        if (path.equals("/api/content/ne/daily")) {
+            json(os, ContentSvc.neDaily().toString());
+            return;
+        }
+        if (path.equals("/api/content/ne/fm")) {
+            json(os, ContentSvc.neFm().toString());
+            return;
+        }
+        if (path.equals("/api/content/ne/toplists")) {
+            json(os, ContentSvc.neToplists().toString());
+            return;
+        }
+        if (path.equals("/api/content/ne/playlists")) {
+            json(os, ContentSvc.nePlaylists(def(q.get("q"), ""), def(q.get("cat"), "")).toString());
+            return;
+        }
+        if (path.equals("/api/content/ne/tracks")) {
+            json(os, ContentSvc.nePlaylistTracks(def(q.get("id"), ""), parseInt(q.get("limit"), 50)).toString());
+            return;
+        }
+        if (path.equals("/api/content/ne/search")) {
+            json(os, ContentSvc.neSearch(def(q.get("q"), ""), parseInt(q.get("limit"), 20)).toString());
+            return;
+        }
+        if (path.equals("/api/content/ne/play")) {
+            String mode = (jb != null && jb.has("mode")) ? jb.optString("mode", "") : def(q.get("mode"), "search");
+            String id = (jb != null && jb.has("id")) ? jb.optString("id", "") : def(q.get("id"), "");
+            String kw = (jb != null && jb.has("q")) ? jb.optString("q", "") : def(q.get("q"), "");
+            int idx = (jb != null && jb.has("index")) ? jb.optInt("index", 0) : parseInt(q.get("index"), 0);
+            JSONObject r = ContentSvc.nePlay(mode, id, kw, idx);
+            ssePush();
+            json(os, r.toString());
+            return;
+        }
+        if (path.equals("/api/content/podcast/search")) {
+            json(os, ContentSvc.podcastSearch(def(q.get("q"), ""), parseInt(q.get("limit"), 16)).toString());
+            return;
+        }
+        if (path.equals("/api/content/podcast/episodes")) {
+            json(os, ContentSvc.podcastEpisodes(def(q.get("feed"), ""), parseInt(q.get("limit"), 25)).toString());
+            return;
+        }
+        if (path.equals("/api/content/podcast/play")) {
+            String feed = (jb != null && jb.has("feed")) ? jb.optString("feed", "") : def(q.get("feed"), "");
+            String kw = (jb != null && jb.has("q")) ? jb.optString("q", "") : def(q.get("q"), "");
+            int idx = (jb != null && jb.has("index")) ? jb.optInt("index", 0) : parseInt(q.get("index"), 0);
+            JSONObject r = ContentSvc.podcastPlay(feed, kw, idx);
+            ssePush();
+            json(os, r.toString());
+            return;
+        }
+        if (path.equals("/api/content/podcast/subs")) {
+            String op = (jb != null && jb.has("op")) ? jb.optString("op", "list") : def(q.get("op"), "list");
+            String title = (jb != null && jb.has("title")) ? jb.optString("title", "") : def(q.get("title"), "");
+            String author = (jb != null && jb.has("author")) ? jb.optString("author", "") : def(q.get("author"), "");
+            String feed = (jb != null && jb.has("feedUrl")) ? jb.optString("feedUrl", "") : def(q.get("feedUrl"), def(q.get("feed"), ""));
+            String art = (jb != null && jb.has("art")) ? jb.optString("art", "") : def(q.get("art"), "");
+            json(os, ContentSvc.podcastSubOp(op, title, author, feed, art).toString());
+            return;
+        }
+        if (path.equals("/api/content/news/list")) {
+            json(os, ContentSvc.newsList(def(q.get("src"), ""), def(q.get("q"), "")).toString());
+            return;
+        }
+        if (path.equals("/api/content/news/play")) {
+            String src = (jb != null && jb.has("src")) ? jb.optString("src", "") : def(q.get("src"), "");
+            String kw = (jb != null && jb.has("q")) ? jb.optString("q", "") : def(q.get("q"), "");
+            int idx = (jb != null && jb.has("index")) ? jb.optInt("index", 0) : parseInt(q.get("index"), 0);
+            JSONObject r = ContentSvc.newsPlay(src, kw, idx);
+            ssePush();
+            json(os, r.toString());
+            return;
+        }
+        if (path.equals("/api/content/ambient/list") || path.equals("/api/content/ambient/op")) {
+            String op = (jb != null && jb.has("op")) ? jb.optString("op", "list") : def(q.get("op"), "list");
+            String name = (jb != null && jb.has("name")) ? jb.optString("name", "") : def(q.get("name"), "");
+            String u = (jb != null && jb.has("url")) ? jb.optString("url", "") : def(q.get("url"), "");
+            String tag = (jb != null && jb.has("tag")) ? jb.optString("tag", "") : def(q.get("tag"), "");
+            json(os, ContentSvc.ambientOp(op, name, u, tag).toString());
+            return;
+        }
+        if (path.equals("/api/content/ambient/play")) {
+            String kw = (jb != null && jb.has("q")) ? jb.optString("q", "") : def(q.get("q"), "");
+            String u = (jb != null && jb.has("url")) ? jb.optString("url", "") : def(q.get("url"), "");
+            int idx = (jb != null && jb.has("index")) ? jb.optInt("index", 0) : parseInt(q.get("index"), 0);
+            int sleep = (jb != null && jb.has("sleep")) ? jb.optInt("sleep", 0) : parseInt(q.get("sleep"), 0);
+            JSONObject r = ContentSvc.ambientPlay(kw, u, idx, sleep);
+            ssePush();
+            json(os, r.toString());
+            return;
+        }
+        json(os, jsonOk(false, "未知内容接口: " + path));
     }
 
     private static void favResolveRedirect(OutputStream os, Map<String, String> q)

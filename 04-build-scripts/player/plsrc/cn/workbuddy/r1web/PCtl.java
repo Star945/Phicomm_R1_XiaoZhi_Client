@@ -728,6 +728,12 @@ public final class PCtl {
      */
     public static PlaySong newSong(String itemId, String title, String url, String artist,
             String book) {
+        return newSong(itemId, title, url, artist, book, "");
+    }
+
+    /** 支持显式附带封面图 URL（albumUrl），供网易云 / 播客 / 新闻等新内容源使用。 */
+    public static PlaySong newSong(String itemId, String title, String url, String artist,
+            String book, String picUrl) {
         try {
             Class<?> c = Class.forName("com.phicomm.speaker.player.model.PlaySong");
             Object o = c.getDeclaredConstructor(Parcel.class).newInstance(Parcel.obtain());
@@ -736,7 +742,7 @@ public final class PCtl {
             setStr(o, "url", url);
             setStr(o, "artist", artist);
             setStr(o, "album", book == null ? "" : book);
-            setStr(o, "albumUrl", "");
+            setStr(o, "albumUrl", picUrl == null ? "" : picUrl);
             return (PlaySong) o;
         } catch (Throwable t) {
             Boot.log("newSong: " + t);
@@ -751,6 +757,19 @@ public final class PCtl {
             x.set(o, v);
         } catch (Throwable t) {
             // ignore：字段名对不上时这一项为空，不影响起播
+        }
+    }
+
+    /** 反射安全读取 PlaySong 的封面地址（albumUrl），兼容原厂 stub。 */
+    public static String picUrl(PlaySong s) {
+        if (s == null) return "";
+        try {
+            java.lang.reflect.Field x = s.getClass().getDeclaredField("albumUrl");
+            x.setAccessible(true);
+            Object v = x.get(s);
+            return (v instanceof String) ? ((String) v).trim() : "";
+        } catch (Throwable t) {
+            return "";
         }
     }
 

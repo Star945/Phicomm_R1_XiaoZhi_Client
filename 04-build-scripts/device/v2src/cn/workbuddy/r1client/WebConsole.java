@@ -609,6 +609,11 @@ public final class WebConsole {
             write(out, "200 OK", "application/json; charset=utf-8", b);
             return;
         }
+        if (path.equals("/api/lx/resolve")) {
+            byte[] b = LxSvc.resolveQuickJson(q.get("q")).toString().getBytes("UTF-8");
+            write(out, "200 OK", "application/json; charset=utf-8", b);
+            return;
+        }
         if (path.equals("/api/act")) {
             String op = q.get("op");
             String res = doAct(op, q);
@@ -1032,22 +1037,22 @@ public final class WebConsole {
             // 所以关掉的那一刻若有灯还亮着，会话收尾时会照常收掉。
             String wl = q.get("wakeLight");
             if (wl != null) {
-                boolean on = "on".equals(wl);
+                boolean on = "on".equalsIgnoreCase(wl) || "1".equals(wl) || "true".equalsIgnoreCase(wl);
                 setFlag("wake_light_off", !on);
-                msg.append("wakeLight=").append(wl).append(" ");
+                msg.append("wakeLight=").append(on ? "on" : "off").append(" ");
             }
             String bl = q.get("busyLight");
             if (bl != null) {
-                boolean on = "on".equals(bl);
+                boolean on = "on".equalsIgnoreCase(bl) || "1".equals(bl) || "true".equalsIgnoreCase(bl);
                 setFlag("busy_light_off", !on);
-                msg.append("busyLight=").append(bl).append(" ");
+                msg.append("busyLight=").append(on ? "on" : "off").append(" ");
             }
             // v1.3.204：聆听灯（拾音灯跟随「小智在听」）。关掉它不影响唤醒那一闪。
             String ll = q.get("listenLight");
             if (ll != null) {
-                boolean on = "on".equals(ll);
+                boolean on = "on".equalsIgnoreCase(ll) || "1".equals(ll) || "true".equalsIgnoreCase(ll);
                 setFlag("listen_light_off", !on);
-                msg.append("listenLight=").append(ll).append(" ");
+                msg.append("listenLight=").append(on ? "on" : "off").append(" ");
             }
             // v1.3.101：服务器地址。留空 = 删掉覆盖（回官方默认）
             String ota = q.get("otaUrl");
