@@ -29,7 +29,7 @@ import java.util.List;
  * 行为与丢失前逐条一致（后续改动：VER、restoreOnBoot 调用）。</p>
  */
 public final class Boot {
-    public static final String VER = "pl-1.6.163";    // ★ 播放页「转码」pill —— 服务端降档转码听得见也看得见
+    public static final String VER = "pl-1.6.167";    // ★ 在线书真时长（集表元数据）修正进度条上限 + seek 落点比例（NAS 基址从 device status 取）
     public static final String TAG = "R1WEB";
 
     public static Context app;

@@ -89,6 +89,20 @@ public final class TtsPlayer {
     private long playStartMs;
     /** 本轮已写入 AudioTrack 的音频总时长（毫秒，含补的静音） */
     private long writtenMs;
+    /**
+     * v1.3.365：最后写入**真音频**帧那一刻的 {@link #writtenMs}。
+     * writtenMs 里还混着补写的静音，所以不能直接拿它判「播完了」——
+     * 这个值只随真音频前进，才能算「音频轨里压着的真人声还有多久播完」。0 = 本轮还没来过帧。
+     */
+    private volatile long lastRealWrittenMs;
+    /**
+     * v1.3.365：**服务器已经说要说话了，但首帧还没到**（onTtsStart 置 true，首帧 push 清 false）。
+     * 这个空窗里 queue 空、playing 还是 false —— 光看这两项会被判成「已经说完」，
+     * 让媒体抢在播报语前面起来。所以它必须单独算「马上要出声」。
+     */
+    private volatile boolean expectAudio;
+    /** v1.3.365：判静音时留的余量（毫秒）——AudioTrack 自己的驱动延迟，宁可多等一口气也不切字 */
+    private static final long SILENT_MARGIN_MS = 80L;
     /** 音频轨里始终保留的最小余量（毫秒）—— 留一点避免写到 0 造成爆音 */
     private static final long MIN_RESERVE_MS = 60L;
 
@@ -167,6 +181,7 @@ public final class TtsPlayer {
         if (firstPushMs == 0L) {
             firstPushMs = System.currentTimeMillis();
         }
+        expectAudio = false;   // v1.3.365：帧到了，「已下发未到」的空窗结束
         queue.offer(pcm);
         synchronized (lock) {
             lastPushTime = System.currentTimeMillis();
@@ -182,6 +197,8 @@ public final class TtsPlayer {
         }
         firstPushMs = 0L;   // v1.3.14：新一轮重新计首帧时刻
         holdUntilMs = 0L;   // v1.3.48：新一轮 TTS 取消上一轮的静音续播
+        lastRealWrittenMs = 0L;   // v1.3.365：真音频水位按「轮」清空
+        expectAudio = true;       // v1.3.365：已宣布要说话 ⇒ 首帧到来前一律算「要出声」
         resetStats();       // v1.3.16：统计按「句」重置
         Log.i(TAG, "TTS start, buffer cleared");
     }
@@ -231,6 +248,8 @@ public final class TtsPlayer {
             }
         }
         resetStats();
+        lastRealWrittenMs = 0L;   // v1.3.365：打断后轨里的真音频已 flush，水位归零
+        expectAudio = false;      // v1.3.365：这次发言被掐断，不再等它的帧
         Log.i(TAG, "TTS aborted (queue cleared + AudioTrack flushed)");
         SessionLog.i("TTS aborted (queue + AudioTrack flushed)");
     }
@@ -244,6 +263,36 @@ public final class TtsPlayer {
      */
     public boolean isDrained() {
         return !playing && queue.isEmpty();
+    }
+
+    /**
+     * v1.3.365：喇叭里是否**真的**已经没有小智的声音了（起播/接回媒体的唯一放行条件）。
+     *
+     * <p>为什么不能直接用 {@link #isDrained()}：
+     * <ul>
+     *   <li>它要等「静音续播」整整 {@link #holdSilenceMs}（默认 4s）结束才为真 ——
+     *       可那 4 秒往 AudioTrack 里写的是纯数字静音，喇叭早就不出声了，
+     *       拿它当判据会让媒体白等 4 秒；</li>
+     *   <li>反过来它又只看软件队列：最后一帧刚写进 AudioTrack、喇叭里还压着
+     *       最多约 512ms 真音频时它已经是 true ⇒ 媒体抢在这半句前面起来了。</li>
+     * </ul>
+     *
+     * <p>判据 = 队列空 **且** 已写入的真音频全都播到（按 writtenMs 与
+     * 「播放已进行时长」估，静音不计入 {@link #lastRealWrittenMs}）。
+     */
+    public boolean isAudiblySilent() {
+        if (expectAudio) {
+            return false;   // 服务器已下发 TTS、首帧还在路上 ⇒ 马上要出声，不算静音
+        }
+        if (!queue.isEmpty()) {
+            return false;
+        }
+        if (!playing) {
+            // firstPushMs != 0 且还没起播 = 帧已在攒水位、马上就要出声 ⇒ 不算静音
+            return firstPushMs == 0L;
+        }
+        long played = System.currentTimeMillis() - playStartMs;
+        return lastRealWrittenMs - played <= SILENT_MARGIN_MS;
     }
 
     /**
@@ -394,6 +443,7 @@ public final class TtsPlayer {
             lastFrameMs = nowMs;
             frameCount++;
             writtenMs += chunk.length * 1000L / (SAMPLE_RATE * 2);
+            lastRealWrittenMs = writtenMs;   // v1.3.365：只有真音频才推进「真音频水位」
             try {
                 track.write(chunk, 0, chunk.length);
             } catch (Throwable t) {

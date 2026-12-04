@@ -199,6 +199,27 @@ public final class SessionController implements
         return false;
     }
 
+    /**
+     * v1.3.362：「连续对话」开关 files/continuous_off。
+     *   开（无旗标，默认）= 现在的行为：小智说完继续聆听（续听窗口 listenIdleMs），
+     *        用户不必再喊唤醒词就能接着问。
+     *   关 = **单轮模式**：每一轮回复播完就主动挂断回到 IDLE，不再聆听。
+     *        要说话必须重新喊唤醒词（下一次唤醒 = 全新会话）。
+     * 语义差别只在 onTtsStop 一处：关掉时**不发 listen start**、不排上行恢复、
+     * 不排续听窗口，而是复用 farewellEndTask（等本地播放排空）直接 close 连接。
+     * ★ 与「60s 自动断开」开关不冲突但会盖住它 —— 单轮模式根本走不到续听窗口。
+     * ★ 与上面 autoDisconnectOn 同一条纪律：每次现读文件，UI 改完下一轮就生效。
+     */
+    private boolean continuousOn() {
+        try {
+            if (new java.io.File(appContext.getFilesDir(), "continuous_off").exists()) {
+                return false;
+            }
+        } catch (Throwable ignored) {
+        }
+        return true;
+    }
+
     /** files/idle&lt;N&gt;：显式指定续听窗口秒数（20..600），优先级高于上面那个开关。0 = 没指定 */
     private long filesIdleMs() {
         try {
@@ -579,16 +600,28 @@ public final class SessionController implements
             }
             polls = 0;
             farewellActive = false;
-            String m = "server farewell playback done -> closing session"
-                    + " (server already ended it; next wake = fresh session)";
+            // v1.3.362：同一条收尾任务现在有两个来源 —— 服务器告别语、单轮模式。
+            String reason = endCloseReason;
+            endCloseReason = "farewell";
+            String m;
+            if ("one-shot".equals(reason)) {
+                m = "one-shot mode: reply played -> closing session (连续对话已关，不再聆听)";
+            } else {
+                m = "server farewell playback done -> closing session"
+                        + " (server already ended it; next wake = fresh session)";
+            }
             Log.i(TAG, m);
             SessionLog.i(m);
-            ws.close("farewell");
+            ws.close(reason);
         }
     };
 
     /** farewellEndTask 是否已排队（enterIdle / barge-in 要撤） */
     private volatile boolean farewellActive = false;
+
+    /** v1.3.362：farewellEndTask 挂断时用的理由（ws.close 的原因串，日志/排查用）。
+     *  服务器告别 = "farewell"；单轮模式说完就下线 = "one-shot"。 */
+    private volatile String endCloseReason = "farewell";
 
     /** CONNECTING 期间 pending 缓冲上限（60ms/帧，250 帧 = 15s） */
     private static final int MAX_PENDING_FRAMES = 250;
@@ -1386,6 +1419,9 @@ public final class SessionController implements
         this.mic = mic;
         this.opus = opus;
         this.player = player;
+        // v1.3.364：把 TtsPlayer 交给 MusicResume —— 恢复媒体的时机不能再按
+        // 「退出说话状态」计时，必须等本地 TTS 真的播完（见 MusicResume.RESUME）。
+        MusicResume.bindTtsPlayer(player);
         this.kws = kws;
         this.ws = ws;
         HandlerThread th = new HandlerThread("R1MicCtl");
@@ -1581,6 +1617,16 @@ public final class SessionController implements
             }
             // 可能还压在「TTS 结束后的上行恢复窗口」里 —— 立刻放行，别吃掉用户开头的话
             main.removeCallbacks(resumeUplinkTask);
+            // v1.3.362：单轮模式下「TTS 播完 → 300ms 后挂断」的收尾任务可能已排队。
+            // 用户在这个窗口里又喊了唤醒词 = 明确还想说话 ⇒ 撤销这次挂断，
+            // 就着这条还活着的会话继续听（省掉一次 5~7s 重连）。
+            // 不撤的后果：唤醒刚放行上行，300ms 后连接被自己关掉 —— 体感「喊了没反应」。
+            if (farewellActive && "one-shot".equals(endCloseReason)) {
+                main.removeCallbacks(farewellEndTask);
+                farewellActive = false;
+                endCloseReason = "farewell";
+                SessionLog.i("one-shot end cancelled by wakeup (turn continues)");
+            }
             suppressUplink = false;
             echoGateOn = false;   // v1.3.49：唤醒是明确的"我要说话"，撤掉电平闸门
             echoQuietRun = 0;
@@ -2649,6 +2695,33 @@ public final class SessionController implements
                     + " (skip " + (listenIdleMs / 1000) + "s listen idle)";
             Log.i(TAG, fm);
             SessionLog.i(fm);
+            return;
+        }
+
+        // ===== v1.3.362：「连续对话」关掉 ⇒ 单轮模式，说完就下线 =====
+        // 用户口径：「关了以后就每次小智说完直接下线不再聆听」。
+        // 做法 = 不重发 listen start、不排上行恢复、不排续听窗口（下面那一整段全跳过），
+        // 复用 farewellEndTask 等本地播放排空（TTS stop 只是服务器发完，喇叭里还有缓冲）
+        // 再 close 连接 ⇒ enterIdle 回 IDLE ⇒ 只有重新喊唤醒词才开新会话。
+        // ★ 与「服务器告别」分支的区别：那是服务器先挂，这是我们主动挂；理由串用
+        //   "one-shot"，日志里能一眼分清是谁收的会话。
+        // ★ suppressUplink 必须先置 true：这 300ms~6s 的窗口里麦克风还在收，
+        //   不压就会把 TTS 尾巴喂回去（自环）。
+        if (!continuousOn()) {
+            farewellActive = true;
+            endCloseReason = "one-shot";
+            suppressUplink = true;
+            setState(State.LISTENING);  // farewellEndTask 要求 LISTENING 才继续
+            main.removeCallbacks(resumeUplinkTask);
+            main.removeCallbacks(noTtsWatchdog);
+            main.removeCallbacks(idleAlertTask);
+            main.removeCallbacks(farewellEndTask);
+            main.postDelayed(farewellEndTask, 300L);
+            String om = "one-shot mode (连续对话已关) -> end session after playback"
+                    + " (skip " + (listenIdleMs / 1000) + "s listen idle)";
+            Log.i(TAG, om);
+            SessionLog.i(om);
+            MusicResume.onTurnEnded("tts-stop");
             return;
         }
 

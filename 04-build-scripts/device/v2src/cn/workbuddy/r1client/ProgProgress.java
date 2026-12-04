@@ -133,11 +133,38 @@ public final class ProgProgress {
         } catch (Throwable t) {
             return false;
         }
-        int pos = PlayerBridge.playerPosSec();
-        /* ★ v1.3.349：位置不再设下限（原来要求 ≥8 秒才算数）。起播那一刻 pos 就是 0，
-           卡 8 秒等于起播后还得再等一个周期才有记录。安全性由「谁在播」保证：这里的
-           位置永远来自 player 队列的**当前项** —— 取链预载的下一首 cur 还没指过去，
-           不会把预取误记成播放。 */
+        org.json.JSONObject pm = PlayerBridge.playerMusic();
+        if (pm == null) {
+            return false;      // player 没起/读失败 ⇒ 下一拍重试
+        }
+        int pos = (int) (pm.optLong("posMs", 0) / 1000);
+        boolean playing = pm.optBoolean("playing", false);
+        /* ★ v1.3.367：★ 停止/暂停态绝不当「用户把进度条拖回开头」★
+         *
+         * <p>事故（用户 11-29 08:59 反馈「续播的起播时间不对，进度条显示也不对」）：
+         * 按下停止后 player 的 posMs 立刻归 0，而下面两条判据都把「位置回退」
+         * 当成用户拖了进度条，于是<b>服务端记录和本地 SP 双双被写成 0</b>：</p>
+         * <pre>
+         *   srvPos(236) → pos(0) ⇒ pos &lt; srvPos ⇒ POST /v1/pos {pos:0}
+         *   liveLastPos(236) → 0 ⇒ pos &lt; liveLastPos ⇒ noteListenPos(…,0)
+         * </pre>
+         * <p>实测服务端记录从 {@code ep:9,pos:182} 变成 {@code ep:9,pos:0}，
+         * 下次续播自然从头开始（进度条也跟着从头）。</p>
+         *
+         * <p>正确分工：**停止时的结算由 {@code srvFinal()} 负责**（它在发停止指令
+         * <i>之前</i>读位置，拿到的是真实值）；tick 只负责「正在播的时候」的周期同步。
+         * 所以这里看到没在播就直接返回，一个字节都不写。</p> */
+        if (!playing) {
+            /* ★ 只返回，**不动 srvKey/srvPos/liveKey/liveLastPos**：
+               这几个键留着，恢复播放才能继续「同集增量」判断；一旦清掉，
+               下一拍会走「换集」分支的 `usePos = pos > 60 ? 0 : pos`
+               （那是为切集瞬间的上一集残留位置设计的），同集恢复时
+               pos=236 会被当成残留而报 0 —— 又清零一次。
+
+               return **true**（不是 false）：停止本身就是一份有效结论，
+               主循环据此记下指纹，只在 15 秒周期再来，不会每 2 秒空转重试。 */
+            return true;
+        }
         if (ep <= 0) {
             return false;
         }
@@ -162,7 +189,9 @@ public final class ProgProgress {
                 srvPos = usePos;
                 srvPrevBook = bk;
                 srvPrevEp = ep;
-            } else if (srvPos < 0 || pos < srvPos || pos - srvPos >= 15) {
+            } else if (srvPos < 0 || (pos > 0 && pos < srvPos) || pos - srvPos >= 15) {
+                /* ★ v1.3.367：回退分支必须 pos &gt; 0 —— 起播瞬间/停止瞬间的 0 秒
+                   不是「用户拖回开头」，报上去就把记录清零（用户实测续播从头开始）。 */
                 srvReport(bk, ep, pos, false);
                 srvPos = pos;
             }
@@ -170,8 +199,8 @@ public final class ProgProgress {
             Log.w(TAG, "srv sync: " + t);
         }
         String lk = live[0] + ":" + ep;
-        /* 前进不足 15 秒不写；回退（拖了进度条）立刻写 */
-        if (!lk.equals(liveKey) || liveLastPos < 0 || pos < liveLastPos
+        /* 前进不足 15 秒不写；回退（拖了进度条）立刻写 —— v1.3.367：回退同样要 pos&gt;0 */
+        if (!lk.equals(liveKey) || liveLastPos < 0 || (pos > 0 && pos < liveLastPos)
                 || pos - liveLastPos >= 15) {
             PlayerBridge.noteListenPos(live[0], ep, pos);
             liveKey = lk;
@@ -264,6 +293,34 @@ public final class ProgProgress {
             }
             j.put("pos", Math.max(0, pos));
             j.put("fin", fin);
+            /* ★ v1.3.369：来源按**当前 URL 形态**显式告诉服务端，别让它按书名猜。
+               服务端 v1.7.59 的 srvPost 兜底是 `isAblBook(q) ? local_program : ''`；
+               《凡人修仙传》本地残卷(3 集)与在线全书(2113 集)同名，于是语音续播的
+               在线第 9 集被打成「本地节目」（用户 11-29 09:30 实测）。
+               这里按 URL 判：/m/ 或 file:// = 本地；/r/ 或外网 http = 在线。 */
+            if ("book".equals(kind)) {
+                try {
+                    org.json.JSONObject pm = PlayerBridge.playerMusic();
+                    String u = pm == null ? "" : pm.optString("curUrl", "");
+                    if (pm == null) {
+                        Log.i(TAG, "srv src: playerMusic 读不到");
+                    }
+                    String ssrc = "";
+                    if (u.length() > 0) {
+                        if (u.startsWith("file:") || u.contains("/m/")) {
+                            ssrc = "local_program";
+                        } else if (u.contains("/r/") || u.startsWith("http")) {
+                            ssrc = "online_program";
+                        }
+                    }
+                    Log.i(TAG, "srv src from url=" + u + " => " + ssrc);
+                    if (ssrc.length() > 0) {
+                        j.put("src", ssrc);
+                    }
+                } catch (Throwable ignored) {
+                    // 读不到 player 状态就不带 src，服务端保留原兜底
+                }
+            }
             // ★ v1.3.337：设备型号上报 —— 服务端播放记录/书级进度能认出「这是谁播的」
             j.put("devId", devId());
             j.put("devName", devName());
@@ -325,6 +382,11 @@ public final class ProgProgress {
             /* ★ v1.3.349：原来卡 8 秒，起播后马上暂停（3 秒）就不结算，
                服务端一直停在起播那拍的 0。放到 1 秒即可，0 秒仍不报（没有信息量）。 */
             if (pos < 1) {
+                /* ★ v1.3.367：以前这里静默 return，日志里查不到「停止为什么没结算」。
+                   读到 0 说明 player /api/status 超时或已经归零 —— 保留服务端上次记录即可
+                   （tick 现在也不会拿 0 去覆盖），但必须留痕。 */
+                SessionLog.i("srv final(" + reason + ") skip: 读到 pos=" + pos
+                        + "s（≤0 = 读不到位置，保留服务端上次记录）");
                 return;
             }
             srvReport(live[0], ep, pos, false);

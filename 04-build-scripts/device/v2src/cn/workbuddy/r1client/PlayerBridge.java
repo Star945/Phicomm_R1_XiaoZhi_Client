@@ -894,6 +894,14 @@ public final class PlayerBridge {
         final int myGen = ++kickGen;
         new Thread(new Runnable() {
             public void run() {
+                // ===== v1.3.365：起播前等小智把播报语说完 =====
+                // 语音下指令「播凡人修仙传第5集」时，模型是**先调 ab_play（工具返回）
+                // 再生成**「好的，为你播放…」这句 TTS。旧代码在工具里当场发 play，
+                // 于是书比播报语先响，两句叠在一起（用户 11-28 23:38 反馈）。
+                // 会话活跃（= 语音触发）就守门；网页/控制台点播没有会话，直接起播。
+                if (MusicResume.isSessionActive()) {
+                    awaitTtsSilent(why);
+                }
                 for (int i = 0; i < times; i++) {
                     try {
                         Thread.sleep(i == 0 ? firstKickDelay(delayMs) : 1000);
@@ -920,6 +928,52 @@ public final class PlayerBridge {
                 }
             }
         }, "pb-kick").start();
+    }
+
+    /** v1.3.365：起播门禁 —— 轮询间隔 / 等「开口」的探测窗 / 等「说完」的上限（毫秒） */
+    private static final long TTS_POLL_MS = 150L;
+    private static final long TTS_PROBE_MS = 4000L;
+    private static final long TTS_SILENT_MAX_MS = 20000L;
+
+    /**
+     * v1.3.365：起播门禁 —— 等小智把「好的，为你播放…」说完再开闸。
+     *
+     * <p>三种情形分开处理，免把正常起播拖慢：
+     * <ol>
+     *   <li><b>正在说话</b>（含「服务端已下发 TTS、首帧还在路上」这种空窗）⇒
+     *       每 {@value #TTS_POLL_MS}ms 探一次，静音那一刻立刻放行
+     *       （上限 {@value #TTS_SILENT_MAX_MS}ms，防服务端异常把这线程卡死）；</li>
+     *   <li><b>已经说过、现在静音</b>（工具执行慢，播报语早说完了）⇒ 立刻放行，一秒不拖；</li>
+     *   <li><b>还没开口</b>（模型还在生成回复）⇒ 最多等 {@value #TTS_PROBE_MS}ms 看它开不开口，
+     *       开口了就转情形 1；始终不开口（模型这轮不出声）就照原样起播。</li>
+     * </ol>
+     */
+    private static void awaitTtsSilent(String why) {
+        long t = 0L;
+        while (!MusicResume.ttsAudibleNow() && !MusicResume.ttsSeenThisTurn()
+                && MusicResume.isSessionActive() && t < TTS_PROBE_MS) {
+            sleepQuiet(TTS_POLL_MS);
+            t += TTS_POLL_MS;
+        }
+        if (!MusicResume.ttsAudibleNow()) {
+            SessionLog.i("起播门禁(" + why + "): 小智没在说话（本轮开过口="
+                    + MusicResume.ttsSeenThisTurn() + "，已等 " + t + "ms）⇒ 直接起播");
+            return;
+        }
+        long w = 0L;
+        while (MusicResume.ttsAudibleNow() && w < TTS_SILENT_MAX_MS) {
+            sleepQuiet(TTS_POLL_MS);
+            w += TTS_POLL_MS;
+        }
+        SessionLog.i("起播门禁(" + why + "): 等小智说完（" + w + "ms）⇒ 起播");
+    }
+
+    private static void sleepQuiet(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (Throwable ignored) {
+            // ignore
+        }
     }
 
     /**
@@ -7221,7 +7275,14 @@ public final class PlayerBridge {
                     || "random_online".equals(op) || "play_rand_at".equals(op)
                     || "play_url".equals(op) || "queue_all".equals(op)
                     // v1.3.200：播收藏列表同样是「用户要放歌」
-                    || "play_fav".equals(op)) {
+                    || "play_fav".equals(op)
+                    // ★ v1.3.366：有声书四件套 + 本地文件同样是「用户要放新内容」。
+                    //   以前漏了这几个 ⇒ 用户暂停过一次之后 userPaused 永远为真，
+                    //   让路整条链第一条就 return（用户实测「还是没有让路」，
+                    //   日志 onTtsAudioStart skip: 用户显式暂停过，不让路）。
+                    || "ab_play".equals(op) || "ab_next".equals(op)
+                    || "ab_prev".equals(op) || "ab_resume".equals(op)
+                    || "play_local".equals(op)) {
                 MusicResume.noteUserPlay();
                 // v1.3.136：落盘（曲名由 pushPlaylist 填，这里沿用旧值）
                 notePlaying(null);
@@ -9161,19 +9222,37 @@ public final class PlayerBridge {
      *
      * <p>返回 {@code {ep, posSec}}；没有任何进度时返回 {@code {0,0}}，调用方落第一集。
      * 位置统一回退 10 秒（与 stem / r1web 点播同口径）。</p> */
+    /** ★ 1.3.361：服务端 /v1/resume 用相似度把记录找回来时，纠正出来的**真书名**。
+     *  空串 = 没纠正（精确命中 / 没记录）。见 lastHeardOf 与 abPlay 的用法。 */
+    private static volatile String sSrvBookFix = "";
+
     private static int[] lastHeardOf(String book) {
         int ep = 0;
         int pos = 0;
         String src = "none";
+        sSrvBookFix = "";
         try {
             JSONObject sr = srvResume(book);
             if (sr != null) {
                 ep = sr.optInt("ep", 0);
                 pos = Math.max(0, sr.optInt("pos", 0));
-                src = "srv";
+                /* ★ 1.3.361：服务端 v1.7.59 起会做「书名相似度兜底」—— ASR 把「遮天」
+                   听成「遮田」时，精确匹配落空但相似匹配能找回记录，响应带 fuzzy:true，
+                   且 book 是**记录里的真书名**。这里把它记下来，让 abPlay 用真名去搜书：
+                   否则记录找回来了、却还拿错名字去 NAS 搜，照样搜不到（或搜到别的书）。 */
+                if (sr.optBoolean("fuzzy", false)) {
+                    String fb = sr.optString("book", "").trim();
+                    if (fb.length() > 0 && !fb.equals(book.trim())) {
+                        sSrvBookFix = fb;
+                    }
+                }
+                src = sSrvBookFix.length() > 0 ? "srv~" : "srv";
             }
             Log.i(TAG, "lastHeardOf srv=" + (sr == null
                     ? "null" : (sr.optInt("ep", 0) + "/" + sr.optInt("pos", 0)))
+                    + (sSrvBookFix.length() > 0
+                        ? (" 书名纠正→" + sSrvBookFix
+                            + "(≈" + sr.optDouble("score", 0) + ")") : "")
                     + " book=" + book);
         } catch (Throwable t) {
             Log.w(TAG, "lastHeardOf srv: " + t);
@@ -9750,6 +9829,7 @@ public final class PlayerBridge {
 
     private static String abPlay(JSONObject args) {
         String q = args == null ? "" : args.optString("book", args.optString("q", "")).trim();
+        sSrvBookFix = "";                     // ★ 1.3.361：每次起播重算，别用上一次的纠正结果
         int ep = abInt(args, "ep");
         int target = ep > 0 ? ep : 0;
         String albumArg = args == null ? "" : args.optString("albumId", "").trim();
@@ -9814,6 +9894,13 @@ public final class PlayerBridge {
                     }
                     if (lbook == null) {
                         lbook = ablFind(b0, bq);
+                    }
+                    /* ★ 1.3.361：本地按错名字找不到，但服务端记录纠正出了真名 ⇒ 用真名再找一次。 */
+                    if (lbook == null && sSrvBookFix.length() > 0) {
+                        lbook = ablFind(b0, sSrvBookFix);
+                        if (lbook != null) {
+                            Log.i(TAG, "abPlay 本地按纠正书名命中：" + sSrvBookFix);
+                        }
                     }
                     if (lbook != null) {
                         lid = lbook.optString("id", "").trim();
@@ -9926,6 +10013,19 @@ public final class PlayerBridge {
         JSONObject d = null;
         for (int ci = 0; ci < alb.size() && d == null; ci++) {
             d = abLocateEpisode(q, alb.get(ci), size, target);
+        }
+        /* ★ 1.3.361：ASR 认错字（「遮田」「凡人修仙转」）时，原书名在 NAS 上要么搜不到、
+           要么搜到别的书；但服务端凭相似度已经找回了记录、并把**真书名**带回来了
+           （sSrvBookFix）。用它再搜一遍 —— 这是「有记录却从第 1 集开始」的最后一环：
+           记录找回来了，还得用对的名字才能把那一集取到手。仍搜不到才报错，不比以前差。 */
+        if (d == null && sSrvBookFix.length() > 0) {
+            Log.i(TAG, "abPlay 原书名没匹配上，改用服务端记录里的书名重搜：" + sSrvBookFix);
+            for (String aid : abAlbumCandidates(sSrvBookFix, nar)) {
+                d = abLocateEpisode(sSrvBookFix, aid, size, target);
+                if (d != null) {
+                    break;
+                }
+            }
         }
         /* ★ v1.3.301：砍掉「裸 q 让 NAS 盲挑」兜底 —— 它会在没精确匹配时让 NAS 自作主张
            挑一本同名书（多半不是用户要的那版/那本），表现为「集号对了但书播错了」。
@@ -10890,6 +10990,18 @@ public final class PlayerBridge {
             if (sr != null) {
                 int sep = sr.optInt("ep", 0);
                 int spos = Math.max(0, sr.optInt("pos", 0));
+                /* ★ 1.3.361：服务端做的是「相似度兜底」时，book 是记录里的真书名
+                   （用户嘴里/ASR 给的是错字）。后面 Prog.findByName / noteListenPos /
+                   起播都得用真名，否则记录找回来了还是拿错名去查。 */
+                if (sr.optBoolean("fuzzy", false)) {
+                    String fb = sr.optString("book", "").trim();
+                    if (fb.length() > 0 && !fb.equals(book)) {
+                        Log.i(TAG, "abResume 书名按服务端记录纠正：" + book + " → " + fb
+                                + "(≈" + sr.optDouble("score", 0) + ")");
+                        book = fb;
+                        sSrvBookFix = fb;
+                    }
+                }
                 if (sep > 0) {
                     last = sep;
                     JSONObject pbS = Prog.findByName(book);

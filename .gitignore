@@ -27,3 +27,15 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# V2.0.7 起：发布构建的产物与中间目录（不进仓库，发布时作为 Release 附件）
+04-build-scripts/device/XiaoZhi_*_V*.apk
+04-build-scripts/player/XiaoZhi_*_V*.apk
+04-build-scripts/device/release/
+04-build-scripts/player/release/
+04-build-scripts/device/_stale/
+04-build-scripts/player/_stale/
+04-build-scripts/device/smali_xz*/
+04-build-scripts/device/v22*
+04-build-scripts/player/v22*
+**/ui/_preview.html

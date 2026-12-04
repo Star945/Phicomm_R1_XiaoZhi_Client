@@ -15,10 +15,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -1146,6 +1148,141 @@ public final class PCtl {
         return p.getTotal_time() > 0 && p.getPlay_time() > 0;
     }
 
+    /* ★ pl-1.6.166：在线有声书「真时长」修正 ------------------------------------
+       事故（用户 11-29 09:31）：《凡人修仙传》第 9 集实际 12:58，MediaPlayer 报 8:36，
+       进度条 10 分多就走满；语音续播请求拖到 4:39，实际落到 7:07。
+       根因是酷我 OGG 的 Vorbis 头标称 96kbps、实际均值约 64kbps —— Android
+       MediaPlayer 用 Content-Length÷标称码率估时长，于是 getTotal_time() 偏小；
+       底层 TX_SEEK 也拿这个错时长做比例换算，落点被放大同一个倍数。
+       修法：从 NAS 的集表元数据（服务端本来就有 duration: "12:58"）按 URL 取真时长，
+       ① /api/status 的 durMs 用真值；② seekTo() 把目标毫秒按 错时长/真时长 缩放后下发。 */
+    private static final Map<String, Integer> REAL_DUR = new ConcurrentHashMap<String, Integer>();
+    private static volatile String sRealDurUrl = "";
+    private static volatile long sRealDurTry = 0;
+
+    /** 当前曲的真实时长（毫秒）；没取到返回 0 —— 调用方保持原行为。 */
+    public static int realDurMs() {
+        PlaySong s = song();
+        if (s == null || s.getUrl() == null) {
+            return 0;
+        }
+        Integer v = REAL_DUR.get(s.getUrl().trim());
+        return v == null ? 0 : v.intValue();
+    }
+
+    /** 换曲后异步摸一次真时长（每次 status 轮询调用，按 URL 去重 + 10s 冷却）。 */
+    public static void maybeFetchRealDur() {
+        PlaySong s = song();
+        if (s == null || s.getUrl() == null) {
+            return;
+        }
+        final String url = s.getUrl().trim();
+        if (url.length() == 0 || REAL_DUR.containsKey(url)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (url.equals(sRealDurUrl) && now - sRealDurTry < 10000) {
+            return;
+        }
+        sRealDurUrl = url;
+        sRealDurTry = now;
+        final String album = s.getAlbum() == null ? "" : s.getAlbum().trim();
+        final String title = s.getTitle() == null ? "" : s.getTitle().trim();
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    int ms = fetchRealDur(url, album, title);
+                    if (ms > 0) {
+                        REAL_DUR.put(url, Integer.valueOf(ms));
+                        Boot.log("realDur " + title + " => " + (ms / 1000) + "s (集表元数据)");
+                    } else {
+                        Boot.log("realDur 没找到: " + album + " / " + title);
+                    }
+                } catch (Throwable t) {
+                    Boot.log("realDur: " + t);
+                }
+            }
+        }, "real-dur").start();
+    }
+
+    private static int fetchRealDur(String url, String album, String title) throws Exception {
+        /* 在线书的真实 URL 是直连酷我等外链，NAS 基址要从 device status 取，
+           不能拿 URL 的 host 当服务器（那是 CDN，没有集表接口）。 */
+        String base = WebSrv.nasBase();
+        if (base == null || base.length() == 0) {
+            return 0;
+        }
+        Matcher rm = Pattern.compile("/r/[a-z]+/(\\d+)").matcher(url);
+        String rid = rm.find() ? rm.group(1) : "";
+        Matcher em = Pattern.compile("第\\s*(\\d+)\\s*集").matcher(title);
+        int ep = 0;
+        if (em.find()) {
+            try { ep = Integer.parseInt(em.group(1)); } catch (Throwable ignored) { }
+        }
+        if (album.length() == 0 || (rid.length() == 0 && ep <= 0)) {
+            return 0;
+        }
+        String q = album;
+        int cut = q.indexOf(" · ");
+        if (cut > 0) {
+            q = q.substring(0, cut).trim();       // 队列 artist 可能是「书名 · 播者」
+        }
+        String api = base + "/api/ab/episodes?q=" + URLEncoder.encode(q, "UTF-8")
+                + "&ep=" + ep + "&n=15";
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(api).openConnection();
+        c.setRequestMethod("GET");
+        c.setConnectTimeout(2000);
+        c.setReadTimeout(2500);
+        int code = c.getResponseCode();
+        if (code != 200) {
+            try { c.getInputStream().close(); } catch (Throwable ignored) { }
+            return 0;
+        }
+        StringBuilder sb = new StringBuilder();
+        java.io.InputStream in = c.getInputStream();
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = in.read(buf)) > 0 && sb.length() < 131072) {
+            sb.append(new String(buf, 0, n, "UTF-8"));
+        }
+        try { in.close(); } catch (Throwable ignored) { }
+        JSONArray eps = new JSONObject(sb.toString()).optJSONArray("episodes");
+        if (eps == null) {
+            return 0;
+        }
+        for (int i = 0; i < eps.length(); i++) {
+            JSONObject o = eps.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            boolean hit = (rid.length() > 0 && rid.equals(o.optString("rid", "")))
+                    || (ep > 0 && ep == o.optInt("ep", 0));
+            if (!hit) {
+                continue;
+            }
+            int sec = parseDurSec(o.optString("duration", ""));
+            if (sec > 0) {
+                return sec * 1000;
+            }
+        }
+        return 0;
+    }
+
+    private static int parseDurSec(String s) {
+        if (s == null) {
+            return 0;
+        }
+        String[] p = s.trim().split(":");
+        if (p.length != 2) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(p[0].trim()) * 60 + Integer.parseInt(p[1].trim());
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
     /**
      * 拖动进度条：跳到指定毫秒。
      *
@@ -1156,6 +1293,18 @@ public final class PCtl {
     public static String seekTo(int ms) {
         if (ms < 0) {
             ms = 0;
+        }
+        /* ★ pl-1.6.166：MediaPlayer 的 getTotal_time() 是被标称码率骗出来的错值，
+           底层 seek 又按「目标 / 错时长」的比例去打真实流 ⇒ 请求 120s 落到 181s。
+           这里把目标按同一比例缩回去，才能让实际落点等于调用方要的秒数。 */
+        int wanted = ms;
+        int real = realDurMs();
+        PlayPositionInfo pp = pos();
+        int stale = (pp == null) ? 0 : pp.getTotal_time();
+        if (real > 0 && stale > 1000 && Math.abs(real - stale) > 2000) {
+            ms = (int) Math.round((long) ms * stale / real);
+            Boot.log("seek 修正: 要 " + fmtSec(wanted) + " ⇒ 下发 " + fmtSec(ms)
+                    + " (错时长 " + (stale / 1000) + "s / 真时长 " + (real / 1000) + "s)");
         }
         EasyPlayer p = ep();
         if (p == null) {
@@ -1213,7 +1362,7 @@ public final class PCtl {
                    stop/释放了」（典型：stop 之后直接拖），跟音源支持不支持没关系。 */
                 return "ERR 现在没在播，拖不动（状态=" + st + ", ret=" + pos + "）";
             }
-            return "OK 跳到 " + fmtSec(pos);
+            return "OK 跳到 " + fmtSec(wanted);
         } catch (Throwable t) {
             Boot.log("seekTo: " + t);
             return "ERR " + t;

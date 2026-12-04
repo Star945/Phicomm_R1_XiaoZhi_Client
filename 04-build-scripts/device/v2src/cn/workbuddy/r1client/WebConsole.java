@@ -827,7 +827,9 @@ public final class WebConsole {
             a.put("log", SessionLog.isEnabled());    // v1.3.109：会话日志开关
             a.put("sound", !flagExists("sound_off"));
             a.put("autoDisconnect", flagExists("auto_disconnect"));
+            a.put("continuous", !flagExists("continuous_off")); // v1.3.362：连续对话（默认开）
             a.put("musicPause", MusicResume.isTtsPause());   // v1.3.132：TTS 与音乐互斥
+            a.put("pauseSelf", MusicResume.isSelfPause());   // v1.3.363：子项 媒体为本人让路
             a.put("myMusic", PlayerBridge.isMyMusic());      // v1.3.139：自定义音乐库开关
             // v1.3.168：灯光控制（氛围灯在 ambient 段，因为它活在 player 里）
             a.put("wakeLight", !flagExists("wake_light_off"));
@@ -1009,6 +1011,17 @@ public final class WebConsole {
                 setFlag("auto_disconnect", on);
                 msg.append("autoDisconnect=").append(ad).append("(下轮会话生效) ");
             }
+            // v1.3.362：连续对话开关。开 = 说完继续聆听（默认，= 以前的行为）；
+            // 关 = 单轮模式，说完直接挂断下线，下次说话要重新喊唤醒词。
+            // 旗标取反存（continuous_off 存在 = 关），缺文件即开 —— 老设备升级后
+            // 默认仍是"连续对话开"，不会因为少个文件就变哑巴。
+            String ct = q.get("continuous");
+            if (ct != null) {
+                boolean on = "on".equals(ct);
+                setFlag("continuous_off", !on);
+                msg.append("continuous=").append(ct)
+                        .append(on ? "(说完继续聆听) " : "(单轮：说完即下线，下轮起生效) ");
+            }
             // v1.3.132：TTS 与音乐互斥 —— 小智每轮说话前暂停音乐，说完 2.5s 接回。
             // 每帧读取，立即生效（下一轮 TTS 就开始让路）。
             String mp = q.get("musicPause");
@@ -1017,6 +1030,15 @@ public final class WebConsole {
                 setFlag("music_pause_tts", on);
                 MusicResume.setTtsPause(on);
                 msg.append("musicPause=").append(mp).append(" ");
+            }
+            // v1.3.363：子项「媒体为本人让路」—— 唤醒那一刻就暂停媒体（音乐/有声书/电台）。
+            // 只在大项（musicPause）开着时有意义：大项关掉时整体不让路，子项置灰。
+            String ps = q.get("pauseSelf");
+            if (ps != null) {
+                boolean on = "on".equals(ps);
+                setFlag("pause_on_wakeup", on);
+                MusicResume.setSelfPause(on);
+                msg.append("pauseSelf=").append(ps).append(" ");
             }
             // v1.3.139：自定义音乐库开关。关 = 小智看不到 self.r1player.* 工具，
             // 播放音乐/电台走小智服务器自带的那套（下轮唤醒生效，因为 tools/list
@@ -2273,9 +2295,13 @@ public final class WebConsole {
                 + "<label class='f'><input type='checkbox' id='f_log' onchange='dirty=1'>写会话日志"
                 + "<span class='hint'>关掉后不再往 files/r1client.log 写任何内容（磁盘零写入）；"
                 + "排障日志全靠它，出问题前建议保持开启</span></label>"
+                + "<label class='f'><input type='checkbox' id='f_cont' onchange='dirty=1'>连续对话"
+                + "<span class='hint'>开 = 小智说完继续聆听，直接接着问就行（默认）；"
+                + "关 = 单轮模式，每次说完就挂断下线，下一句要重新喊唤醒词</span></label>"
                 + "<label class='f'><input type='checkbox' id='f_auto' onchange='dirty=1'>60s 自动断开"
                 + "<span class='hint'>开 = 对话结束 60s 主动挂断（抢在服务器告别语之前，"
-                + "本地在挂断那一刻补一声）；关 = 90s 续听，由小智自己播告别语</span></label>"
+                + "本地在挂断那一刻补一声）；关 = 90s 续听，由小智自己播告别语。"
+                + "连续对话关掉时本项无效（根本走不到续听窗口）</span></label>"
                 + "<label class='f'><input type='checkbox' id='f_mpause' onchange='dirty=1'>"
                 + "小智说话时暂停音乐"
                 // v1.3.138：开关语义统一 —— 唤醒轮也归它管（之前唤醒轮绕开开关）
@@ -2386,6 +2412,7 @@ public final class WebConsole {
                 + "document.getElementById('f_drop').checked=!!au.dropWake;"
                 + "document.getElementById('f_log').checked=au.log!==false;"
                 + "document.getElementById('f_auto').checked=!!au.autoDisconnect;"
+                + "document.getElementById('f_cont').checked=au.continuous!==false;"
                 + "document.getElementById('f_mpause').checked=!!au.musicPause;"
                 + "document.getElementById('f_mymusic').checked=au.myMusic!==false;}"
                 // v1.3.139：日志视图按钮的选中态
@@ -2469,6 +2496,7 @@ public final class WebConsole {
                 + "+'&dropWake='+(document.getElementById('f_drop').checked?'on':'off')"
                 + "+'&log='+(document.getElementById('f_log').checked?'on':'off')"
                 + "+'&autoDisconnect='+(document.getElementById('f_auto').checked?'on':'off')"
+                + "+'&continuous='+(document.getElementById('f_cont').checked?'on':'off')"
                 + "+'&musicPause='+(document.getElementById('f_mpause').checked?'on':'off');"
                 + "post('/api/set',b).then(function(r){dirty=0;"
                 + "document.getElementById('msg').textContent=r.msg||'';load();});}"

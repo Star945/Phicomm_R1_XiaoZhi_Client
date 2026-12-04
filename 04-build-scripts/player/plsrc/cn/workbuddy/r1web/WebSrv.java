@@ -2019,6 +2019,15 @@ public final class WebSrv {
                拿它夹进度 ⇒ Math.floor(1/1000)=0 ⇒ 时间恒 0:00。 */
             boolean radio = PCtl.isRadio();
             int durMs = (p == null) ? 0 : p.getTotal_time();
+            /* ★ pl-1.6.166：在线书的 OGG 标称码率骗了 MediaPlayer（12:58 被估成 8:36），
+               进度条因此「还在播却走满」。从 NAS 集表元数据取真时长覆盖。 */
+            if (!radio) {
+                PCtl.maybeFetchRealDur();
+                int realDur = PCtl.realDurMs();
+                if (realDur > 0 && (durMs <= 0 || Math.abs(realDur - durMs) > 2000)) {
+                    durMs = realDur;
+                }
+            }
             if (durMs <= 1000) {
                 durMs = 0;
             }
@@ -2648,7 +2657,7 @@ public final class WebSrv {
         return r;
     }
 
-    private static String nasBase() {
+    static String nasBase() {
         if (sNasBase != null) {
             return sNasBase;
         }

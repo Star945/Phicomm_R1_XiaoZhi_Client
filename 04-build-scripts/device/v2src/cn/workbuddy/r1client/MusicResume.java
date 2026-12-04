@@ -36,9 +36,10 @@ import android.util.Log;
  *       {@code DefaultMusicHandler}（小智语音起播的音乐，doInterrupt 里带 isPlaying() 判定）
  *       和 {@code PhicommExternalMusicHandler}（MCP/Web/DLNA 起播的 external 模式音乐，
  *       **用户的音乐走的是这条**，v1.3.133 只钩前一条，被完全绕过）。</li>
- *   <li><b>补上恢复动作</b>：小智说完话（TTS stop）后 {@value #RESUME_DELAY_MS}ms 内
- *       没有新一轮 TTS / 没有新的 STT，就发一条 player 总线 play（subType=3），
- *       等价于原厂 {@code CommonPlayer.resume()} → {@code PhicommMusicController.play()}。</li>
+ *   <li><b>补上恢复动作</b>：小智说完话（TTS stop）后，等本地 TTS **真的没声音**
+ *       （{@link #ttsAudible()} 为假）就立刻发一条 player 总线 play（subType=3），
+ *       等价于原厂 {@code CommonPlayer.resume()} → {@code PhicommMusicController.play()}；
+ *       还在出声则一秒都不播（v1.3.365 起不再额外延时）。</li>
  *   <li><b>用户显式指令优先</b>：服务端若调过 {@code self.r1player.pause / stop}
  *       （= 用户自己说了「暂停 / 停止」），置 {@link #noteUserPause()} ⇒ 本轮永不自动恢复；
  *       之后用户说「继续播放」或要放新歌，{@link #noteUserPlay()} 把它清掉。</li>
@@ -121,10 +122,25 @@ public final class MusicResume {
     private static final String TAG = "R1CLIENT/Music";
 
     /**
-     * 「小智说完话」到恢复播放的等待时长。
-     * 服务端的多轮 TTS 句间会有停顿，等一会儿再动手，避免刚恢复就被下一句打断。
+     * 「小智说完话」到恢复播放的**额外**等待时长。
+     *
+     * <p>★ v1.3.364 曾改成 2000，并把计时起点从「事件」挪到「TTS 真正播完」。
+     * ★ v1.3.365：**归零** —— 用户口径：「不用真正静音后数 2s 再播，真正静音了就能播了，
+     * 问题是还在说话就播了」。所以延时不是手段，唯一判据就是「TTS 到底还有没有声音」：
+     * 还在出声 ⇒ 一秒都不播（见 {@link #ttsAudible()}）；真的静音了 ⇒ **立刻**起播。
+     * 常量保留是为了留一个应急微调口（设成 >0 就恢复成旧行为）。
      */
-    private static final long RESUME_DELAY_MS = 2500L;
+    private static final long RESUME_DELAY_MS = 0L;
+
+    /** v1.3.364：恢复前轮询 TtsPlayer 的间隔 / 最长等待（防卡死）。v1.3.365 收到 200ms，让「静音即播」更跟手 */
+    private static final long RESUME_TTS_POLL_MS = 200L;
+    private static final long RESUME_MAX_TTS_WAIT_MS = 15000L;
+
+    /** v1.3.364：本次恢复已为「等 TTS 播完」额外等了多久（日志用，也当"是否已记过一次"） */
+    private static volatile long resumeWaitMs = 0L;
+
+    /** v1.3.364：实际在用的 TtsPlayer（SessionController 构造时绑定） */
+    private static volatile TtsPlayer ttsRef;
 
     /** DLNA 兜底查询的最大等待（ms）：超过就当作「没在播」撤账，绝不留悬账 */
     private static final long PROBE_DEADLINE_MS = 3000L;
@@ -142,6 +158,17 @@ public final class MusicResume {
      * 现在关掉 = 小智说话时音乐一路播到底（TTS 与音乐叠加），一轮都不让。
      */
     private static volatile boolean ttsPause = false;
+    /**
+     * v1.3.363：子项「媒体为本人让路」—— KWS 唤醒那一刻就把媒体（音乐/有声书/电台）
+     * 暂停，不等小智开口（默认关，= 老行为：唤醒后继续播，小智真正说话才停）。
+     * Web 勾选 / {@code files/pause_on_wakeup} 打开。
+     *
+     * <p>★ 受 {@link #ttsPause}（大项「媒体为小智让路」）门禁：大项关掉时子项
+     * 一律无效（Web 上直接置灰），因为大项关 = 整体不让路。
+     */
+    private static volatile boolean selfPause = false;
+    /** v1.3.363：本轮已经因为「为本人让路」暂停过媒体（防止 TTS 首帧再暂停一次） */
+    private static volatile boolean selfPaused = false;
     /** 原厂欠着一笔"恢复播放"（doInterrupt → pause + shouldResume=true） */
     private static volatile boolean pending = false;
     /** 用户本轮明确说过「暂停 / 停止」⇒ 永不自动恢复 */
@@ -246,6 +273,26 @@ public final class MusicResume {
                         + " userPaused=" + userPaused + " fired=" + fired);
                 return;
             }
+            // ===== v1.3.364/365：「退出说话状态」≠「说完了」=====
+            // 用户实测：小智一退出 TTS 状态媒体就起来了，可最后半句还在喇叭里。
+            // 两个来源都比真实播放早：
+            //   ① onTtsStop 只是**服务器**发完，本地 TtsPlayer 队列还有缓冲（网络快时能积 1~2s）；
+            //   ② 单轮模式下 enterIdle 更早（TTS stop 后 300ms 就挂断收尾）。
+            // ⇒ 恢复前先看 TtsPlayer：还在出声就每 200ms 续等，最多 15s；
+            //   **一真的没声音就立刻起播**（v1.3.365 把"静音后还要等 2s"去掉了）。
+            if (ttsAudible() && resumeWaitMs < RESUME_MAX_TTS_WAIT_MS) {
+                if (resumeWaitMs == 0L) {
+                    SessionLog.i("music auto-resume: 小智还在说话（TTS 未播完）⇒ 不许起播，等真静音");
+                }
+                resumeWaitMs += RESUME_TTS_POLL_MS;
+                handler().postDelayed(this, RESUME_TTS_POLL_MS);
+                return;
+            }
+            if (resumeWaitMs > 0L) {
+                SessionLog.i("music auto-resume: TTS 已静音（为此多等了 " + resumeWaitMs
+                        + "ms）⇒ 立即起播");
+            }
+            resumeWaitMs = 0L;
             fired = true;
             pending = false;
             boolean ok = PlayerBridge.resumeMusic();
@@ -254,6 +301,51 @@ public final class MusicResume {
                     + (ok ? "sent" : "msgcenter FAIL"));
         }
     };
+
+    /**
+     * v1.3.364/365：TTS 是否还在出声。**判据收口到 {@link TtsPlayer#isAudiblySilent()}**——
+     * 它同时避开了两个坑：静音续播 4s 不算「还在说」、AudioTrack 里最后 ~512ms 真音频
+     * 又不会被漏掉。绑定在 {@code SessionController} 构造时完成（{@link #bindTtsPlayer}）。
+     */
+    private static boolean ttsAudible() {
+        TtsPlayer p = ttsRef;
+        if (p == null) {
+            return false;
+        }
+        try {
+            return !p.isAudiblySilent();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * v1.3.365：给**起播侧**用（{@code PlayerBridge.kickPlay}）。
+     * 语音下指令时，小智一定会播报「好的，为你播放…」，这句话还没说完就不许起播，
+     * 否则有声书会叠在播报语上（用户 11-28 23:38 反馈的「还在说话就开始播了」）。
+     */
+    public static boolean ttsAudibleNow() {
+        return ttsAudible();
+    }
+
+    /** v1.3.365：本轮会话是否还在（true = 语音触发，小智会有播报语；false = 网页/控制台点播，不会有） */
+    public static boolean isSessionActive() {
+        return sessionActive;
+    }
+
+    /**
+     * v1.3.365：本轮服务器是否已经下发过 TTS（= 小智这一轮开过口）。
+     * 起播门禁靠它区分两种静音：「还没开口，得再等等」和「已经说完，可以立刻播」——
+     * 少了它，播报语说完之后才执行的 ab_play 会白等一个探测窗。
+     */
+    public static boolean ttsSeenThisTurn() {
+        return serverTtsSeen;
+    }
+
+    /** v1.3.364：SessionController 把实际在用的 TtsPlayer 交过来（进程内唯一）。 */
+    public static void bindTtsPlayer(TtsPlayer p) {
+        ttsRef = p;
+    }
 
     static void setEnabled(boolean on) {
         enabled = on;
@@ -275,6 +367,18 @@ public final class MusicResume {
 
     static boolean isTtsPause() {
         return ttsPause;
+    }
+
+    /** v1.3.363：子项「媒体为本人让路」（唤醒即暂停）。 */
+    static void setSelfPause(boolean on) {
+        selfPause = on;
+        if (!on) {
+            selfPaused = false;
+        }
+    }
+
+    static boolean isSelfPause() {
+        return selfPause;
     }
 
     /**
@@ -332,6 +436,7 @@ public final class MusicResume {
             cancelDefer();
             return;
         }
+        clearStaleUserPause("wakeup");   // v1.3.366：媒体在播 ⇒ 旧的暂停标记作废
         if (userPaused) {
             return;
         }
@@ -342,10 +447,41 @@ public final class MusicResume {
         // 不会覆盖这里，见 deferPause 里的 deferPending 分支。）
         wakeCueTs = 0L;          // v1.3.144：新一轮，清掉上一轮的应答音/服务器 TTS 标记
         serverTtsSeen = false;
+        selfPaused = false;      // v1.3.363：新一轮，重置「本人让路」记账
         boolean active = PlayerBridge.isMusicActive();
         deferMusicActive = active;
         pending = true;
         fired = false;
+        // ===== v1.3.363：子项「媒体为本人让路」—— 唤醒那一刻就暂停，不等小智开口 =====
+        // 大项（ttsPause）关着时上面已经 return 了 ⇒ 子项天然失效（Web 上也置灰）。
+        // ★ 只在「确实在播」时才 pause：给没在播的播放器发 pause，之后那句 resume
+        //   会把上一曲凭空拽回来（v1.3.137 踩过）。
+        if (selfPause) {
+            // ★ 采样的污染源有两个，必须分别挡：
+            //   ① TTS 正在响（TTS_PLAYING 里喊唤醒词打断）—— TTS 自己也占 STREAM_MUSIC，
+            //      isMusicActive() 必然为 true，拿它当"媒体在播"就会 pause 一个空播放器，
+            //      之后那句 resume 把几分钟前的上一曲凭空拽回来。
+            //      这种轮次只信 fresh（本进程真的 dispatch 过播放）。
+            //   ② 媒体真的在播 —— fresh（我们起的）或唤醒瞬间 isMusicActive（原厂/DLNA 起的）。
+            boolean fresh = PlayerBridge.isSoftPlayingFresh();
+            boolean mediaActive = KwsEngine.ttsPlaying ? false : PlayerBridge.isMusicActive();
+            if (mediaActive || fresh) {
+                cancelDefer();
+                boolean ok = PlayerBridge.pauseMusic();
+                selfPaused = true;
+                markPaused("wakeup-now", ok);
+                Log.i(TAG, "onWakeup: 为本人让路 ⇒ 唤醒即暂停媒体");
+                SessionLog.i("music 为本人让路：唤醒即暂停媒体（musicActive=" + mediaActive
+                        + " ttsLive=" + KwsEngine.ttsPlaying
+                        + " soft-fresh=" + fresh + " pause " + (ok ? "sent" : "★FAIL")
+                        + "），小智说完话由我们接回");
+                return;
+            }
+            pending = false;   // 没在播就不记账（免得恢复时无中生有）
+            Log.i(TAG, "onWakeup: 为本人让路但媒体没在播（active=false fresh=false），不停也不记账");
+            SessionLog.i("music 为本人让路：唤醒瞬间媒体没在播 ⇒ 不暂停、不记账");
+            return;
+        }
         deferPending = true;
         Log.i(TAG, "onWakeup: yield armed musicActive=" + active
                 + " soft=" + PlayerBridge.isSoftPlaying()
@@ -368,6 +504,7 @@ public final class MusicResume {
                     + (ok ? "sent" : "msgcenter FAIL"));
             return;
         }
+        clearStaleUserPause("defer");   // v1.3.366：媒体在播 ⇒ 旧的暂停标记作废
         if (userPaused) {
             SessionLog.i("music deferPause skip: 用户显式暂停过，不挂起让路");
             return;
@@ -421,9 +558,17 @@ public final class MusicResume {
         if (!enabled) {
             return;
         }
+        clearStaleUserPause("tts");   // v1.3.366：媒体在播 ⇒ 旧的暂停标记作废
         if (userPaused) {
             cancelDefer();
             SessionLog.i("music onTtsAudioStart skip: 用户显式暂停过，不让路");
+            return;
+        }
+        // v1.3.363：本轮已经在唤醒那一刻暂停过（子项「为本人让路」）⇒ 不再重复
+        // pause / 重复记账。原厂 handler 之后可能又挂起一次，这里一并撤掉。
+        if (selfPaused) {
+            cancelDefer();
+            SessionLog.i("music onTtsAudioStart skip: 唤醒时已按「为本人让路」暂停过，本轮不重复");
             return;
         }
         // v1.3.144：★ 唤醒应答音（那声「叮」）走的是同一个 TtsPlayer 播放循环，
@@ -579,6 +724,7 @@ public final class MusicResume {
      */
     public static void markStopped() {
         pending = false;
+        selfPaused = false;   // v1.3.363
         cancel();
         cancelDefer();
         Log.i(TAG, "markStopped: 音乐被停止，不恢复");
@@ -592,6 +738,7 @@ public final class MusicResume {
     public static void markResumed() {
         pending = false;
         fired = false;
+        selfPaused = false;   // v1.3.363
         cancel();
         cancelDefer();
         Log.i(TAG, "markResumed: 原厂已自行恢复");
@@ -604,17 +751,45 @@ public final class MusicResume {
     public static void noteUserPause() {
         userPaused = true;
         pending = false;
+        selfPaused = false;   // v1.3.363
         cancel();
         cancelDefer();
         Log.i(TAG, "noteUserPause: 用户显式暂停/停止 ⇒ 不自动恢复");
         SessionLog.i("music noteUserPause (用户说了暂停/停止 ⇒ 本轮不自动恢复)");
     }
 
-    /** 用户在对话里要放新内容（play / play_song / random / 电台 / 切歌…）。 */
+    /**
+     * v1.3.366：{@code userPaused} 只该压「自动恢复」，不该变成永久免疫。
+     *
+     * <p>坑（用户实测「还是没有让路」）：{@code noteUserPause()} 一旦置位就没有出口 ——
+     * 起播白名单里只有音乐类 op，**没有 {@code ab_play / ab_next / ab_prev / ab_resume}**，
+     * 于是用户「暂停过 → 又语音点播有声书」之后标记仍然是 true，
+     * {@link #onWakeup()} / {@link #onTtsAudioStart()} / {@link #deferPause(boolean)}
+     * 全部第一条就 return。日志硬证据：
+     * {@code onTtsAudioStart skip: 用户显式暂停过，不让路}。</p>
+     *
+     * <p>判据用 {@link PlayerBridge#isSoftPlayingFresh()}（本进程内真起播过、且没被 stop 清）。
+     * 媒体确实在播 ⇒ 那句「用户暂停」是上一轮的残留，直接作废；
+     * 媒体真停着（用户就是暂停了）⇒ 保留标记，行为与以前一致。</p>
+     */
+    private static void clearStaleUserPause(String why) {
+        if (!userPaused) {
+            return;
+        }
+        if (!PlayerBridge.isSoftPlayingFresh()) {
+            return;
+        }
+        userPaused = false;
+        SessionLog.i("music 让路(" + why + "): 媒体确实在播 ⇒ 旧的「显式暂停」标记已过期，"
+                + "清掉后照常让路");
+    }
+
+    /** 用户在对话里要放新内容（play / play_song / random / 电台 / 切歌 / 有声书…）。 */
     public static void noteUserPlay() {
         userPaused = false;
         pending = false;
         fired = false;
+        selfPaused = false;   // v1.3.363
         cancel();
         cancelDefer();
         SessionLog.i("music noteUserPlay (用户要放新内容 ⇒ 清掉暂停标记)");
@@ -626,10 +801,12 @@ public final class MusicResume {
         if (hh != null) {
             hh.removeCallbacks(RESUME);
         }
+        resumeWaitMs = 0L;   // v1.3.364：撤销恢复时把「等 TTS 播完」的计数一起清掉
     }
 
     /**
-     * 小智说完话（TTS 播完）。{@value #RESUME_DELAY_MS}ms 内没有新一轮对话就把音乐接回去。
+     * 小智说完话（TTS 播完）。交给 {@link #RESUME} 判「还有没有声音」：
+     * 还在出声就不许起播，**真静音的那一刻立即**把音乐接回去（v1.3.365 起不再额外延时）。
      *
      * @param why 取证标签（"tts-stop" / "session-end"）
      */
@@ -668,12 +845,19 @@ public final class MusicResume {
             // v1.3.131：把"为什么没排队"也落文件 —— 否则又是一个查不到原因的静默分支。
             SessionLog.i("music onTurnEnded(" + why + ") skip: enabled=" + enabled
                     + " pending=" + pending + " userPaused=" + userPaused + " fired=" + fired);
+            selfPaused = false;   // v1.3.363：本轮收尾，下一轮重新判
             return;
         }
         Handler hh = handler();
         hh.removeCallbacks(RESUME);
+        resumeWaitMs = 0L;        // v1.3.365：新一轮恢复，重新计「等 TTS 播完」
+        // v1.3.365：0 = 立刻判一次；还在出声则由 RESUME 自己每 200ms 轮询，静音那刻立即起播
         hh.postDelayed(RESUME, RESUME_DELAY_MS);
-        Log.i(TAG, "onTurnEnded(" + why + ") -> resume in " + RESUME_DELAY_MS + "ms");
-        SessionLog.i("music onTurnEnded(" + why + ") -> resume in " + RESUME_DELAY_MS + "ms");
+        selfPaused = false;       // v1.3.363：本轮收尾（恢复已排队），下一轮重新判
+        String when = RESUME_DELAY_MS > 0L
+                ? ("in " + RESUME_DELAY_MS + "ms")
+                : "as soon as TTS goes silent";
+        Log.i(TAG, "onTurnEnded(" + why + ") -> resume " + when);
+        SessionLog.i("music onTurnEnded(" + why + ") -> resume " + when);
     }
 }

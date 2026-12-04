@@ -337,6 +337,8 @@ body{
 }
 .sw.on{background:var(--primary);border-color:var(--primary)}
 .sw.on::after{transform:translateX(18px)}
+/* pl-1.6.164：子项（受大项门禁）—— 大项关掉时置灰且不可点 */
+.sw.lock{opacity:.35;pointer-events:none}
 
 /* ---------- 按钮 ---------- */
 .btns{display:flex;gap:8px;flex-wrap:wrap}
@@ -1551,12 +1553,20 @@ dialog.msw-dlg::backdrop{
               <div class="sw" id="swLog" onclick="tg('swLog','log')"></div>
             </div>
             <div class="row">
-              <div><div class="lb">空闲自动断开</div><div class="ds">60s 空闲自动断开（关 = 90s）；抢在小智告别语前挂断、本地补一声</div></div>
+              <div><div class="lb">连续对话</div><div class="ds">开 = 小智说完继续聆听，直接接着问；关 = 单轮模式，说完就挂断下线，下一句要重新喊唤醒词</div></div>
+              <div class="sw" id="swCt" onclick="tg('swCt','continuous')"></div>
+            </div>
+            <div class="row">
+              <div><div class="lb">空闲自动断开</div><div class="ds">60s 空闲自动断开（关 = 90s）；抢在小智告别语前挂断、本地补一声。连续对话关掉时本项无效</div></div>
               <div class="sw" id="swAd" onclick="tg('swAd','autoDisconnect')"></div>
             </div>
             <div class="row">
-              <div><div class="lb">音乐为小智让路</div><div class="ds">小智开口即暂停；说完等 2.5s 没下文才接回（期间又开口则继续让路）</div></div>
+              <div><div class="lb">媒体为小智让路</div><div class="ds">开 = 小智说话时暂停媒体（音乐 / 有声书 / 电台），说完自动接回；关 = 媒体一路播，小智的声音叠在上面，下面子项同时失效</div></div>
               <div class="sw" id="swMp" onclick="tg('swMp','musicPause')"></div>
+            </div>
+            <div class="row sub">
+              <div><div class="lb">媒体为本人让路</div><div class="ds">开 = 喊一声唤醒词就暂停媒体（不等小智开口）；关 = 等小智真正说话那一刻才停。上面大项关掉时本项不可用</div></div>
+              <div class="sw" id="swPs" onclick="tg('swPs','pauseSelf')"></div>
             </div>
             <div class="row">
               <div><div class="lb">自定义音乐库</div><div class="ds">关 = 用小智服务器自带音乐（会断开当前连接）</div></div>
@@ -2674,7 +2684,18 @@ function tg(id, key, quiet) {
   TG_LOCKS[id] = Date.now() + 2600;
   e.className = "sw" + (on ? " on" : "");
   if (key === "alc") applyGainLock(on);
+  if (key === "musicPause") pauseLock();   // pl-1.6.164：大项关了 ⇒ 子项置灰
   setKV(key, on ? "on" : "off", quiet);
+}
+/* pl-1.6.164：大项「媒体为小智让路」是子项「媒体为本人让路」的门禁 ——
+   大项关掉时子项置灰不可点（语义上也真的不起作用，见 MusicResume.onWakeup）。
+   这里只做视觉/交互，不改子项自己的开关值：大项重新打开时子项原状态还在。 */
+function pauseLock() {
+  var mp = $("swMp"), ps = $("swPs");
+  if (!mp || !ps) return;
+  var mpOn = mp.className.indexOf("on") >= 0;
+  var psOn = ps.className.indexOf("on") >= 0;
+  ps.className = "sw" + (psOn ? " on" : "") + (mpOn ? "" : " lock");
 }
 function setSw(id, on) {
   if (TG_LOCKS[id] && Date.now() < TG_LOCKS[id]) return;
@@ -4623,7 +4644,7 @@ function MOCK_STATUS() {
     ver: "1.3.150", uptimeSec: 3725, port: 8088, ip: "192.168.2.5",
     activation: { code: "A1B2-C3D4", deviceId: "Phicomm_R1_CD6B", clientId: "8f2c…", otaUrl: "", token: "ab12…(32)" },
     audio: { gain: 16, alc: false, aec: false, uscTap: true, dropWake: true,
-             log: true, sound: true, autoDisconnect: false, musicPause: false, myMusic: true,
+             log: true, sound: true, autoDisconnect: false, continuous: true, musicPause: false, pauseSelf: false, myMusic: true,
              wakeLight: true, busyLight: true, listenLight: true },
     ambient: { ready: true, on: 1, mode: 2, luma: 100, chroma: 4,
                color: 6737151, modeName: "七彩", colorHex: "#66CCFF" },
@@ -5271,7 +5292,11 @@ function load() {
     setSw("swSnd", !!a.sound);
     setSw("swLog", !!a.log);
     setSw("swAd", !!a.autoDisconnect);
+    // pl-1.6.164：连续对话（服务端返回缺失时按"开"处理 —— 老 device 没有这个字段）
+    setSw("swCt", a.continuous !== false);
     setSw("swMp", !!a.musicPause);
+    setSw("swPs", !!a.pauseSelf);     // pl-1.6.164：子项 媒体为本人让路
+    pauseLock();                      // 大项关 ⇒ 子项置灰
     setSw("swMm", !!a.myMusic);
     setSw("swFavCustom", !!favCustom);      // pl-1.6.97：浏览器侧偏好，按 localStorage 回显
     ambFill(S.ambient);

@@ -38,7 +38,7 @@ public final class XzBootstrap {
      *     release 一定是某个测试版「验收通过」后的快照，改动内容写在发布目录 readme。
      * ⇒ 看到 1.3.x = 试验中；看到 2.0.x = 正式发布。别把两者混着递增。
      */
-    public static final String VERSION = "1.3.360";    // ★ ab_play 没给集号 ⇒ 接着上次听（不再落「第0集 预告」）；本地集表一律走 abPick 跳过 ep<=0
+    public static final String VERSION = "1.3.370";    // ★ 上报 src 按当前 URL 形态（/m/=本地，/r/ 或外链=在线）+ 来源日志，排查服务端仍标本地的问题
 
     private static final AtomicBoolean booted = new AtomicBoolean(false);
     private static final AtomicBoolean ttsAttemptDone = new AtomicBoolean(true);
@@ -435,6 +435,9 @@ public final class XzBootstrap {
             // v1.3.132：「小智说话时暂停音乐、说完继续」—— TTS 与音乐互斥（默认关）。
             // Web 控制台勾选 / touch files/music_pause_tts 打开。
             MusicResume.setTtsPause(new File(app.getFilesDir(), "music_pause_tts").exists());
+            // v1.3.363：子项「媒体为本人让路」—— 唤醒那一刻就暂停媒体（默认关）。
+            // Web 勾选 / touch files/pause_on_wakeup 打开；受上面大项门禁（大项关则无效）。
+            MusicResume.setSelfPause(new File(app.getFilesDir(), "pause_on_wakeup").exists());
             // v1.3.139：自定义音乐库（默认开）。touch files/my_music_off 关掉 ⇒
             // MCP 上报空工具表，播放音乐/电台交回小智服务器自带的那套。
             PlayerBridge.setMyMusic(!new File(app.getFilesDir(), "my_music_off").exists());
