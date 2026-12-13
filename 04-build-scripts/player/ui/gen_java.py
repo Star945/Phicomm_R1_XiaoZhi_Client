@@ -23,7 +23,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "player.html")
 OUT = os.path.join(HERE, "..", "plsrc", "cn", "workbuddy", "r1web", "Ui.java")
-CHUNK_BYTES = 22000
+# pl-1.6.169：22000 时块 10 正好以转义后的反斜杠 `\\` 收尾，分块自检把它
+#   判成「尾随反斜杠=2」而中止（split_by_bytes 其实已按转义单元切、没切坏）。
+#   微调到 21800 让边界错开，块数 17→18，仍远低于 65535 常量池上限。
+CHUNK_BYTES = 21800
 # node 只用于 JS 语法自检（可选）：$NODE → PATH 里的 node → 找不到就跳过检查
 NODE = (os.environ.get("NODE")
         or shutil.which("node")

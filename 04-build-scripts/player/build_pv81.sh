@@ -1701,6 +1701,38 @@ chk "plsrc/cn/workbuddy/r1web/WebSrv.java" 'status 覆盖铃声音量' 'o.optInt
 chk "plsrc/cn/workbuddy/r1web/PCtl.java"   '起播前让路'         'private static void alarmYield() {'
 chk "plsrc/cn/workbuddy/r1web/PCtl.java"   '让路发 alarm_yield'  'op=alarm_yield'
 chkNo "ui/player.html"  '滑块不再一拖就发'    'onchange="alVolSet(this.value)"'
+# ---- pl-1.6.168：本地节目书单服务端分页 ----
+chkUI      '书单分页条'          'function ablRenderPager('
+chkUI      '书单翻页函数'        'function ablGoto('
+chkUI      '书单带 page/size'    "'&page=' + ABLB_PAGE"
+chk "plsrc/cn/workbuddy/r1web/WebSrv.java" '书单透传分页' 'sAblHasMore = o.optBoolean("hasMore", false);'
+chk "plsrc/cn/workbuddy/r1web/WebSrv.java" '书单返回分页元信息' 'r.put("hasMore", sAblHasMore);'
+# ---- pl-1.6.169：音乐源一份可编辑列表 + 行尾数量 ----
+chkUI      '音乐源编辑标记'      'var idxDirty = 0;'
+chkUI      '音乐源行渲染'        'function renderIdxRows(us, ss)'
+chkUI      '音乐源行尾数量'      '曲 / '
+chkUI      '音乐源添加行'        'function addIdxRow()'
+chkUI      '音乐源恢复按钮'      'function resetIndexBox()'
+chkUI      '音乐源列表限高滚动'  'max-height:230px;overflow-y:auto'
+chkUI      '不设限时不洗牌'      'QLIM === 0 ?'
+chkNo  "ui/player.html"  '不再重复列一遍链接' 'id="srcList"'
+# ---- pl-1.6.170：曲库搜索结果不显示序号 ----
+chkUI      '曲库结果不显序号'    '曲库结果不显示序号'
+chk  "ui/player.html"   '序号列留空'        '<div class="n"></div>'
+chkNo "ui/player.html"  '曲库结果不再写序号' 'it.index || (i + 1)'
+chk "plsrc/cn/workbuddy/r1web/Boot.java" '版本 pl-1.6.171' 'VER = "pl-1.6.171"'
+# ---- pl-1.6.171：长按歌词手动匹配（列全部候选 / 搜索 / 指定 / 恢复自动）----
+chkUI      '弹层标题'          '手动匹配歌词'
+chkUI      '弹层入口'          'function lpLrcOpen()'
+chkUI      '全部候选'          'function lpLrcCand()'
+chkUI      '搜索歌词'          'function lpLrcGo()'
+chkUI      '候选渲染'          'function lpLrcRender(o)'
+chkUI      '指定一份'          'function lpLrcPick(j)'
+chkUI      '恢复自动'          'function lpLrcAuto()'
+chkUI      '长按绑定'          'function lpBindLrc()'
+chk  "ui/player.html"  '初始化长按歌词'    'lpBindLrc();'
+chk  "plsrc/cn/workbuddy/r1web/WebSrv.java" '歌词参数透传' 'list ? 25000 : 12000'
+chk  "plsrc/cn/workbuddy/r1web/WebSrv.java" '候选判据'     '"1".equals(cand)'
 if [ "$FAIL" != "0" ]; then echo "静态自检未过，中止"; exit 1; fi
 
 echo "=========== [2/8] javac：stub -> stubout（stub 不进 dex） ==========="

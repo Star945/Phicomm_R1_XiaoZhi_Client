@@ -568,6 +568,12 @@ body.embed .wrap{max-width:none;padding:0 8px 8px}
       </div>
       <div class="note" id="ablHint" style="margin-top:8px">—</div>
       <div class="scroll r5 progbox" id="ablList" style="margin-top:8px;max-height:236px;overflow-y:auto"><div class="note" style="margin:0">—</div></div>
+      <!-- pl-1.6.168：本地节目书单服务端分页条 -->
+      <div class="inline" id="ablPager" style="margin-top:8px;display:none">
+        <button class="btn sm" id="ablPrev" onclick="ablGoto(ABLB_PAGE-1)">‹ 上一页</button>
+        <span class="note" id="ablPgInfo" style="flex:1;text-align:center;margin:0"></span>
+        <button class="btn sm" id="ablNext" onclick="ablGoto(ABLB_PAGE+1)">下一页 ›</button>
+      </div>
     </div>
 
     <div class="card">
@@ -781,13 +787,15 @@ body.embed .wrap{max-width:none;padding:0 8px 8px}
     </div>
 
     <div class="card">
-      <div class="ttl">音乐源 <span class="hint">每行一个 index.json</span></div>
-      <textarea id="inIdx" placeholder="http://192.168.2.189:8100/index.json"></textarea>
+      <div class="ttl">音乐源 <span class="hint">每行一个 index.json / OpenList 分享链接 · 多了可在框内滚动</span></div>
+      <div id="idxRows" style="max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px"></div>
       <div class="btns" style="margin-top:10px">
         <button class="btn pri" onclick="saveIndex()">保存并重载</button>
         <button class="btn" onclick="act('reload')">仅重载</button>
+        <button class="btn sm" onclick="addIdxRow()">＋ 添加一行</button>
+        <button class="btn sm" onclick="resetIndexBox()" title="放弃编辑，恢复当前已保存的音乐源">恢复已保存</button>
       </div>
-      <div id="srcList" style="margin-top:10px"></div>
+      <div class="note" id="srcErr" style="margin-top:6px"></div>
     </div>
 
     <div class="card">
@@ -1084,6 +1092,8 @@ body.embed .wrap{max-width:none;padding:0 8px 8px}
    ============================================================ */
 
 var S = {};              // /api/status
+/* pl-1.6.169：音乐源编辑标记。编辑中 load() 不重建行，避免 8s 轮询冲掉没保存的修改。 */
+var idxDirty = 0;
 var MI = null;           // music_info（来自 WS）
 var PLIST = [];          // 播放队列（来自 WS）
 var PIDX = -1;
@@ -1530,6 +1540,157 @@ function renderLrc() {
   }).join("");
   if (LRC && LRC.pic) { QPIC = LRC.pic; paintCover(); }   // 顺手补上封面
   lrcTick(true);
+}
+
+/* ---------- pl-1.6.171：长按歌词 ⇒ 手动匹配 ----------
+   自动匹配只认「第一个有词的候选」，撞上翻唱 / Live / 伴奏版就是错词。
+   长按歌词框（或「歌词」按钮）打开这个弹层：默认列出落雪匹配到的**全部**歌词
+   （每份带行数 + 开头两行），也能自己输词搜别的歌词；点一份就永久绑到这首歌，
+   「恢复自动匹配」删绑定。候选/搜索/绑定都在 device 的 /api/lrc（本端只透传）。 */
+var LP = { res: [], t: "", a: "", mode: "cand" };
+function lpLrcClose() {
+  var ov = $("lpOv");
+  if (ov && ov.parentNode) { ov.parentNode.removeChild(ov); }
+}
+function lpLrcUrl(p) {
+  return "/api/lrc?" + p + "&t=" + encodeURIComponent(LP.t) + "&a=" + encodeURIComponent(LP.a);
+}
+function lpLrcOpen() {
+  if (DEMO) { toast("演示模式不支持手动匹配歌词"); return; }
+  if (QRADIO) { toast("电台没有歌词，不用匹配"); return; }
+  lpLrcClose();
+  LP.t = (MI && MI.title) || "";
+  LP.a = (MI && MI.artist) || "";
+  LP.res = [];
+  if (!LP.t) { toast("先播一首再匹配歌词"); return; }
+  var ov = document.createElement("div");
+  ov.id = "lpOv"; ov.className = "modal-ov";
+  ov.innerHTML = '<div class="modal">'
+    + '<div class="modal-t">手动匹配歌词：' + esc(LP.t) + "</div>"
+    + '<div class="modal-b">落雪匹配到的<b>全部歌词</b>都在下面（带行数与开头两行），'
+    + '点一份就<b>永久</b>绑到这首歌；也可以改词<b>搜索歌词</b>。'
+    + '<br><span style="opacity:.7">长按歌词框 / 歌词按钮都能打开这里。</span></div>'
+    + '<div class="rl-row"><input id="lpQ" class="rl-in" type="search" '
+    + 'placeholder="歌名 歌手（留空=全部候选）">'
+    + '<button class="btn pri" onclick="lpLrcGo()">搜索</button></div>'
+    + '<div class="rl-row" style="margin:0 0 8px">'
+    + '<button class="btn" onclick="lpLrcCand()">全部候选</button>'
+    + '<button class="btn" onclick="lpLrcAuto()">恢复自动匹配</button></div>'
+    + '<div id="lpRes" class="rl-res"><div class="note" style="margin:0">列歌词中…</div></div>'
+    + '<div class="modal-foot"><button class="btn" onclick="lpLrcClose()">取消</button></div>'
+    + "</div>";
+  document.body.appendChild(ov);
+  var inp = $("lpQ");
+  if (inp) {
+    inp.addEventListener("keydown", function (e) { if (e.keyCode === 13) { lpLrcGo(); } });
+  }
+  lpLrcCand();
+}
+function lpLrcFetch(p, hint) {
+  var box = $("lpRes");
+  if (box) { box.innerHTML = '<div class="note" style="margin:0">' + esc(hint) + "</div>"; }
+  fetch(p).then(function (r) { return r.json(); })
+    .then(function (o) { lpLrcRender(o); })
+    .catch(function (e) {
+      var b2 = $("lpRes");
+      if (b2) { b2.innerHTML = '<div class="note" style="margin:0">取歌词清单失败：' + esc(String(e)) + "</div>"; }
+    });
+}
+function lpLrcCand() {
+  LP.mode = "cand";
+  lpLrcFetch(lpLrcUrl("cand=1"), "正在列出落雪匹配到的全部歌词…（并发取词，几秒）");
+}
+function lpLrcGo() {
+  var e = $("lpQ");
+  var k = e ? e.value.replace(/^\s+|\s+$/g, "") : "";
+  if (!k) { lpLrcCand(); return; }
+  LP.mode = "search";
+  lpLrcFetch(lpLrcUrl("cand=1&q=" + encodeURIComponent(k)), "正在搜索「" + k + "」的歌词…");
+}
+function lpLrcRender(o) {
+  var box = $("lpRes");
+  if (!box) { return; }
+  var l = (o && o.list) || [];
+  LP.res = l;
+  if (!l.length) {
+    box.innerHTML = '<div class="note" style="margin:0">'
+      + esc((o && o.msg) || "没搜到歌词，换个词再试；也可以点「全部候选」") + "</div>";
+    return;
+  }
+  box.innerHTML = '<div class="note" style="margin:0 0 4px">共 ' + l.length + " 份"
+    + ((o && o.mode === "search") ? "（搜索结果）" : "（自动匹配候选）")
+    + " · 点一份绑定</div>"
+    + l.map(function (it, j) {
+      var sub = [];
+      if (it.artist) { sub.push(it.artist); }
+      if (it.album) { sub.push(it.album); }
+      if (it.duration) { sub.push(it.duration); }
+      sub.push((it.source || "") + "/" + (it.rid || ""));
+      sub.push(it.lines > 0 ? (it.lines + " 行") : "无歌词");
+      if (it.picked) { sub.push("当前"); }
+      return '<div class="li' + (it.picked ? " cur" : "") + '" onclick="lpLrcPick(' + j + ')">'
+        + '<div class="n">' + (it.lines > 0 ? "♪" : "—") + "</div>"
+        + '<div class="tx"><div class="a">' + esc(it.title || "") + "</div>"
+        + '<div class="b">' + esc(sub.join(" · ")) + "</div>"
+        + (it.preview ? '<div class="b" style="opacity:.75">' + esc(it.preview) + "</div>" : "")
+        + "</div></div>";
+    }).join("");
+}
+function lpLrcPick(j) {
+  var it = LP.res[j];
+  if (!it) { return; }
+  toast("正在取这一份歌词…");
+  fetch(lpLrcUrl("pick=" + encodeURIComponent((it.source || "") + ":" + (it.rid || ""))))
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      LRC = d; LRCKEY = lrcKey(); LRCIDX = -1;
+      renderLrc();
+      if (!LRCOPEN) { toggleLrc(); }
+      toast(d.ok ? ("已绑定并换词：" + (it.title || "")) : ((d.msg || "这一版没有歌词") + "（已绑定）"));
+      lpLrcClose();
+    })
+    .catch(function (e) { toast("取词失败：" + e); });
+}
+function lpLrcAuto() {
+  fetch(lpLrcUrl("clear=1")).then(function (r) { return r.json(); })
+    .then(function (d) {
+      LRC = d; LRCKEY = lrcKey(); LRCIDX = -1;
+      renderLrc();
+      toast("已恢复自动匹配");
+      lpLrcClose();
+    })
+    .catch(function (e) { toast("恢复失败：" + e); });
+}
+/* 长按（0.55s）歌词框 / 歌词按钮 = 打开手动匹配。
+   歌词框本身要能滚动 ⇒ 手指移动 >12px 就取消；长按后紧跟的 click 由全局
+   LP_DONE 监听吞掉（和列表长按同一套），不会顺手把面板收起来。 */
+function lpBindLrc() {
+  var els = [$("lrcBox"), $("bLrc")];
+  var start = function (e) {
+    var t = e.touches ? e.touches[0] : e;
+    LP_X = t.clientX; LP_Y = t.clientY;
+    lpCancel();
+    LP_TIMER = setTimeout(function () {
+      LP_TIMER = null; LP_DONE = Date.now(); lpLrcOpen();
+    }, 550);
+  };
+  var move = function (e) {
+    if (!LP_TIMER || !e.touches) { return; }
+    var t = e.touches[0];
+    if (Math.abs(t.clientX - LP_X) > 12 || Math.abs(t.clientY - LP_Y) > 12) { lpCancel(); }
+  };
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i];
+    if (!el) { continue; }
+    el.addEventListener("touchstart", start, false);
+    el.addEventListener("touchmove", move, false);
+    el.addEventListener("touchend", lpCancel, false);
+    el.addEventListener("touchcancel", lpCancel, false);
+    el.addEventListener("mousedown", start, false);
+    el.addEventListener("mouseup", lpCancel, false);
+    el.addEventListener("mouseleave", lpCancel, false);
+    el.addEventListener("contextmenu", function (e) { e.preventDefault(); }, false);
+  }
 }
 /* ★ pl-1.6.17：只在**歌词框内部**滚动 —— 以前用 cur.scrollIntoView({block:"center"})，
    它滚的是「所有可滚动祖先」，于是每次换行都把整个页面拽回中央（用户在别处看列表
@@ -2970,8 +3131,11 @@ function doSearch(ol, rnd) {
   // v1.3.180：条数统一走「在线曲目上限」OLIM（以前随机批写死 100、关键词在线默认 20）
   // v1.3.198：留空点「搜索」（= 列全部）带上 shuffle=1 ⇒ 每次都是新的一批。
   //   以前按下标原序取前 N 首，一千多首的库里翻来覆去永远是同样那几首。
+  // pl-1.6.169 ★：本地曲目上限设为「不限制」（QLIM=0）时**不洗牌** ——
+  //   既然要列全部，就按曲库顺序原样列出，别再乱序（用户原话「不用乱序，直接按顺序列出全部」）。
+  //   只有设了上限、必须截断时才洗牌，避免每次都是开头那几首。
   fetch("/api/search?k=" + encodeURIComponent(k)
-    + (k ? "" : ("&limit=" + (QLIM || 0) + "&shuffle=1"))
+    + (k ? "" : ("&limit=" + (QLIM || 0) + (QLIM === 0 ? "" : "&shuffle=1")))
     + (ol ? ("&online=1&olimit=" + OLIM) : "")
     + (rnd ? "&random=1" : ""))
     .then(function (r) { return r.json(); })
@@ -3023,9 +3187,13 @@ function renderSearch(o) {
     }
   }
   if (list.length) {
+    /* pl-1.6.170：曲库结果不显示序号。
+       .n 里原来是曲库绝对位置（it.index / i+1），搜索过滤后容易被当成「列表第几首」去点，
+       数量不设限列全部时上千个数字也全是噪音。留空 .n 只为与其它列表对齐；
+       playRes 仍按 it.index 走 play_index，点击行为一字不改。 */
     html += list.map(function (it, i) {
       return '<div class="li" onclick="playRes(' + i + ')" data-sr-title="' + escAttr(it.title || "") + '" data-sr-artist="' + escAttr(it.artist || "") + '">'
-        + '<div class="n">' + (it.index || (i + 1)) + "</div>"
+        + '<div class="n"></div>'
         + '<div class="tx"><div class="a">' + esc(it.title || "") + "</div>"
         + (it.artist ? '<div class="b">' + esc(it.artist) + "</div>" : "")
         + "</div>"
@@ -3314,7 +3482,62 @@ function setKV2(o) {
   }).catch(function () { toast("保存失败"); });
 }
 function useOfficial() { $("inOta").value = ""; $("inWs").value = ""; $("inToken").value = ""; saveServer(); }
-function saveIndex() { setKV2({ musicIndex: v("inIdx") }); }
+/* ---------- 音乐源：一份可编辑列表，行尾显示数量（pl-1.6.169） ---------- */
+function idxStatMap(ss) {
+  var mp = {};
+  (ss || []).forEach(function (x) { mp[x.url] = x; });
+  return mp;
+}
+function idxRowHtml(url, st) {
+  var s = st || {};
+  var tail = s.err
+    ? '<span class="note" style="margin:0;color:var(--err)">失败 ' + esc(s.err) + "</span>"
+    : '<span class="note" style="margin:0;white-space:nowrap">' + esc(s.tracks || 0)
+      + " 曲 / " + esc(s.radios || 0) + " 台</span>";
+  return '<div class="inline idxrow" style="margin:6px 0;align-items:center">'
+    + '<input type="text" class="idxUrl" value="' + esc(url) + '" '
+    + 'placeholder="http://…/index.json 或 /@s/分享链接" oninput="idxDirty=1">'
+    + tail
+    + '<button class="btn sm dgr" style="flex:none" onclick="delIdxRow(this)" title="删除这一行">×</button>'
+    + "</div>";
+}
+function renderIdxRows(us, ss) {
+  var box = $("idxRows");
+  if (!box) return;
+  var mp = idxStatMap(ss);
+  box.innerHTML = us.map(function (u) { return idxRowHtml(u, mp[u]); }).join("");
+  var er = $("srcErr");
+  if (er) {
+    var bad = (ss || []).filter(function (x) { return x.err; });
+    er.textContent = bad.length ? ("有 " + bad.length + " 个源加载失败（见行尾红字）") : "";
+  }
+}
+function addIdxRow() {
+  var box = $("idxRows");
+  if (!box) return;
+  var d = document.createElement("div");
+  d.innerHTML = idxRowHtml("", null);
+  if (d.firstChild) box.appendChild(d.firstChild);
+  idxDirty = 1;
+}
+function delIdxRow(btn) {
+  var row = btn.parentNode;
+  if (row && row.parentNode) row.parentNode.removeChild(row);
+  idxDirty = 1;
+}
+function idxValues() {
+  var ns = document.querySelectorAll("#idxRows .idxUrl");
+  var out = [];
+  for (var i = 0; i < ns.length; i++) {
+    var s = String(ns[i].value || "").trim();
+    if (s) out.push(s);
+  }
+  return out;
+}
+function saveIndex() {
+  setKV2({ musicIndex: idxValues().join("\n") }).then(function () { idxDirty = 0; });
+}
+function resetIndexBox() { idxDirty = 0; load(); }
 
 /* ---------- 赞赏 / 讨论群（两个独立弹窗） ---------- */
 function showQR(id) {
@@ -4464,6 +4687,10 @@ function load() {
     checkVer(s);
     var a = S.audio || {};
     var m = S.music || {};
+    /* pl-1.6.169 ★：音乐源只列一份 —— 可编辑的每行一个源 + 行尾数量。
+       以前 textarea 里一份、底部 srcList 又一份，重复占地方；且 textarea 从不回填，
+       想改一行得整份重敲。现在直接改对应那一行即可。编辑中不重建行。 */
+    if (!idxDirty) renderIdxRows(m.indexUrls || [], m.sources || []);
     var actv = S.activation || {};
     /* pl-1.6.24：当前播放引擎（exo / mp）—— 设置页那颗按钮回显 */
     if (s.engine) { ENG = String(s.engine); renderEngine(); }
@@ -4654,13 +4881,7 @@ function load() {
     RADIOS = m.radioList || [];
     renderRadios();
 
-    // 源统计
-    var ss = m.sources || [];
-    $("srcList").innerHTML = ss.map(function (x) {
-      return '<div class="kv"><span style="word-break:break-all;max-width:70%">' + esc(x.url)
-        + (x.err ? '<br><span style="color:var(--err)">' + esc(x.err) + "</span>" : "")
-        + "</span><b>" + esc(x.tracks) + " 曲 / " + esc(x.radios) + " 台</b></div>";
-    }).join("");
+    // 源统计已并入上面音乐源列表的行尾（pl-1.6.169），这里不再重复列一遍链接。
 
     // 降级：WS 拿不到时的曲名（v1.3.163：这是**主路径**了 —— 原厂 player 没有 8080，
     // 曲名/歌手来自 player 回推到总线的「当前曲目」，进度只上报云端所以拿不到总时长）
@@ -5481,6 +5702,8 @@ function wsDemo() {
      ⇒ 监听只能挂在**容器**上（挂行上会被重绘冲掉）。 */
   lpBind($("queue"), "q");
   lpBind($("favList"), "fav");
+  /* pl-1.6.171：长按歌词框 / 歌词按钮 = 手动匹配歌词（列全部候选 / 搜索 / 指定） */
+  lpBindLrc();
   /* v1.3.251：曲库搜索结果长按 => 设为闹钟铃声（监听挂容器，行重绘不丢） */
   srLpBind($("qRes"));
   document.addEventListener("click", function (e) {
@@ -6001,6 +6224,9 @@ function ebCurInProg(){     /* 当前这本书是否已在「我的节目」★ 
    播放走 NAS 的 /m/<rel> 直链：内网 + Range，比在线取链快一个量级。 */
 var ablBooks = [];
 var ablSearched = false;
+/* pl-1.6.168：书单服务端分页（每页 60 本，按服务端 size 上限 500）
+   注意 ABL_PAGE 已被「集表分页」占用，这里用 ABLB_ 前缀区分。 */
+var ABLB_PAGE = 1, ABLB_SIZE = 60, ABLB_TOTAL = 0, ABLB_MORE = false;
 var ABL_CUR = null;          // 正在播的本地节目 {id,ep,name,sub,title}
 var ablMod = null;           // 弹窗状态（合集/子书/集表三级共用）
 
@@ -6071,6 +6297,19 @@ function ablRenderBooks(list, dir, off, note) {
   ablRender(ablBooks);
 }
 
+/* pl-1.6.168：书单分页条 —— 只有服务端返回 total 时才显示。 */
+function ablRenderPager(paged) {
+  var el = $('ablPager');
+  if (!el) return;
+  if (!paged || ABLB_TOTAL <= ABLB_SIZE) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  var pages = Math.ceil(ABLB_TOTAL / ABLB_SIZE);
+  $('ablPgInfo').textContent = ABLB_PAGE + ' / ' + pages + ' 页 · 共 ' + ABLB_TOTAL + ' 本';
+  var prev = $('ablPrev'), next = $('ablNext');
+  if (prev) { prev.style.opacity = ABLB_PAGE > 1 ? '' : '0.35'; prev.style.pointerEvents = ABLB_PAGE > 1 ? '' : 'none'; }
+  if (next) { next.style.opacity = ABLB_MORE ? '' : '0.35'; next.style.pointerEvents = ABLB_MORE ? '' : 'none'; }
+}
+
 /* 内容指纹：书名/集数/记忆只要有一项变了就算「更新了」。
    有它就不必整份 JSON 字符串比对（顺序稳定，代价也小，但这样更直观）。 */
 function ablSig(list) {
@@ -6091,6 +6330,8 @@ function ablSig(list) {
    30 秒内只校验一次（进页面频繁切 tab 时不会一直打 NAS）。 */
 function ablLoad(q, force) {
   q = q || '';
+  /* pl-1.6.168：查询词变了（搜索/清空/刷新）⇒ 回到第 1 页；翻页走 ablGoto 不经过这里。 */
+  if (q !== ablViewQ || force) ABLB_PAGE = 1;
   /* ★ pl-1.6.147：这两个是「当前视图」和「在飞请求」的唯一真相。
      ablViewQ 一变就说明列表该换成另一份内容；ablPendingQ 一变就让旧响应作废。 */
   ablViewQ = q;
@@ -6111,9 +6352,17 @@ function ablFetchBooks(q, silent, base) {
     $('ablHint').textContent = '读取中…';
     $('ablList').innerHTML = '<div class="note">读取中…</div>';
   }
-  fetch('/api/abl/books?q=' + encodeURIComponent(q), {method:'POST'})
+  /* pl-1.6.168：带 page/size 走服务端分页（老 player 不带 = 全量，服务端兼容）。 */
+  fetch('/api/abl/books?q=' + encodeURIComponent(q)
+        + '&page=' + ABLB_PAGE + '&size=' + ABLB_SIZE, {method:'POST'})
     .then(function () { ablPollBooks(q, silent, base); })
     .catch(function () { if (!silent) $('ablHint').textContent = '读取失败'; });
+}
+/* pl-1.6.168：翻页 —— 清掉「第1页缓存」判定，强制现拉指定页。 */
+function ablGoto(pg) {
+  if (pg < 1) return;
+  ABLB_PAGE = pg;
+  ablFetchBooks(ablViewQ || '', false, null);
 }
 function ablPollBooks(q, silent, base) {
   q = q || '';
@@ -6132,15 +6381,24 @@ function ablPollBooks(q, silent, base) {
       return;
     }
     var list = d.books || [];
-    /* 静默校验：扫盘时间没变 + 指纹没变 ⇒ 只把「上次校验时刻」推新，界面一动不动。 */
-    if (silent && base && d.at && base.at && d.at === base.at
+    /* pl-1.6.168：分页元信息（老服务端没有这些键 ⇒ 退回全量口径，不画分页条）。 */
+    var paged = (d.total != null);
+    if (paged) {
+      ABLB_PAGE = d.page || 1; ABLB_TOTAL = d.total || 0; ABLB_MORE = !!d.hasMore;
+    } else {
+      ABLB_TOTAL = list.length; ABLB_MORE = false;
+    }
+    /* 静默校验：扫盘时间没变 + 指纹没变 ⇒ 只把「上次校验时刻」推新，界面一动不动。
+       ★ 只在第1页做（缓存只存第1页），翻页后不能拿第1页缓存冒充。 */
+    if (silent && base && ABLB_PAGE === 1 && d.at && base.at && d.at === base.at
         && ablSig(list) === ablSig(base.list)) {
       base.chk = Date.now();
       ablJs(ABL_BOOKS_KEY, base);
       return;
     }
     ablRenderBooks(list, d.dir || '', !!d.off, silent ? '已更新' : '');
-    if (!q) ablJs(ABL_BOOKS_KEY, { at: d.at || 0, chk: Date.now(),
+    ablRenderPager(paged);
+    if (!q && ABLB_PAGE === 1) ablJs(ABL_BOOKS_KEY, { at: d.at || 0, chk: Date.now(),
       dir: d.dir || '', off: !!d.off, list: ablBooks });
   }).catch(function () { if (!silent) $('ablHint').textContent = '读取失败'; });
 }
