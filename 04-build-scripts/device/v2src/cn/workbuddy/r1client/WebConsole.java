@@ -410,8 +410,27 @@ public final class WebConsole {
         // v1.3.188：歌词（+封面）—— ?t=曲名&a=歌手，都不给就取「当前曲目」。
         //   返回 {ok,title,artist,pic,lines:[{time,text}]}：lines 带时间轴，
         //   页面按播放位置高亮当前行；pic 顺手带回封面（页面与 status 的 curPic 同源）。
+        // v1.3.375：歌词手动匹配。同一个路由按参数分派（页面长按弹层用）：
+        //   ?cand=1[&q=关键词]  列落雪匹配到的全部歌词 / 按关键词搜歌词（每条带行数+预览）
+        //   ?pick=<src>:<rid>   手动选定一份，永久落盘并立刻返回它的词
+        //   ?clear=1            取消手动指定，回到自动匹配
+        //   无参数              = 原来的自动取词（自动时优先用手动绑定的那份）
         if (path.equals("/api/lrc")) {
-            JSONObject rj = PlayerBridge.lyricJson(q.get("t"), q.get("a"));
+            String t = q.get("t"), a = q.get("a");
+            JSONObject rj;
+            if ("1".equals(q.get("cand"))) {
+                rj = PlayerBridge.lyricListJson(t, a, q.get("q"));
+            } else if (q.get("pick") != null && q.get("pick").length() > 0) {
+                String p = q.get("pick");
+                int c = p.indexOf(':');
+                rj = (c > 0 && c < p.length() - 1)
+                        ? PlayerBridge.lyricPickJson(t, a, p.substring(0, c), p.substring(c + 1))
+                        : new JSONObject();
+            } else if ("1".equals(q.get("clear"))) {
+                rj = PlayerBridge.lyricClearJson(t, a);
+            } else {
+                rj = PlayerBridge.lyricJson(t, a);
+            }
             byte[] bl = rj.toString().getBytes("UTF-8");
             write(out, "200 OK", "application/json; charset=utf-8", bl);
             return;

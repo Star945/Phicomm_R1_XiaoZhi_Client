@@ -1,4 +1,4 @@
-# Phicomm R1 专用小智 —— V2.0.7 发布说明
+# Phicomm R1 专用小智 —— V2.0.8 发布说明
 
 [![license: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-2f6f4e)](LICENSE)
 [![usage: personal / noncommercial](https://img.shields.io/badge/usage-personal%20%2F%20noncommercial-555)](NOTICE.md)
@@ -10,7 +10,7 @@
 本仓库是**源码与构建输入**，不是装机压缩包：
 
 - 构建源码：`04-build-scripts/`（device = 寄生原厂 Pandora，player = 寄生原厂 EchoService）
-- 构建好的安装包：本地构建后放在 `apps/`（`XiaoZhi_Unisound_V2.0.7.apk` / `XiaoZhi_EchoService_V2.0.7.apk`），
+- 构建好的安装包：本地构建后放在 `apps/`（`XiaoZhi_Unisound_V2.0.8.apk` / `XiaoZhi_EchoService_V2.0.8.apk`），
   该目录**不进仓库**（二进制太大），发布时作为 Release 附件上传；校验值见 `apps/md5.txt`
 - 原厂包与逆向资料：`03-stock-rom/`、`02-reverse-smali/`、`05-reverse-docs/`
 - 配套服务端（NAS 媒体库 / 落雪）**不在本仓库**：https://github.com/shj4588/MyXiaoZhi_MediaServer
@@ -19,88 +19,101 @@
 
 | 包 | 产物名 | 包内版本号 | 基线（测试序列） |
 |---|---|---|---|
-| device（小智本体，寄生在原厂 Pandora） | `XiaoZhi_Unisound_V2.0.7.apk` | `XzBootstrap.VERSION = 2.0.7` | `v1.3.370` |
-| player（Web 控制台，寄生在原厂 EchoService） | `XiaoZhi_EchoService_V2.0.7.apk` | `Boot.VER = pl-2.0.7` | `pl-1.6.167` |
+| device（小智本体，寄生在原厂 Pandora） | `XiaoZhi_Unisound_V2.0.8.apk` | `XzBootstrap.VERSION = 2.0.8` | `v1.3.375` |
+| player（Web 控制台，寄生在原厂 EchoService） | `XiaoZhi_EchoService_V2.0.8.apk` | `Boot.VER = pl-2.0.8` | `pl-1.6.171` |
 | so 宿主（Opus 编解码 so，无 root 只能由系统安装器解出） | `XiaoZhi_SoHost_V2.0.1.apk` | 沿用 V2.0.1 | — |
 
 > 升级时**按 md5 判断**，不要只看版本号字符串。
 
 ---
 
-## ★ 相比 V2.0.6 更新了什么
+## ★ 相比 V2.0.7 更新了什么
 
-V2.0.6 的基线是 device `v1.3.360` + player `pl-1.6.163`；
-V2.0.7 的基线是 device `v1.3.370` + player `pl-1.6.167`。
+V2.0.7 的基线是 device `v1.3.370` + player `pl-1.6.167`；
+V2.0.8 的基线是 device `v1.3.375` + player `pl-1.6.171`，配套服务端 `V1.7.71`。
 
-主线是**会话行为、媒体让路与进度**：让「说一句话就播、播的时候不抢话、停下不丢进度」这条链更顺。
-在此之上补了在线书的真时长/进度条修正与来源标签，避免同名本地残卷把在线书认成自己的。
+主线是**大曲库（几万首歌 / 几百本有声书）按需拉取**：本地内容不再整表 JSON 载入，
+服务端、Web、设备端、控制台四条路径全部改成服务端过滤 + 分页 / 现拉。
+在此之上补了 OpenList 分享直连、曲库快照自愈、音乐源可编辑行列表，以及长按歌词手动匹配。
 
-### 一、连续对话开关（v1.3.362）
-
-| # | 变化 |
-|---|---|
-| 1 | 设置页新增「连续对话」开关：**开** = 保持现状（说完一轮继续听）；**关** = 单轮模式，小智说完一轮就挂断下线，下一句要重新喊唤醒词 |
-| 2 | 单轮收尾可被新唤醒词撤销；关掉后不再重发 listen start、不排续听窗口 |
-
-### 二、媒体让路拆两级（v1.3.363 / 365 / 366）
+### 一、本地内容整表 JSON → 按需分页（服务端 V1.7.70 / 71 + Web）
 
 | # | 变化 |
 |---|---|
-| 1 | 大项「**媒体为小智让路**」：音乐 / 有声书 / 电台在小智说话时暂停让路 |
-| 2 | 子项「**媒体为本人让路**」：唤醒即暂停（只有大项开时可选；大项关 ⇒ 子项置灰且整体不让路） |
-| 3 | **起播门禁**：语音下播放指令后先等播报语说完再起播，不再「小智还在说话、音乐就起来」 |
-| 4 | **真静音即播**：判「说完了」用音频实际播完（补写的静音不算），不再固定等 2 秒 |
-| 5 | 修「让路永久失效」：说过一次暂停后 `ab_play/ab_next/ab_prev/ab_resume` 起播也清旧标记，外加媒体确实在播时自动把陈旧暂停标记作废 |
+| 1 | Web 首屏改 `/api/lib?light=1`，不再吐整份本地曲目（3 万首原 **4.31 MB → 0**）；真总数走 `counts.local`（`local.count()` 只 walk 数文件，3 万首 126ms） |
+| 2 | 新 `/api/lib/local?q=&page=&size=`：服务端按歌名/歌手/专辑/路径子串匹配后只映射当前页（单页 **7.2 KB**）；Web `LOCD/LOCP` 页缓存 + 骨架行 + `seq` 防迟到应答 |
+| 3 | `/api/abl/books` 显式带 `page` 才切片回 `total/page/size/hasMore`；不带 `page` 仍全量返回，设备 `?q=` 挑书行为一字未改；Web 书单加搜索框与分页条 |
+| 4 | 服务端 V1.7.71 新增 `/index.json?light=1`（只回在线池 + 电台 + 真实 `localCount` + `light:1` + `localPageApi`）和 `/api/lib/local?random=1`（Fisher-Yates 抽 N 首、不洗整表） |
 
-### 三、停止不再把进度清零（v1.3.368）
-
-| # | 变化 |
-|---|---|
-| 1 | 以前停止播放那一刻 player 的 `posMs` 归 0，被进度轮询误判成「用户拖回开头」⇒ 服务端记录 + 本地进度**双双写 0**，续播自然从头 |
-| 2 | 现在停止态一律不写，最终位置只由停止指令（`srvFinal`）在发出前读一次并结算 |
-| 3 | 验证方法：停止前后查 `/v1/resume` 的 `pos`，不应变成 0 |
-
-### 四、在线书来源 / 时长 / 进度条（v1.3.369 / 370 + player pl-1.6.166 / 167）
+### 二、设备端 light 模式 + Web 本地搜索（device 1.3.371 / 372 + pl-1.6.168）
 
 | # | 变化 |
 |---|---|
-| 1 | 设备按 URL 形态显式上报来源：`/m/` = 本地、`/r/` 或外链 = 在线 —— 在线书不再被同名本地残卷误标「本地节目」 |
-| 2 | 服务端书级记录与设备列表的来源标签同步（`V1.7.60`），换书 / 换集不滞后 |
-| 3 | 酷我 OGG 标称码率虚高，MediaPlayer 把 12:58 估成 8:36 ⇒ 进度条上限和 seek 都错。现在从集表 `/api/ab/episodes` 取真 `duration`，`/api/status.durMs` 覆盖、seek 按「错/真」比例缩放 |
-| 4 | NAS 基址走 `WebSrv.nasBase()`，不用直连 URL 的 host（酷我 CDN 没有集表接口） |
+| 1 | `loadIndex` 给音乐源 URL 追加 `?light=1`：只把在线池 + 电台塞进 `tracks`，本地段留空；真实本地数存 `sLocalCount`。**老服务端不认 light ⇒ 整表老行为，零兼容风险** |
+| 2 | 语音点歌 /「随便听」在匹配前现拉 `/api/lib/local?q=` / `?random=1`；`via=localpage` 与 online/rand 共用 append 额度回收；status 加 `indexLight/localCount` |
+| 3 | `searchJson` light 分支本地搜索改走现拉（player 8080 `/api/search` 是纯反代 device 8088），修「Web 曲库搜本地歌搜不到」；收藏 / 按歌手 / findLocal 维持原逻辑 |
+| 4 | player 本地节目书单：`WebSrv /api/abl/books` 透传 page/size、result 回 page/total/hasMore；页面 `ABLB_PAGE/ABL_SIZE=60` + `ablGoto()` + 分页条（`ABL_PAGE` 已被集表占用），缓存只存第 1 页 |
 
-### 五、服务端配套（V1.7.59 / 60 / 62）
+### 三、OpenList 分享直连（device 1.3.373）
 
 | # | 变化 |
 |---|---|
-| 1 | 续播书名相似度兜底（包含 / Dice / 编辑距离 / 拼音），ASR 同音字不再认错书 |
-| 2 | 播放记录按身份统一折叠（同书同集只留一条，旧快照不再堆成多条） |
-| 3 | 播放记录页补 8 秒自动刷新 + 手动刷新按钮（切后台只跳过本次，回来照常刷） |
+| 1 | 音乐源可直接填 `http://host:port/@s/<id>`（兼容 `/%40s/`、`?pwd=`）：设备端递归 `POST /api/fs/list`（`path=/@s/<id>/<子目录>`）扫描，直链 `<base>/sd/<id>/<逐段 encodeURIComponent>` 支持 Range |
+| 2 | 文件名去前导序号、按 `" - "` 拆歌手/歌名；上限 20000 首 / 400 目录 / 9s；**完全不经服务端**，via 空并入本地段，可与普通 index.json 源逐行共存 |
+| 3 | 真机：单填分享链接 ⇒ 1188 首、零服务端依赖；两源共存 ⇒ 1288 首 + 电台 51；点歌 / 随机 / 中文搜索全通 |
 
-### 六、已知遗留（不影响日常使用）
+### 四、曲库自愈 + 音乐源 UI + 序号（device 1.3.374 + pl-1.6.169 / 170）
+
+| # | 变化 |
+|---|---|
+| 1 | 根因：`tracks` 历史上一肩挑「内存曲库」+「播放队列」，被收藏导入 / 点播 / 在线节目 / `random_online` 换批 `clear()` 后**没人还原** ⇒ 点过「随便听」后空词搜索只剩几十首、旧缓存点大序号 `play_index` 报「库里只有 N 首」 |
+| 2 | 新增只读副本 `sLibrary`（loadIndex 存 clone）+ `restoreLibraryIfShrunk()`，只在曲库视角入口 `searchJson`/`play_index` 自愈；下标语义不变、播放队列不受影响，status 加 `library` |
+| 3 | 音乐源改成**一份可编辑行列表**：每行 input + 行尾「N 曲 / M 台」+ ×，支持「＋ 添加一行 / 恢复已保存」；编辑中不重建、限高 230px 内部滚动；删掉重复的底部链接列表 |
+| 4 | 本地数量不设限时，空词搜索不洗牌、按顺序列出全部曲目；曲库搜索结果不显示序号（`.n` 留空只对齐，点击仍按 `it.index` 走 `play_index`） |
+
+### 五、长按歌词手动匹配（device 1.3.375 + pl-1.6.171）
+
+| # | 变化 |
+|---|---|
+| 1 | 原来自动取词只认「`ridCandidates` 里第一个有词的」⇒ 翻唱 / Live / 伴奏版撞错词、没法挑 |
+| 2 | device 新增 `lyricOf` / `lyricListJson` / `lyricPickJson` / `lyricClearJson`：候选并发取词回**行数 + 开头两行预览**，指定一份落盘 `files/lrc_picks.json`，**人工指定优先自动**；`WebConsole /api/lrc` 按 `cand=1` / `pick=src:rid` / `clear=1` 分派，无参数仍是老自动取词 |
+| 3 | player `WebSrv /api/lrc` 透传上述参数（候选 25s）；长按**歌词框或「歌词」按钮 0.55s** 弹「手动匹配歌词」层：列落雪匹配到的全部候选、可改词搜索歌词、点一份立即换词并永久绑定、可「恢复自动匹配」 |
+| 4 | 词本身仍由落雪 `/api/lyric` 出；长按复用既有 `LP_TIMER/LP_DONE`（移动 >12px 取消、吞掉随后 click），不影响歌词框滚动 |
+
+### 六、服务端配套与有声书链路（V1.7.63~71）
+
+| # | 变化 |
+|---|---|
+| 1 | 「补」角标只认专辑号（V1.7.69）：`resc` 是身份标记、`rescued` 只是展示字段，`asFull` 出口自愈；`seqFixed` 同口径 |
+| 2 | 探针 `songnum` 只是起点不是天花板（V1.7.68）：`hi=min(L*sz,total)`、`lo>total→404`、超范围页钳到首/末物理页；`probe` 用 `pn=0&rn=1` 行集号校准真实最大集号 |
+| 3 | `ep<=0` 会被全方位丢弃 ⇒ 解析型改动落盘前 + 读盘时 `fillEps` 各兜一次；`epSeq` 顺序号兜底加闸门（集号解析率≥70% + 去重率≥90% 时禁用，避免错位重复） |
+| 4 | 详情加载不整页阻塞：fetch 前按已知 total 铺骨架，只拉当前页（`ABPAGES` + 服务端 `pageMem` 60s）；另含集表三修、点歌快搜、记录按身份折叠、hist 8s 轮询、书名相似度、Web 删设备 |
+| 5 | 生书 15~24s 是落雪 `SEARCH_MAX_MS=15000` 串行预算绕不过，用 `logicPage` 单页直连不落整本缓存 |
+
+### 七、已知遗留（不影响日常使用）
 
 | 项 | 说明 |
 |---|---|
 | 播放列表不持久 | 设备重启 / 重装任何一个包，播放进程一起重启 ⇒ 播放列表清空 |
 | 红标是内存态 | 「没配上」是 player 的会话内判定，重启后全部消失。**重启后不红了 ≠ 修好了** |
-| 自动匹配仍可能配到翻唱 | NAS 搜索按热度排序，用**长按歌名 → 重链接**兜底 |
+| 自动歌词仍可能配到翻唱 | 现在**长按歌词 → 手动匹配**可列全部候选挑一份并永久绑定；歌名重链接仍是另一套兜底 |
 | 本地库残卷 | 同名书本地只剩几集时会先按本地播，集号超范围才降级到在线 |
 | 书名号套娃 | 本地书 name 自带书名号时，语音回话会出现「《《庆余年》有声小说》」（能播，文案难看） |
 | 随机闹钟只吃在线池 | 断网时随机响铃可能放不出声（指定铃声有缓存，不受影响） |
-| 长按 / 三击未接管 | 仍是原厂的 WiFi 配网 / 蓝牙配对 |
+| 机身长按 / 三击未接管 | 仍是原厂的 WiFi 配网 / 蓝牙配对（与歌词框长按是两回事） |
 
 ---
 
 ## 构建
 
 ```bash
-cd 04-build-scripts/device   && bash build_rel_V207.sh    # → XiaoZhi_Unisound_V2.0.7.apk
-cd 04-build-scripts/player   && bash build_rel_V207.sh    # → XiaoZhi_EchoService_V2.0.7.apk
+cd 04-build-scripts/device   && bash build_rel_V208.sh    # → XiaoZhi_Unisound_V2.0.8.apk
+cd 04-build-scripts/player   && bash build_rel_V208.sh    # → XiaoZhi_EchoService_V2.0.8.apk
 ```
 
-发布脚本是**生成**出来的（`_gen_rel_v207.py` 读日常脚本改名、并在 javac 前临时把版本串
-改成 `2.0.7` / `pl-2.0.7`，构建完立刻还原）；源码树永远停在测试序列
-（`XzBootstrap.VERSION = 1.3.370`、`Boot.VER = pl-1.6.167`），两条线不会串。
+发布脚本是**生成**出来的（`_gen_rel_v208.py` 读日常脚本改名、并在 javac 前临时把版本串
+改成 `2.0.8` / `pl-2.0.8`，构建完立刻还原）；源码树永远停在测试序列
+（`XzBootstrap.VERSION = 1.3.370`、`Boot.VER = pl-1.6.171`），两条线不会串。
 工具链放 `04-build-scripts/tools/`（或 `R1_TOOLS=<目录>`），详见 `04-build-scripts/环境说明.md`。
 
 ## 安装 / 升级
@@ -111,18 +124,18 @@ cd 04-build-scripts/player   && bash build_rel_V207.sh    # → XiaoZhi_EchoServ
 
 1. 音箱固件必须是 **3448**，与电脑同一网络、已开 adb 网络调试。
 2. 装两个包（覆盖安装，收藏、闹钟、「我的节目」与设置都保留）：
-   `XiaoZhi_Unisound_V2.0.7.apk` → `com.phicomm.speaker.device`；
-   `XiaoZhi_EchoService_V2.0.7.apk` → `com.phicomm.speaker.player`；
+   `XiaoZhi_Unisound_V2.0.8.apk` → `com.phicomm.speaker.device`；
+   `XiaoZhi_EchoService_V2.0.8.apk` → `com.phicomm.speaker.player`；
    首次装还需 `XiaoZhi_SoHost_V2.0.1.apk`（Opus so 只能由系统安装器解出）。
 3. 浏览器打开 `http://<音箱IP>:8080/` → 顶部「激活」卡片取 6 位激活码 → 到小智服务端绑定。
 
 **升级提示**
 
 - 装完 device 包，播放列表会清空（见「已知遗留」），收藏、闹钟、「我的节目」不受影响。
-- 从 V2.0.5 及更早升级，浏览器可能还压着旧页面（旧版给了 10 分钟强缓存）：
+- 从 V2.0.7 及更早升级，浏览器可能还压着旧页面（旧版给了 10 分钟强缓存）：
   等顶部「页面已过时」横幅出现点一下，或手动刷新一次。
-- 本地有声书库要服务端 ≥ v1.2.1（`/api/abl/*`）；V2.0.7 的在线书真时长 / 来源标签、续播降级建议配
-  MyXiaoZhi_MediaServer ≥ V1.7.60。
+- 本地有声书库要服务端 ≥ v1.2.1（`/api/abl/*`）；V2.0.8 的本地内容按需分页 / 设备端 light 模式建议配
+  MyXiaoZhi_MediaServer ≥ V1.7.71（老服务端不认 light ⇒ 照旧整表载入，功能正常）。
 
 ## 语音控制：MCP 工具全表（37 个）
 

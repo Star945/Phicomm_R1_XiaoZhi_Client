@@ -38,7 +38,7 @@ public final class XzBootstrap {
      *     release 一定是某个测试版「验收通过」后的快照，改动内容写在发布目录 readme。
      * ⇒ 看到 1.3.x = 试验中；看到 2.0.x = 正式发布。别把两者混着递增。
      */
-    public static final String VERSION = "1.3.370";    // ★ 上报 src 按当前 URL 形态（/m/=本地，/r/ 或外链=在线）+ 来源日志，排查服务端仍标本地的问题
+    public static final String VERSION = "1.3.375";    // ★ v1.3.375：歌词手动匹配 —— 长按列落雪全部候选/搜索/指定一份永久绑定
 
     private static final AtomicBoolean booted = new AtomicBoolean(false);
     private static final AtomicBoolean ttsAttemptDone = new AtomicBoolean(true);

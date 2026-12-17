@@ -88,6 +88,10 @@ public final class WebSrv {
        「重新载入曲库/重扫磁盘」后这个值会变，变了前端才重绘，没变就一声不响，
        省得每次进页面列表都跳一下。 */
     private static volatile long sAblAt = 0;
+    /* ★ pl-1.6.168：本地节目书单服务端分页 —— 页面只拉当前页，不再整表 JSON。 */
+    private static volatile int sAblPage = 1;
+    private static volatile int sAblTotal = 0;
+    private static volatile boolean sAblHasMore = false;
 
     static void ssePush() {
         SSE_GEN++;
@@ -455,7 +459,19 @@ public final class WebSrv {
         if (path.equals("/api/lrc")) {
             String t = def(q.get("t"), "");
             String a = def(q.get("a"), "");
-            String r = Proxy.get("/api/lrc?t=" + enc(t) + "&a=" + enc(a), 12000);
+            /* pl-1.6.171：歌词手动匹配 —— 把 cand/q/pick/clear 原样透传给 device 的
+               同名路由（歌词主本在 device 侧）。候选清单要并发取十几份词，给 25s。 */
+            String cand = def(q.get("cand"), "");
+            String kw = def(q.get("q"), "");
+            String pick = def(q.get("pick"), "");
+            String clr = def(q.get("clear"), "");
+            boolean list = "1".equals(cand);
+            String extra = (list ? "&cand=1" : "")
+                    + (kw.length() > 0 ? "&q=" + enc(kw) : "")
+                    + (pick.length() > 0 ? "&pick=" + enc(pick) : "")
+                    + ("1".equals(clr) ? "&clear=1" : "");
+            String r = Proxy.get("/api/lrc?t=" + enc(t) + "&a=" + enc(a) + extra,
+                    list ? 25000 : 12000);
             if (r != null) {
                 json(os, r);
                 return;
@@ -949,12 +965,21 @@ public final class WebSrv {
            与在线节目（absearch/abepisodes 走落雪）并列，「我的节目」分两栏显示。 */
         if (path.equals("/api/abl/books")) {
             final String fq = def(q.get("q"), "");
+            /* ★ pl-1.6.168：书单服务端分页 —— 页面带 page/size 才切片；
+               老页面/语音不传 ⇒ 仍走服务端「不带 page 全量」兼容分支，行为不变。 */
+            final String pg = def(q.get("page"), "");
+            final String sz = def(q.get("size"), "");
             sAblState = "pending"; sAblMsg = "读取中…"; sAblBooks = null; sAblOff = false;
             new Thread(new Runnable() { public void run() {
                 try {
                     String b = nasBase();
                     if (b == null) { sAblState="err"; sAblMsg="取不到音乐服务器地址（小智状态读不到）"; return; }
-                    String js = httpGet(b + "/api/abl/books" + (fq.length() > 0 ? "?q=" + enc(fq) : ""), 20000);
+                    StringBuilder ub = new StringBuilder(b + "/api/abl/books?");
+                    boolean first = true;
+                    if (fq.length() > 0)    { ub.append("q=").append(enc(fq)); first = false; }
+                    if (pg.length() > 0)    { if (!first) ub.append('&'); ub.append("page=").append(enc(pg)); first = false; }
+                    if (sz.length() > 0)    { if (!first) ub.append('&'); ub.append("size=").append(enc(sz)); }
+                    String js = httpGet(ub.toString(), 20000);
                     if (js == null) { sAblState="err"; sAblMsg="本地书库没应答"; return; }
                     JSONObject o = new JSONObject(js);
                     sAblOff = o.optBoolean("off", false);
@@ -962,9 +987,13 @@ public final class WebSrv {
                     sAblAt = o.optLong("at", 0);
                     JSONArray bs = o.optJSONArray("books");
                     sAblBooks = (bs == null) ? new JSONArray() : bs;
+                    sAblPage = o.optInt("page", 1);
+                    sAblTotal = o.optInt("total", sAblBooks.length());
+                    sAblHasMore = o.optBoolean("hasMore", false);
                     sAblState = "done";
                     sAblMsg = sAblOff ? "本地有声书库已在 NAS 设置页关闭"
-                            : ("本地书库 " + sAblBooks.length() + " 本");
+                            : ("本地书库 " + (sAblTotal > 0 ? sAblTotal : sAblBooks.length()) + " 本"
+                               + (sAblTotal > 0 ? " · 第 " + sAblPage + " 页" : ""));
                 } catch (Throwable t) { sAblState="err"; sAblMsg="读取异常：" + t; }
             }}, "abl-books").start();
             json(os, jsonOk(true, "读取中…"));
@@ -979,6 +1008,10 @@ public final class WebSrv {
                 r.put("dir", sAblDir);
                 r.put("at", sAblAt);
                 r.put("books", sAblBooks == null ? new JSONArray() : sAblBooks);
+                /* ★ pl-1.6.168：分页元信息（老页面不认这些键，无害） */
+                r.put("page", sAblPage);
+                r.put("total", sAblTotal);
+                r.put("hasMore", sAblHasMore);
                 json(os, r.toString());
             } catch (Throwable t) { txt(os, 500, "abl books result: " + t); }
             return;

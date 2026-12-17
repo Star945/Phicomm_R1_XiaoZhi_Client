@@ -2417,6 +2417,10 @@ public final class PlayerBridge {
             o.put("tracks", tracks.size());
             o.put("radios", radios.size());
             o.put("indexUrl", indexUrl);
+            // v1.3.371：light=本地曲库按需模式（tracks 里不含本地全表，点歌/随机现拉）
+            o.put("indexLight", sIndexLight);
+            o.put("localCount", sLocalCount);   // 服务端真实本地总数（不是内存条数）
+            o.put("library", sLibrary.size());  // v1.3.374：完整曲库快照（排障：tracks < library 说明被队列操作缩过）
             // v1.3.102：多源。indexUrls = 配置的全部源；sources = 每个源的曲目/电台/错误
             JSONArray iu = new JSONArray();
             List<String> iuSnap;
@@ -2574,6 +2578,7 @@ public final class PlayerBridge {
         List<String[]> stats = new ArrayList<String[]>();
         StringBuilder errs = new StringBuilder();
         boolean anyOk = false;
+        boolean anyLight = false;   // v1.3.371：只要有一条源回了 light，就进按需模式
 
         if (indexUrls.size() == 0) {
             setIndexSpec(DEFAULT_INDEX_URL);
@@ -2586,9 +2591,51 @@ public final class PlayerBridge {
         for (int i = 0; i < urls.size(); i++) {
             String url = urls.get(i);
             try {
+                /* ★ v1.3.373：音乐源里直接填 OpenList 分享链接（/@s/<id>）。
+                   不经过媒体服务器：设备自己 POST /api/fs/list 递归列目录，
+                   用 /sd/<id>/<path> 直链构造曲目，**via 留空并入本地段**。
+                   与普通 index.json 源共存（多行音乐源逐条处理），互不干扰。 */
+                if (isShareUrl(url)) {
+                    List<String[]> ol = olScan(url);
+                    nt.addAll(ol);
+                    nl.addAll(ol);
+                    stats.add(new String[]{url, String.valueOf(ol.size()), "0", ""});
+                    anyOk = true;
+                    Log.i(TAG, "index[" + i + "] ok(openlist): " + url + " -> "
+                            + ol.size() + " tracks");
+                    continue;
+                }
+                /* v1.3.371 ★：请求加 light=1 —— 让 v1.7.71+ 服务端只回「在线池 + 电台 +
+                   真实 localCount」，不再把几万首本地曲目塞进一个 4MB+ 的 tracks。
+                   老服务端不认这个参数 ⇒ 照旧回全量 ⇒ 下面的 light 分支不触发，零兼容风险。 */
+                String fetchUrl = url;
+                if (fetchUrl.indexOf('?') >= 0) {
+                    fetchUrl = fetchUrl + "&light=1";
+                } else {
+                    fetchUrl = fetchUrl + "?light=1";
+                }
                 // v1.3.116：4MB / 10s 双上限，绝不让它把 loadIndex 拖死
-                String s = httpGet(url, 6000, 4 * 1024 * 1024, 10000);
+                String s = httpGet(fetchUrl, 6000, 4 * 1024 * 1024, 10000);
                 JSONObject o = new JSONObject(s);
+                // v1.3.371：识别 light 应答（服务端带 light=1 + localPageApi 字段）
+                boolean light = o.optInt("light", 0) == 1;
+                if (light) {
+                    anyLight = true;
+                    sLocalCount = o.optInt("localCount", 0);
+                    // 记下这条源的服务端基址：按需拉本地 /api/lib/local 要用。
+                    // 服务端可能在 localPageApi 里给相对路径，也可能没给——统一按源 URL 推导。
+                    String api = jstr(o, "localPageApi");
+                    if (api.length() > 0 && api.startsWith("/")) {
+                        String src = baseOfUrl(url);
+                        if (src != null) {
+                            sLocalApiBase = src;   // 基址 + 相对路径由 localFetchPage 拼
+                        }
+                    } else if (api.indexOf("http://") == 0 || api.indexOf("https://") == 0) {
+                        sLocalApiBase = api;
+                    } else {
+                        sLocalApiBase = baseOfUrl(url);
+                    }
+                }
                 String srcBase = o.optString("base", "");
                 int addT = 0;
                 int addR = 0;
@@ -2666,6 +2713,7 @@ public final class PlayerBridge {
 
         tracks.clear();
         tracks.addAll(nt);
+        saveLibrary(nt);        // v1.3.374：留一份完整曲库副本，供曲库视角入口自愈
         synchronized (localTracks) {
             localTracks.clear();
             localTracks.addAll(nl);
@@ -2677,6 +2725,11 @@ public final class PlayerBridge {
         radios.addAll(nr);
         srcStats.clear();
         srcStats.addAll(stats);
+        // v1.3.371：任一源是 light ⇒ 进按需模式（本地段不在内存，点歌/随机现拉）
+        sIndexLight = anyLight;
+        if (anyLight && sLocalApiBase == null) {
+            sLocalApiBase = nasBase();
+        }
         idxLoaded = anyOk;
         idxErr = errs.toString();
         if (anyOk) {
@@ -2746,6 +2799,369 @@ public final class PlayerBridge {
             b = iu.substring(0, cut);
         }
         return b;
+    }
+
+    /** v1.3.371：从一条完整索引 URL 推导服务端基址（scheme://host:port，无尾斜杠）。 */
+    static String baseOfUrl(String url) {
+        try {
+            if (url == null || url.length() == 0) {
+                return null;
+            }
+            int p = url.indexOf("://");
+            if (p < 0) {
+                return null;
+            }
+            int slash = url.indexOf('/', p + 3);
+            if (slash < 0) {
+                slash = url.length();
+            }
+            return url.substring(0, slash);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /* =====================================================================
+     * v1.3.373 ★：音乐源可直接填 OpenList / AList 分享链接（不经过媒体服务器）
+     *
+     *   例：http://192.168.2.189:5255/@s/HdyTEXeF
+     *
+     * OpenList v4.2.6 实测：分享页前端把 `@s/<id>` 当**虚拟路径**交给
+     *   POST /api/fs/list  {"path":"/@s/<id>/<子目录>","password":"","page":1,"per_page":0,"refresh":false}
+     * 返回 data.content[] = {name,size,is_dir,...}，无需登录（/d/ 那种直链反而 401）。
+     * 音频直链 = <base>/sd/<id>/<逐段 encodeURIComponent 的相对路径>，支持 Range，R1 能直接播。
+     *
+     * 这里递归两层目录（专辑目录/歌曲、合集/碟/歌曲），把结果按 index.json 的
+     * tracks 口径构造 String[8]，**via 留空 = 本地段**（用户定：并入本地段），
+     * 于是点歌/随机/收藏/语音搜索全部沿用既有逻辑，零额外适配。
+     * 总耗时/条数都有硬上限，绝不让一条坏源把 loadIndex 拖死。
+     * ===================================================================== */
+    private static final int OL_MAX_TRACKS = 20000;
+    private static final int OL_MAX_DIRS = 400;
+    private static final long OL_DEADLINE_MS = 9000;
+    private static final String[] OL_EXTS = {
+            ".mp3", ".m4a", ".flac", ".wav", ".ogg", ".aac", ".wma", ".ape", ".aif", ".aiff", ".opus"
+    };
+
+    /** 认 /@s/<id> 与 /%40s/<id>；返回 {base, id, pwd}，不是分享链接返回 null。 */
+    private static String[] olParse(String url) {
+        try {
+            if (url == null) return null;
+            String base = baseOfUrl(url);
+            if (base == null) return null;
+            int ps = url.indexOf("://");
+            int p = url.indexOf('/', ps + 3);
+            String path = (p >= 0) ? url.substring(p) : "";
+            int q = path.indexOf('?');
+            String query = (q >= 0) ? path.substring(q + 1) : "";
+            String pure = (q >= 0) ? path.substring(0, q) : path;
+            Matcher m = Pattern.compile("^/(?:@s|%40s)/([^/]+)/?").matcher(pure);
+            if (!m.find()) return null;
+            String id = URLDecoder.decode(m.group(1), "UTF-8");
+            if (id.length() == 0) return null;
+            String pwd = "";
+            for (String kv : query.split("&")) {
+                if (kv.startsWith("pwd=")) {
+                    pwd = URLDecoder.decode(kv.substring(4), "UTF-8");
+                }
+            }
+            return new String[]{base, id, pwd};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static boolean isShareUrl(String url) {
+        return olParse(url) != null;
+    }
+
+    /** encodeURIComponent 口径：逐段编码，空格→%20（不是 +），括号也要编。 */
+    private static String olEnc(String seg) {
+        try {
+            byte[] bs = seg.getBytes("UTF-8");
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < bs.length; i++) {
+                int v = bs[i] & 0xff;
+                if ((v >= 'a' && v <= 'z') || (v >= 'A' && v <= 'Z')
+                        || (v >= '0' && v <= '9') || v == '-' || v == '_'
+                        || v == '.' || v == '~') {
+                    sb.append((char) v);
+                } else {
+                    sb.append('%');
+                    String h = Integer.toHexString(v).toUpperCase();
+                    if (h.length() == 1) sb.append('0');
+                    sb.append(h);
+                }
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return seg;
+        }
+    }
+
+    private static String olEncPath(String rel) {
+        String[] seg = rel.split("/");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < seg.length; i++) {
+            if (i > 0) sb.append('/');
+            sb.append(olEnc(seg[i]));
+        }
+        return sb.toString();
+    }
+
+    /** POST /api/fs/list，返回 data.content（失败抛异常，由 loadIndex 的 catch 兜）。 */
+    private static JSONArray olList(String api, String vpath, String pwd) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("path", vpath);
+        body.put("password", pwd == null ? "" : pwd);
+        body.put("page", 1);
+        body.put("per_page", 0);
+        body.put("refresh", false);
+        HttpURLConnection c = (HttpURLConnection) new URL(api).openConnection();
+        try {
+            c.setRequestMethod("POST");
+            c.setConnectTimeout(4000);
+            c.setReadTimeout(6000);
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            byte[] b = body.toString().getBytes("UTF-8");
+            c.setFixedLengthStreamingMode(b.length);
+            OutputStream os = c.getOutputStream();
+            os.write(b);
+            os.flush();
+            os.close();
+            int code = c.getResponseCode();
+            if (code != 200) throw new Exception("HTTP " + code);
+            String s = readAll(c.getInputStream());
+            JSONObject o = new JSONObject(s);
+            if (o.optInt("code", 0) != 200) {
+                throw new Exception("OpenList: " + o.optString("message", "code " + o.optInt("code", 0)));
+            }
+            JSONObject d = o.optJSONObject("data");
+            JSONArray a = (d == null) ? null : d.optJSONArray("content");
+            return (a == null) ? new JSONArray() : a;
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    /** 文件名 → {title, artist}：去序号、" - " 分歌手/歌名。 */
+    private static String[] olName(String filename, String album) {
+        String n = filename.replaceFirst("\\.[^.]+$", "");
+        n = n.replaceFirst("^\\s*\\d{1,3}\\s*[-_.、\\s]+\\s*", "").trim();
+        String[] parts = n.split("\\s+[-–—]\\s+");
+        if (parts.length >= 2 && parts[0].trim().length() > 0 && parts[1].trim().length() > 0) {
+            return new String[]{parts[1].trim(), parts[0].trim()};
+        }
+        return new String[]{n.length() > 0 ? n : filename, ""};
+    }
+
+    private static boolean olIsAudio(String name) {
+        int d = name.lastIndexOf('.');
+        if (d < 0) return false;
+        String ext = name.substring(d).toLowerCase();
+        for (int i = 0; i < OL_EXTS.length; i++) {
+            if (OL_EXTS[i].equals(ext)) return true;
+        }
+        return false;
+    }
+
+    /** 把一条 content 里的文件转成 tracks 口径的 String[8]（via 空 = 本地段）。 */
+    private static void olAdd(List<String[]> out, String base, String id,
+                              String rel, JSONObject e) {
+        if (out.size() >= OL_MAX_TRACKS) return;
+        String name = e.optString("name", "");
+        if (!olIsAudio(name)) return;
+        String key = rel.length() > 0 ? (rel + "/" + name) : name;
+        String[] nt = olName(name, rel);
+        out.add(new String[]{
+                nt[0], nt[1], key,
+                base + "/sd/" + id + "/" + olEncPath(key),
+                rel, "", "", ""});
+    }
+
+    /** 扫一个 OpenList 分享，返回可直接并入 tracks 的曲目（本地段口径）。 */
+    private static List<String[]> olScan(String url) throws Exception {
+        String[] sp = olParse(url);
+        if (sp == null) throw new Exception("不是 OpenList 分享链接");
+        final String base = sp[0], id = sp[1], pwd = sp[2];
+        final String rootPath = "/@s/" + id;
+        final String api = base + "/api/fs/list";
+        final long deadline = System.currentTimeMillis() + OL_DEADLINE_MS;
+        final List<String[]> out = new ArrayList<String[]>();
+        final List<String> dirs = new ArrayList<String>();
+
+        JSONArray root = olList(api, rootPath, pwd);
+        for (int i = 0; i < root.length(); i++) {
+            JSONObject e = root.optJSONObject(i);
+            if (e == null) continue;
+            if (e.optBoolean("is_dir", false)) {
+                if (!e.optString("name", "").startsWith("@") && dirs.size() < OL_MAX_DIRS) {
+                    dirs.add(e.optString("name", ""));
+                }
+            } else {
+                olAdd(out, base, id, "", e);
+            }
+        }
+        // 两级子目录（专辑目录 / 合集-分碟），单目录失败不拖垮整库；总 deadline 兜底
+        for (int i = 0; i < dirs.size() && System.currentTimeMillis() < deadline; i++) {
+            String d = dirs.get(i);
+            JSONArray c;
+            try {
+                c = olList(api, rootPath + "/" + d, pwd);
+            } catch (Throwable t) {
+                continue;
+            }
+            List<String> sub = new ArrayList<String>();
+            for (int k = 0; k < c.length(); k++) {
+                JSONObject e = c.optJSONObject(k);
+                if (e == null) continue;
+                if (e.optBoolean("is_dir", false)) {
+                    if (!e.optString("name", "").startsWith("@")) sub.add(e.optString("name", ""));
+                } else {
+                    olAdd(out, base, id, d, e);
+                }
+            }
+            for (int j = 0; j < sub.size() && System.currentTimeMillis() < deadline; j++) {
+                try {
+                    JSONArray cc = olList(api, rootPath + "/" + d + "/" + sub.get(j), pwd);
+                    for (int k = 0; k < cc.length(); k++) {
+                        JSONObject e = cc.optJSONObject(k);
+                        if (e != null && !e.optBoolean("is_dir", false)) {
+                            olAdd(out, base, id, d + "/" + sub.get(j), e);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        Collections.sort(out, new Comparator<String[]>() {
+            public int compare(String[] a, String[] b) {
+                return a[2].compareTo(b[2]);
+            }
+        });
+        Log.i(TAG, "openlist share " + url + " -> " + out.size() + " tracks, "
+                + dirs.size() + " dirs");
+        return out;
+    }
+
+    /**
+     * v1.3.371：light（按需）模式下，从服务端现拉**本地曲目**并 append 进 tracks，
+     * 返回它们在 tracks 里的下标（供 pushSongs 用）。两条用法：
+     * <pre>
+     *   localFetchPage(keyword, false) → /api/lib/local?q=keyword&amp;size=N  （语音点歌，服务端过滤）
+     *   localFetchPage(null, true)     → /api/lib/local?random=1&amp;size=N  （本地随机播放）
+     * </pre>
+     * <p>只在 {@link #sIndexLight} 为真时工作；老服务端 / 非 light 索引直接返回空列表，
+     * 调用方照旧走内存全表，零兼容风险。全程 try/catch + 空列表兜底。</p>
+     */
+    private static List<Integer> localFetchPage(String keyword, boolean random) {
+        List<Integer> out = new ArrayList<Integer>();
+        if (!sIndexLight) {
+            return out;
+        }
+        try {
+            String b = sLocalApiBase;
+            if (b == null || b.length() == 0) {
+                b = nasBase();
+            }
+            if (b == null || b.length() == 0) {
+                return out;
+            }
+            int want = random ? onlineMax() : 50;   // 点歌拉 50 条候选够打分；随机按上限
+            if (want < 1) {
+                want = 50;
+            }
+            StringBuilder ub = new StringBuilder(b);
+            if (!ub.toString().endsWith("/")) {
+                ub.append('/');
+            }
+            ub.append("api/lib/local?size=").append(want);
+            if (random) {
+                ub.append("&random=1");
+            } else if (keyword != null && keyword.trim().length() > 0) {
+                ub.append("&q=").append(URLEncoder.encode(keyword.trim(), "UTF-8"));
+            }
+            String s = httpGet(ub.toString(), 6000, 2 * 1024 * 1024, 10000);
+            if (s == null || s.length() == 0) {
+                return out;
+            }
+            JSONObject o = new JSONObject(s);
+            if (o.optBoolean("off", false)) {
+                return out;
+            }
+            JSONArray list = o.optJSONArray("list");
+            if (list == null || list.length() == 0) {
+                return out;
+            }
+            List<String[]> items = new ArrayList<String[]>();
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject t = list.optJSONObject(i);
+                if (t == null) {
+                    continue;
+                }
+                String abs = jstr(t, "url");
+                String file = jstr(t, "file");
+                if (abs.length() == 0) {
+                    continue;
+                }
+                // [7]via 留空 = 本地曲目（与老全表本地段同口径，src 上报走 /m/ = 本地）
+                items.add(new String[]{jstr(t, "title"), jstr(t, "artist"), file, abs,
+                        jstr(t, "album"), "", "", ""});
+            }
+            if (items.size() == 0) {
+                return out;
+            }
+            // 与在线 append 同款去重 + 额度回收（本地按需拉来的也计入额度，防库无限膨胀）
+            return appendLocalPageTracks(items, "localpage");
+        } catch (Throwable t) {
+            Log.w(TAG, "localFetchPage: " + t);
+            return out;
+        }
+    }
+
+    /** v1.3.371：把按需拉来的本地曲目 append 进 tracks；via 标 "localpage"/"rand"，
+     *  复用在线 append 的额度与回收机制（evictOldestOnline 认 online/rand，这里额外认
+     *  localpage），并做同名同歌手去重。返回新入库条目的下标。 */
+    private static List<Integer> appendLocalPageTracks(List<String[]> items, String via) {
+        List<Integer> out = new ArrayList<Integer>();
+        if (items == null || items.size() == 0) {
+            return out;
+        }
+        synchronized (tracks) {
+            int need = onlineAppends + items.size() - ONLINE_APPEND_CAP;
+            if (need > 0) {
+                int freed = evictOldestOnline(Math.max(ONLINE_APPEND_CAP / 2, need));
+                onlineAppends = countOnlineAppends();
+                SessionLog.i("local page append 回收最早 " + freed + " 条（额度 " + ONLINE_APPEND_CAP + "）");
+            }
+            for (int i = 0; i < items.size(); i++) {
+                String[] it = items.get(i);
+                if (it == null) {
+                    continue;
+                }
+                int ex = findSameOnline(it);
+                if (ex >= 0) {
+                    Integer k = Integer.valueOf(ex);
+                    if (!out.contains(k)) {
+                        out.add(k);
+                    }
+                    continue;
+                }
+                if (onlineAppends >= ONLINE_APPEND_CAP) {
+                    break;
+                }
+                // 打上 via 标记（第 8 位），让回收/统计把它当「非本地段」的 append
+                String[] tagged = new String[]{
+                        it[0], it[1], it[2], it[3],
+                        it.length > 4 ? it[4] : "", it.length > 5 ? it[5] : "",
+                        it.length > 6 ? it[6] : "", via};
+                tracks.add(tagged);
+                out.add(Integer.valueOf(tracks.size() - 1));
+                onlineAppends++;
+            }
+        }
+        return out;
     }
 
     /**
@@ -3019,6 +3435,19 @@ public final class PlayerBridge {
      * 一句话就会把本地那一千多首冲没了。</p>
      */
     private static final List<String[]> localTracks = new ArrayList<String[]>();
+    /* ★★ v1.3.371：本地曲库按需（light 模式）状态。
+       老服务端 /index.json 整表吐本地曲目（几万首 = 4MB+，设备 4MB/10s 直接拉不动）。
+       v1.7.71 服务端支持 /index.json?light=1：只回在线池 + 电台 + 真实 localCount，
+       本地曲目一条都不吐。设备据此不再把本地段塞进内存：
+         · sIndexLight  = 最近拉到的索引是不是 light 版（老服务端返回无 light 字段 ⇒ false，
+                          完全走老的整表逻辑，零兼容风险）；
+         · sLocalCount  = light 模式下服务端报的本地真实总数（供状态/话术显示，不是内存条数）；
+         · 点歌 / 随机时按需打 /api/lib/local?q= 或 ?random=1 现拉命中的那几十条。
+       收藏、按歌手筛选、findLocal 等仍用老逻辑（本地段为空时自然走在线兜底），本次不动。 */
+    private static volatile boolean sIndexLight = false;
+    private static volatile int sLocalCount = 0;
+    /** v1.3.371：提供 /api/lib/local 的那台服务端基址（light 应答那条源推导）。 */
+    private static volatile String sLocalApiBase = null;
     /* ★ v1.3.203：findLocal 的 key 索引缓存（见 findLocal 的长注释）。
        sIdxVer 每次 loadIndex 重建本地段时 +1；sLocVer 是建索引时看到的版本。 */
     private static volatile int sIdxVer = 0;
@@ -3033,6 +3462,57 @@ public final class PlayerBridge {
     public static List<String[]> localTracksSnapshot() {
         synchronized (localTracks) {
             return new ArrayList<String[]>(localTracks);
+        }
+    }
+
+    /* =====================================================================
+     * v1.3.374 ★：完整曲库快照 —— 把「曲库」和「播放队列」分开
+     *
+     * 历史设计里 tracks 一肩挑两用：既是 loadIndex 拉回来的内存曲库全表，
+     * 又被若干「构造播放队列」的路径 clear 后重建成 keep + 新内容
+     * （收藏导入、收藏点播、在线节目、random_online 换批…）。推完 player
+     * 之后没人还原 ⇒ 曲库越用越小。
+     *
+     * 用户报的两件事都由此而来：
+     *   · 点过「随便听」后再去曲库搜索留空，只列出几十首（数量不设限也一样）；
+     *   · 之前缓存的全部搜索结果里点序号大的歌，play_index 报「库里只有 N 首」。
+     *
+     * 解法：loadIndex 成功时留一份**只读副本** sLibrary；曲库视角的入口
+     *   （searchJson / play_index）先调 restoreLibraryIfShrunk() 自愈回完整曲库。
+     *   下标语义保持不变，队列构造类路径一个字都不用改，播放队列也不受影响。
+     * ===================================================================== */
+    private static final List<String[]> sLibrary = new ArrayList<String[]>();
+
+    private static void saveLibrary(List<String[]> full) {
+        synchronized (sLibrary) {
+            sLibrary.clear();
+            for (int i = 0; i < full.size(); i++) {
+                String[] e = full.get(i);
+                sLibrary.add(e == null ? null : e.clone());   // 副本：别让后续改 via 污染快照
+            }
+        }
+    }
+
+    /** 曲库被队列构造路径缩小后，在曲库视角入口自愈回完整曲库。 */
+    private static void restoreLibraryIfShrunk() {
+        synchronized (sLibrary) {
+            if (sLibrary.isEmpty()) {
+                return;
+            }
+            synchronized (tracks) {
+                if (tracks.size() >= sLibrary.size()) {
+                    return;
+                }
+                tracks.clear();
+                for (int i = 0; i < sLibrary.size(); i++) {
+                    String[] e = sLibrary.get(i);
+                    tracks.add(e == null ? null : e.clone());
+                }
+                synchronized (localTracks) {
+                    sIdxVer++;          // tracks 换了一批 ⇒ findLocal 的 key 索引作废
+                }
+                Log.i(TAG, "library restored: " + tracks.size() + " tracks");
+            }
         }
     }
 
@@ -3298,8 +3778,7 @@ public final class PlayerBridge {
         int freed = 0;
         for (int i = 0; i < tracks.size() && freed < target; ) {
             String[] e = tracks.get(i);
-            if (e != null && e.length > 7 && e[7] != null
-                    && ("online".equals(e[7]) || "rand".equals(e[7]))) {
+            if (e != null && e.length > 7 && e[7] != null && isAppendedVia(e[7])) {
                 tracks.remove(i);
                 freed++;
             } else {
@@ -3309,13 +3788,18 @@ public final class PlayerBridge {
         return freed;
     }
 
+    /** v1.3.371：append 段 via 判据（online=在线搜 / rand=在线随机 / localpage=本地按需拉），
+     *  三者共用 ONLINE_APPEND_CAP 额度与回收；本地段（via 空）与池段（pool）不受影响。 */
+    private static boolean isAppendedVia(String via) {
+        return "online".equals(via) || "rand".equals(via) || "localpage".equals(via);
+    }
+
     /** v1.3.186：数一遍库里现存的在线 append 条数（让额度计数与真实条目一致）。 */
     private static int countOnlineAppends() {
         int n = 0;
         for (int i = 0; i < tracks.size(); i++) {
             String[] e = tracks.get(i);
-            if (e != null && e.length > 7 && e[7] != null
-                    && ("online".equals(e[7]) || "rand".equals(e[7]))) {
+            if (e != null && e.length > 7 && e[7] != null && isAppendedVia(e[7])) {
                 n++;
             }
         }
@@ -3395,6 +3879,321 @@ public final class PlayerBridge {
     private static final HashMap<String, List<String[]>> ridListCache
             = new HashMap<String, List<String[]>>();
 
+    // ---------------- v1.3.375：歌词手动匹配（长按列出落雪全部歌词 / 搜索 / 指定） ----------------
+    // 起因：自动匹配只认「第一个有词的候选」，撞上翻唱 / Live / 伴奏版就是错词，用户没法挑。
+    //   现在长按歌词 ⇒ 列出落雪匹配到的**每一份**歌词（带行数 + 开头两行），也能自己输词
+    //   搜别的歌词；点一份就永久绑到这首歌（files/lrc_picks.json），之后自动匹配优先用它，
+    //   「恢复自动匹配」删掉绑定。词本身仍由落雪 /api/lyric 出，设备只做候选与选择。
+    private static final String LRC_PICKS_FILE = "lrc_picks.json";
+    private static final HashMap<String, String> lrcPicks = new HashMap<String, String>();
+    private static boolean lrcPicksLoaded = false;
+
+    private static String pickKey(String title, String artist) {
+        return songKey(title) + "|" + songKey(artist);
+    }
+
+    private static void loadLrcPicks() {
+        if (lrcPicksLoaded) {
+            return;
+        }
+        lrcPicksLoaded = true;
+        try {
+            File f = new File(app.getFilesDir(), LRC_PICKS_FILE);
+            if (!f.exists()) {
+                return;
+            }
+            FileInputStream in = new FileInputStream(f);
+            StringBuilder sb = new StringBuilder();
+            try {
+                byte[] b = new byte[4096];
+                int n;
+                while ((n = in.read(b)) > 0) {
+                    sb.append(new String(b, 0, n, "UTF-8"));
+                }
+            } finally {
+                in.close();
+            }
+            JSONObject m = new JSONObject(sb.toString()).optJSONObject("map");
+            if (m == null) {
+                return;
+            }
+            java.util.Iterator<String> it = m.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                String v = m.optString(k, "");
+                if (v.length() > 0) {
+                    lrcPicks.put(k, v);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void saveLrcPicks() {
+        try {
+            JSONObject o = new JSONObject(), m = new JSONObject();
+            synchronized (lrcPicks) {
+                for (Map.Entry<String, String> e : lrcPicks.entrySet()) {
+                    m.put(e.getKey(), e.getValue());
+                }
+            }
+            o.put("map", m);
+            java.io.FileOutputStream out = new java.io.FileOutputStream(
+                    new File(app.getFilesDir(), LRC_PICKS_FILE));
+            try {
+                out.write(o.toString().getBytes("UTF-8"));
+                out.flush();
+            } finally {
+                out.close();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 手动指定的 {source,rid}；没绑定返回 null。 */
+    private static String[] manualRid(String title, String artist) {
+        loadLrcPicks();
+        String v;
+        synchronized (lrcPicks) {
+            v = lrcPicks.get(pickKey(title, artist));
+        }
+        if (v == null || v.length() == 0) {
+            return null;
+        }
+        int p = v.indexOf(':');
+        if (p <= 0 || p >= v.length() - 1) {
+            return null;
+        }
+        return new String[]{v.substring(0, p), v.substring(p + 1)};
+    }
+
+    /** 取某个 {source,rid} 的落雪歌词 JSON（带缓存）；拿不到返回 null。 */
+    private static JSONObject lyricOf(String src, String rid) {
+        if (src == null || rid == null || src.length() == 0 || rid.length() == 0) {
+            return null;
+        }
+        String key = src + ":" + rid;
+        synchronized (lrcCache) {
+            JSONObject c = lrcCache.get(key);
+            if (c != null) {
+                return c;
+            }
+        }
+        String b = nasBase();
+        if (b == null) {
+            return null;
+        }
+        try {
+            String js = httpGet(b + "/api/lyric?rid=" + enc(rid)
+                    + "&source=" + enc(src), 7000);
+            JSONObject lj = new JSONObject(js);
+            synchronized (lrcCache) {
+                if (lrcCache.size() > LRC_CACHE_MAX) {
+                    lrcCache.clear();
+                }
+                lrcCache.put(key, lj);
+            }
+            return lj;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** 取一份词并组装成页面要的 {ok,title,artist,pic,lines}。 */
+    private static JSONObject lyricResult(String t, String a, String src, String rid) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("title", t);
+            o.put("artist", a);
+            JSONObject lj = lyricOf(src, rid);
+            JSONArray lines = (lj == null) ? null : lj.optJSONArray("lines");
+            int n = (lines == null) ? 0 : lines.length();
+            if (n > 0) {
+                o.put("ok", true);
+                o.put("lines", lines);
+                o.put("picked", src + ":" + rid);
+                String pic = picOf(src + ":" + rid, rid);
+                if (pic.length() > 0) {
+                    o.put("pic", pic);
+                    curPic = pic;
+                }
+                SessionLog.i("lyric 手动/绑定命中 " + src + ":" + rid + "（" + n + " 行）");
+            } else {
+                o.put("ok", false);
+                o.put("lines", new JSONArray());
+                o.put("picked", src + ":" + rid);
+                o.put("msg", "这一版没有歌词（" + src + ":" + rid + "）");
+            }
+        } catch (Throwable e) {
+            try {
+                o.put("ok", false);
+                o.put("msg", "取歌词失败：" + e);
+            } catch (Throwable ignored) {
+            }
+        }
+        return o;
+    }
+
+    /**
+     * v1.3.375：候选歌词清单 / 搜索歌词。
+     * kw 为空 = 自动匹配用的全部候选；kw 非空 = 落雪搜歌后列它们的词。
+     * 每条都并发取词，回 {source,rid,title,artist,album,duration,lines,preview,picked}。
+     */
+    public static JSONObject lyricListJson(String title, String artist, String kw) {
+        JSONObject o = new JSONObject();
+        try {
+            String t = (title == null || title.length() == 0) ? curTitle() : title;
+            String a = (artist == null || artist.length() == 0) ? curArtist : artist;
+            String k = (kw == null) ? "" : kw.trim();
+            o.put("title", t);
+            o.put("artist", a);
+            o.put("mode", k.length() > 0 ? "search" : "cand");
+            final List<JSONObject> metas = new ArrayList<JSONObject>();
+            if (k.length() > 0) {
+                String b = nasBase();
+                if (b == null) {
+                    o.put("ok", false);
+                    o.put("msg", "音乐库地址不可用");
+                    return o;
+                }
+                String js = httpGet(b + "/api/search?q=" + enc(k)
+                        + "&n=12&source=all", 9000);
+                JSONArray list = new JSONObject(js).optJSONArray("list");
+                for (int i = 0; list != null && i < list.length(); i++) {
+                    JSONObject s = list.optJSONObject(i);
+                    if (s == null) {
+                        continue;
+                    }
+                    String src = s.optString("source", ""), rid = s.optString("rid", "");
+                    if (src.length() == 0 || rid.length() == 0) {
+                        continue;
+                    }
+                    JSONObject m = new JSONObject();
+                    m.put("title", s.optString("title", ""));
+                    m.put("artist", s.optString("artist", ""));
+                    m.put("album", s.optString("album", ""));
+                    m.put("duration", s.optString("duration", ""));
+                    m.put("source", src);
+                    m.put("rid", rid);
+                    metas.add(m);
+                }
+            } else {
+                List<String[]> cands = ridCandidates(t, a);
+                for (int i = 0; i < cands.size(); i++) {
+                    JSONObject m = new JSONObject();
+                    m.put("title", t);
+                    m.put("artist", a);
+                    m.put("album", "");
+                    m.put("duration", "");
+                    m.put("source", cands.get(i)[0]);
+                    m.put("rid", cands.get(i)[1]);
+                    metas.add(m);
+                }
+            }
+            /* 手动绑定的那一份即使不在候选里也要列出来（用户能看到当前用的是哪份） */
+            String[] manual = manualRid(t, a);
+            String picked = (manual == null) ? "" : (manual[0] + ":" + manual[1]);
+            if (picked.length() > 0) {
+                boolean has = false;
+                for (int i = 0; i < metas.size(); i++) {
+                    JSONObject m = metas.get(i);
+                    if (picked.equals(m.optString("source", "") + ":" + m.optString("rid", ""))) {
+                        has = true;
+                        break;
+                    }
+                }
+                if (!has) {
+                    JSONObject m = new JSONObject();
+                    m.put("title", t);
+                    m.put("artist", a);
+                    m.put("album", "");
+                    m.put("duration", "");
+                    m.put("source", manual[0]);
+                    m.put("rid", manual[1]);
+                    metas.add(0, m);
+                }
+            }
+            /* 并发取词：最多 12 份，一次网络往返的时间拿到全部，别让用户等十几轮。 */
+            final JSONObject[] got = new JSONObject[metas.size()];
+            Thread[] th = new Thread[metas.size()];
+            for (int i = 0; i < metas.size(); i++) {
+                final int ii = i;
+                final String src = metas.get(i).optString("source", "");
+                final String rid = metas.get(i).optString("rid", "");
+                th[i] = new Thread(new Runnable() {
+                    public void run() {
+                        got[ii] = lyricOf(src, rid);
+                    }
+                });
+                th[i].start();
+            }
+            for (int i = 0; i < th.length; i++) {
+                try {
+                    th[i].join(5000);
+                } catch (Throwable ignored) {
+                }
+            }
+            JSONArray arr = new JSONArray();
+            for (int i = 0; i < metas.size(); i++) {
+                JSONObject m = metas.get(i);
+                JSONObject lj = got[i];
+                JSONArray ln = (lj == null) ? null : lj.optJSONArray("lines");
+                int n = (ln == null) ? 0 : ln.length();
+                m.put("lines", n);
+                StringBuilder pv = new StringBuilder();
+                for (int j = 0; j < n && j < 2; j++) {
+                    JSONObject x = ln.optJSONObject(j);
+                    String s = (x == null) ? "" : x.optString("text", "");
+                    if (s.length() > 0) {
+                        if (pv.length() > 0) {
+                            pv.append(" / ");
+                        }
+                        pv.append(s);
+                    }
+                }
+                m.put("preview", pv.toString());
+                m.put("picked", picked.equals(m.optString("source", "") + ":" + m.optString("rid", "")));
+                arr.put(m);
+            }
+            o.put("ok", true);
+            o.put("list", arr);
+            o.put("picked", picked);
+        } catch (Throwable e) {
+            try {
+                o.put("ok", false);
+                o.put("list", new JSONArray());
+                o.put("msg", "列歌词失败：" + e);
+            } catch (Throwable ignored) {
+            }
+        }
+        return o;
+    }
+
+    /** 手动指定一份歌词：永久落盘 + 立刻返回这一份的词。 */
+    public static JSONObject lyricPickJson(String title, String artist, String src, String rid) {
+        String t = (title == null || title.length() == 0) ? curTitle() : title;
+        String a = (artist == null || artist.length() == 0) ? curArtist : artist;
+        loadLrcPicks();
+        synchronized (lrcPicks) {
+            lrcPicks.put(pickKey(t, a), src + ":" + rid);
+        }
+        saveLrcPicks();
+        return lyricResult(t, a, src, rid);
+    }
+
+    /** 取消手动指定，回到自动匹配（顺便清掉这首的候选缓存，让它重新算）。 */
+    public static JSONObject lyricClearJson(String title, String artist) {
+        loadLrcPicks();
+        synchronized (lrcPicks) {
+            lrcPicks.remove(pickKey(title, artist));
+        }
+        saveLrcPicks();
+        synchronized (ridListCache) {
+            ridListCache.remove(pickKey(title, artist));
+        }
+        return lyricJson(title, artist);
+    }
+
     /**
      * v1.3.188：取歌词（顺带把封面也带回来）。{@code title} 为空时取「当前曲目」。
      *
@@ -3412,6 +4211,24 @@ public final class PlayerBridge {
                颁奖典礼现场…），**有的带词有的不带**。以前只取第一个候选，撞上没词的
                就报「这首歌没有歌词」，还把那个坏 rid 缓存住了 —— 用户在外面明明
                搜得到词。现在拿候选列表逐个试，第一个有词的就采信。 */
+            /* v1.3.375 ★：用户手动挑过的那份优先 —— 自动匹配再准也得让位给人工指定。
+               绑定的那份没词（落雪侧下架）才回落到自动候选，且不清绑定。 */
+            String[] manual = manualRid(t, a);
+            if (manual != null) {
+                JSONObject mj = lyricOf(manual[0], manual[1]);
+                JSONArray ml = (mj == null) ? null : mj.optJSONArray("lines");
+                if (ml != null && ml.length() > 0) {
+                    o.put("ok", true);
+                    o.put("lines", ml);
+                    o.put("picked", manual[0] + ":" + manual[1]);
+                    String pic = picOf(manual[0] + ":" + manual[1], manual[1]);
+                    if (pic.length() > 0) {
+                        o.put("pic", pic);
+                        curPic = pic;
+                    }
+                    return o;
+                }
+            }
             List<String[]> cands = ridCandidates(t, a);
             if (cands.isEmpty()) {
                 o.put("ok", false);
@@ -3423,26 +4240,9 @@ public final class PlayerBridge {
                 String[] rr = cands.get(ci);
                 String key = rr[0] + ":" + rr[1];
                 tried += (tried.length() > 0 ? "," : "") + key;
-                JSONObject lj = lrcCache.get(key);
-                if (lj == null) {
-                    String b = nasBase();
-                    if (b == null) {
-                        if (ci == 0) {
-                            o.put("ok", false);
-                            o.put("msg", "音乐库地址不可用");
-                            return o;
-                        }
-                        break;
-                    }
-                    String js = httpGet(b + "/api/lyric?rid=" + enc(rr[1])
-                            + "&source=" + enc(rr[0]), 7000);
-                    lj = new JSONObject(js);
-                    if (lrcCache.size() > LRC_CACHE_MAX) {
-                        lrcCache.clear();
-                    }
-                    lrcCache.put(key, lj);
-                }
-                JSONArray lines = lj.optJSONArray("lines");
+                /* v1.3.375：取词统一走 lyricOf（带缓存 + 同步），与手动匹配的缓存共用 */
+                JSONObject lj = lyricOf(rr[0], rr[1]);
+                JSONArray lines = (lj == null) ? null : lj.optJSONArray("lines");
                 int n = (lines == null) ? 0 : lines.length();
                 if (n > 0) {
                     o.put("ok", true);
@@ -4529,9 +5329,40 @@ public final class PlayerBridge {
                 o.put("err", "音乐库不可用: " + idxErr);
                 return o;
             }
+            /* v1.3.374 ★：曲库视角入口先自愈 —— 点过「随便听」/导入播放列表后
+               tracks 被队列构造路径 clear 过小，不问的话空词搜索只出几十首。 */
+            restoreLibraryIfShrunk();
             String key = (q == null) ? "" : q.trim();
             List<Integer> hits;
-            if (key.length() == 0) {
+            if (sIndexLight) {
+                /* ★ v1.3.372：light 模式本地段不在内存（/index.json?light=1 只回在线池），
+                   旧的「从 tracks 过滤本地段」必然为空 ⇒ Web「搜索曲库」搜不到本地歌。
+                   现拉服务端 /api/lib/local?q= 拿本地真身（与语音点歌同款通道），
+                   append 进 tracks 后返回下标，直接作为结果 —— 这些条目 via=localpage
+                   是本地真身，不再按 via 过滤（过滤只针对在线 append）。
+                   ★ 老服务端不认 light ⇒ sIndexLight=false ⇒ 下面老逻辑一字不动。 */
+                hits = localFetchPage(key.length() > 0 ? key : null, false);
+                // ★ v1.3.373：音乐源里直接填 OpenList 分享链接时，那批曲目是**并入本地段**
+                //   进内存的（via 空），而上面现拉的 /api/lib/local 只覆盖服务端本地库。
+                //   把内存里 via 空且命中 key 的条目补进结果（去重），Web 搜索也能搜到分享里的歌。
+                String lk = key.length() > 0 ? key.toLowerCase() : "";
+                for (int i = 0; i < tracks.size(); i++) {
+                    String[] e = tracks.get(i);
+                    if (e.length > 7 && e[7] != null && e[7].length() > 0) {
+                        continue;
+                    }
+                    if (lk.length() > 0) {
+                        String hay = (e[0] + " " + (e.length > 1 ? e[1] : "")
+                                + " " + (e.length > 4 ? e[4] : "")
+                                + " " + (e.length > 2 ? e[2] : "")).toLowerCase();
+                        if (hay.indexOf(lk) < 0) continue;
+                    }
+                    Integer ix = Integer.valueOf(i);
+                    if (!hits.contains(ix)) hits.add(ix);
+                }
+                // 空词（列全部）在 light 下也现拉一批（服务端 size=50），够用；
+                // shuffle 仍由下面统一处理。hits 已是本地条目下标，跳过 via 过滤。
+            } else if (key.length() == 0) {
                 // 空关键词 ⇒ 全库（按下标原序）
                 // ★ v1.3.181：只列**本地**。在线歌播过一次就会 append 进 tracks
                 //   （上限 400 条），不过滤的话「搜索曲库」能搜出在线歌 ——
@@ -7551,14 +8382,47 @@ public final class PlayerBridge {
                 // 模型想放 5 首只能调 random 拿全库，再用 4 次 next 去「凑数」——
                 // 那样既不限制列表长度，又会把正在播的歌切掉。
                 int cnt = args == null ? 0 : args.optInt("count", 0);
-                int n = pushSongs("random", randomIdx(cnt));
+                /* ★ v1.3.371：light 模式下本地曲目不在内存 —— 向服务端现拉一批本地随机
+                   （/api/lib/local?random=1&size=N，服务端等概率抽、不洗整表），只从这批里挑，
+                   不再按在线池那几十首 random。拉不到再回落老 randomIdx（播内存里的池）。 */
+                List<Integer> randomCandidates = null;
+                if (sIndexLight) {
+                    List<Integer> local = localFetchPage(null, true);
+                    if (local.size() > 0) {
+                        randomCandidates = local;
+                        SessionLog.i("random light: 现拉本地随机 " + local.size() + " 首");
+                    }
+                    /* ★ v1.3.373：内存本地段（音乐源里直接填的 OpenList 分享曲目，via 空）
+                       也进随机池，抽一小把（不一次推上千首撑爆队列）。 */
+                    List<Integer> memLocal = new ArrayList<Integer>();
+                    for (int i = 0; i < tracks.size(); i++) {
+                        String[] e = tracks.get(i);
+                        if (e.length > 7 && e[7] != null && e[7].length() > 0) continue;
+                        memLocal.add(Integer.valueOf(i));
+                    }
+                    if (memLocal.size() > 0) {
+                        Collections.shuffle(memLocal);
+                        int take = Math.min(memLocal.size(), Math.max(1, onlineMax()));
+                        if (randomCandidates == null) randomCandidates = new ArrayList<Integer>();
+                        for (int k = 0; k < take; k++) randomCandidates.add(memLocal.get(k));
+                        SessionLog.i("random light: 内存本地段补 " + take + " 首");
+                    }
+                }
+                List<Integer> picked = (randomCandidates != null)
+                        ? randomCandidates : randomIdx(cnt);
+                if (randomCandidates != null && cnt > 0 && picked.size() > cnt) {
+                    picked = new ArrayList<Integer>(picked.subList(0, cnt));
+                }
+                int n = pushSongs("random", picked);
                 if (n > 0) {
                     pushed = true;
                     kickPlay("random", startDelay(n), 2);
                     return "OK 随机播放 " + n + " 首"
-                            + (cnt > 0
-                                    ? ("（从库里 " + tracks.size() + " 首中随机挑 " + n + " 首）")
-                                    : ("（整个曲库共 " + tracks.size() + " 首）"));
+                            + (sIndexLight
+                                    ? ("（从本地曲库现抽，共 " + sLocalCount + " 首）")
+                                    : (cnt > 0
+                                            ? ("（从库里 " + tracks.size() + " 首中随机挑 " + n + " 首）")
+                                            : ("（整个曲库共 " + tracks.size() + " 首）")));
                 }
                 return "ERR 随机播放失败，播放通道不可用";
             }
@@ -7938,6 +8802,17 @@ public final class PlayerBridge {
                 if (!idxLoaded) {
                     return "ERR 音乐库不可用: " + idxErr;
                 }
+                /* ★ v1.3.371：light 模式下本地曲目不在内存 —— 先按歌名向服务端现拉一批
+                   本地命中（/api/lib/local?q=），append 进 tracks 再走下面的打分/推播。
+                   服务端本地过滤很快（毫秒级），只回当前页 50 条，响应体恒定小。
+                   老服务端非 light ⇒ localFetchPage 直接返回空，这里等于没发生。 */
+                if (sIndexLight && q.length() > 0) {
+                    List<Integer> localHits = localFetchPage(q, false);
+                    if (localHits.size() > 0) {
+                        SessionLog.i("play_song light: 现拉本地 " + localHits.size()
+                                + " 条命中「" + q + "」");
+                    }
+                }
                 // v1.3.260：语音点歌若这首歌已在当前播放队列里，直接跳过去播，不重建队列
                 // （用户说「播放 XX」通常就是想接上现有的列表，而不是清掉重来只留那一首）。
                 List<Integer> hits = matchTracks(q, false);
@@ -8205,6 +9080,8 @@ public final class PlayerBridge {
                 if (!idxLoaded) {
                     return "ERR 音乐库不可用: " + idxErr;
                 }
+                /* v1.3.374 ★：同上，曲库视角入口先自愈，旧搜索结果里的大序号才不越界。 */
+                restoreLibraryIfShrunk();
                 int n = args == null ? 0 : args.optInt("index", 0);
                 if (n <= 0) {
                     n = args == null ? 0 : args.optInt("n", 0);

@@ -39,3 +39,7 @@ desktop.ini
 04-build-scripts/device/v22*
 04-build-scripts/player/v22*
 **/ui/_preview.html
+
+# V2.0.8 起：release 构建时 baksmali/r8 留下的旧版备份目录（每次重建）
+04-build-scripts/device/_old_v24_*/
+04-build-scripts/player/_old_v24_*/
