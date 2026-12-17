@@ -1311,9 +1311,13 @@ body.fs-open{overflow:hidden}
 .up-item .fav-ib svg{inline-size:14px;block-size:14px}
 .li{display:flex;align-items:center;gap:10px;padding:10px 8px;border-radius:var(--r-sm);cursor:pointer;min-inline-size:0}
 .li:hover,.li:active{background:var(--surf2)}
+.li.picked{background:var(--acc-soft);border:1px solid var(--acc)}
 .li .li-tx{min-inline-size:0;flex:1}
 .li .li-tx b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li .li-tx small{display:block;font-size:11.5px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.lp-prev{display:block;font-size:11px;color:var(--tx3);opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.lp-acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+#lrcScroll,#fsBody{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .note{font-size:12px;color:var(--tx3);line-height:1.55;margin-top:8px;text-wrap:pretty}
 
 .radio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
@@ -2238,10 +2242,13 @@ body.party-mode .shell{padding-bottom:28px}
         </div>
 
         <div class="lrc-imm" id="lrcImm">
-          <div class="lrc-scroll" id="lrcScroll" onclick="toggleInlineLrc(false)">
+          <div class="lrc-scroll" id="lrcScroll" onclick="onLrcScrollClick()">
             <div class="note" style="text-align:center">轻点加载歌词</div>
           </div>
           <div class="lrc-corner">
+            <button type="button" class="lrc-fab" onclick="event.stopPropagation();openLrcPickDlg()" aria-label="手动匹配歌词">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>切词
+            </button>
             <button type="button" class="lrc-fab" onclick="toggleInlineLrc(false)" aria-label="切回封面">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>封面
             </button>
@@ -2691,6 +2698,9 @@ body.party-mode .shell{padding-bottom:28px}
       <button type="button" class="ibtn" id="btnHvEdit" onclick="toggleHvEditMode()" aria-label="自由编排桌搭组件" title="自由编排组件尺寸与位置" style="display:none">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>
       </button>
+      <button type="button" class="ibtn" id="btnFsLrcPick" onclick="openLrcPickDlg()" aria-label="手动匹配歌词" title="手动匹配歌词（也可长按歌词）">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      </button>
       <button type="button" class="ibtn" id="btnFsClock" onclick="toggleFsClock()" aria-label="切换桌搭时钟" title="切换桌搭时钟">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
       </button>
@@ -2867,6 +2877,27 @@ body.party-mode .shell{padding-bottom:28px}
     </div>
   </div>
   <div class="sh-body" id="qBody"><div class="note">加载中…</div></div>
+</dialog>
+
+<!-- 原生 <dialog>：手动匹配歌词 -->
+<dialog id="dlgLrcPick" class="sheet" closedby="any" aria-labelledby="dlgLrcPickTitle">
+  <div class="sh-grab" aria-hidden="true"></div>
+  <div class="sh-head">
+    <h1 id="dlgLrcPickTitle">手动匹配歌词</h1>
+    <button type="button" class="btn sm" onclick="closeSheet('dlgLrcPick')">关闭</button>
+  </div>
+  <div class="sh-body">
+    <div class="note" id="lpSub" style="margin:0 0 10px">长按内嵌或全屏歌词区也可快速打开，点选一份即可永久绑定到当前歌曲。</div>
+    <div class="search-bar">
+      <input type="search" id="lpQ" placeholder="歌名 歌手（留空=全部候选）" onkeydown="if(event.key==='Enter')lpLrcGo()">
+      <button type="button" class="btn pri sm" onclick="lpLrcGo()">搜索</button>
+    </div>
+    <div class="lp-acts">
+      <button type="button" class="btn sm" onclick="lpLrcCand()">全部候选</button>
+      <button type="button" class="btn sm" onclick="lpLrcAuto()">恢复自动匹配</button>
+    </div>
+    <div id="lpRes"><div class="note">列歌词中…</div></div>
+  </div>
 </dialog>
 
 <!-- 原生 <dialog>：新建闹钟 -->
@@ -3780,6 +3811,7 @@ function syncFsClass() {
     $("btnHvEdit").style.display = clkOn ? "grid" : "none";
     $("btnHvEdit").classList.toggle("on", hvOn && HV_EDITING);
   }
+  if ($("btnFsLrcPick")) $("btnFsLrcPick").style.display = clkOn ? "none" : "grid";
   if (cbtn) {
     cbtn.style.display = clkOn ? "none" : "grid";
     cbtn.classList.toggle("on", LRC_CLK);
@@ -4504,6 +4536,39 @@ window.addEventListener("keydown", function (e) {
     if (LRC_FS) closeFsLrc();
   }
 });
+function applyLrcPayload(o, key) {
+  LRC_KEY = key;
+  var parsed = [];
+  if (o && o.lines && o.lines.length) {
+    for (var i = 0; i < o.lines.length; i++) {
+      var it = o.lines[i];
+      if (!it) continue;
+      var tx = String(it.text || it.s || "").trim();
+      if (!tx) continue;
+      var sec = (it.time != null) ? parseFloat(it.time) : -1;
+      parsed.push({ t: (sec >= 0 && !isNaN(sec)) ? Math.round(sec * 1000) : -1, s: tx });
+    }
+  } else if (o && (o.lrc || o.lyric)) {
+    parsed = parseLrc(o.lrc || o.lyric);
+  }
+  LRC_LINES = parsed;
+  if (o && o.pic && S && S.music && !S.music.curPic) {
+    S.music.curPic = o.pic;
+    setCoverImg($("artImg"), o.pic);
+    setCoverImg($("miniImg"), o.pic);
+    setCoverImg($("bgArtImg"), o.pic);
+    setCoverImg($("fsBgImg"), o.pic);
+    setCoverImg($("fsArtImg"), o.pic);
+  }
+  if (!LRC_LINES.length && o && o.msg) {
+    LRC_LAST_IDX = -2;
+    paintLrcDom('<div class="note" style="text-align:center">' + esc(o.msg) + '</div>');
+  } else {
+    buildLrcDom();
+  }
+  paintLrcActive(true, true);
+  if (LRC_FS && LRC_CLK && HV_FACE === "hv") updateHvLive();
+}
 function ensureLrc() {
   var m = (S && S.music) || {}, t = m.curTitle || "", a = m.curArtist || "";
   $("fsT").textContent = t || "未在播放";
@@ -4536,40 +4601,140 @@ function ensureLrc() {
     .then(function (o) {
       var curM = (S && S.music) || {};
       if (((curM.curTitle || "") + "|" + (curM.curArtist || "")) !== key) return;
-      LRC_KEY = key;
-      var parsed = [];
-      if (o && o.lines && o.lines.length) {
-        for (var i = 0; i < o.lines.length; i++) {
-          var it = o.lines[i];
-          if (!it) continue;
-          var tx = String(it.text || it.s || "").trim();
-          if (!tx) continue;
-          var sec = (it.time != null) ? parseFloat(it.time) : -1;
-          parsed.push({ t: (sec >= 0 && !isNaN(sec)) ? Math.round(sec * 1000) : -1, s: tx });
-        }
-      } else if (o && (o.lrc || o.lyric)) {
-        parsed = parseLrc(o.lrc || o.lyric);
-      }
-      LRC_LINES = parsed;
-      if (o && o.pic && S && S.music && !S.music.curPic) {
-        S.music.curPic = o.pic;
-        setCoverImg($("artImg"), o.pic);
-        setCoverImg($("miniImg"), o.pic);
-        setCoverImg($("bgArtImg"), o.pic);
-        setCoverImg($("fsBgImg"), o.pic);
-        setCoverImg($("fsArtImg"), o.pic);
-      }
-      if (!LRC_LINES.length && o && o.msg) {
-        LRC_LAST_IDX = -2;
-        paintLrcDom('<div class="note" style="text-align:center">' + esc(o.msg) + '</div>');
-      } else {
-        buildLrcDom();
-      }
-      paintLrcActive(true, true);
-      if (LRC_FS && LRC_CLK && HV_FACE === "hv") updateHvLive();
+      applyLrcPayload(o, key);
     })
     ["catch"](function () { paintLrcDom('<div class="note" style="text-align:center">歌词加载失败</div>'); });
 }
+/* ---------- 长按 / 按钮手动匹配歌词（复用 V2.0.8 /api/lrc） ---------- */
+var LP_LRC = { res: [], t: "", a: "", mode: "cand" };
+var LP_LRC_T = null, LP_LRC_X = 0, LP_LRC_Y = 0, LP_LRC_DONE = 0;
+function onLrcScrollClick() {
+  if (Date.now() - LP_LRC_DONE < 500) return;
+  toggleInlineLrc(false);
+}
+function lpLrcUrl(p) {
+  return "/api/lrc?" + p + "&t=" + encodeURIComponent(LP_LRC.t) + "&a=" + encodeURIComponent(LP_LRC.a);
+}
+function openLrcPickDlg() {
+  if (DEMO) { toast("演示模式不支持手动匹配歌词"); return; }
+  var m = (S && S.music) || {};
+  if (m.qRadio) { toast("电台没有歌词，不用匹配"); return; }
+  LP_LRC.t = m.curTitle || "";
+  LP_LRC.a = m.curArtist || "";
+  LP_LRC.res = [];
+  if (!LP_LRC.t) { toast("先播一首再匹配歌词"); return; }
+  if ($("dlgLrcPickTitle")) $("dlgLrcPickTitle").textContent = "匹配歌词：" + LP_LRC.t;
+  if ($("lpSub")) {
+    $("lpSub").textContent = (LP_LRC.a ? ("当前歌手：" + LP_LRC.a + " · ") : "")
+      + "点选一份永久绑定到这首歌，长按歌词区也可随时打开。";
+  }
+  if ($("lpQ")) $("lpQ").value = "";
+  openSheet("dlgLrcPick");
+  lpLrcCand();
+}
+function lpLrcFetch(url, hint) {
+  var box = $("lpRes");
+  if (box) box.innerHTML = '<div class="note">' + esc(hint) + '</div>';
+  fetch(url).then(function (r) { return r.json(); })
+    .then(function (o) { lpLrcRender(o); })
+    ["catch"](function (e) {
+      var b2 = $("lpRes");
+      if (b2) b2.innerHTML = '<div class="note">取歌词清单失败：' + esc(String(e)) + '</div>';
+    });
+}
+function lpLrcCand() {
+  LP_LRC.mode = "cand";
+  lpLrcFetch(lpLrcUrl("cand=1"), "正在列出匹配到的全部歌词…（并发取词，稍候几秒）");
+}
+function lpLrcGo() {
+  var inp = $("lpQ");
+  var k = inp ? inp.value.replace(/^\s+|\s+$/g, "") : "";
+  if (!k) { lpLrcCand(); return; }
+  LP_LRC.mode = "search";
+  lpLrcFetch(lpLrcUrl("cand=1&q=" + encodeURIComponent(k)), "正在搜索「" + k + "」的歌词…");
+}
+function lpLrcRender(o) {
+  var box = $("lpRes");
+  if (!box) return;
+  var l = (o && o.list) || [];
+  LP_LRC.res = l;
+  if (!l.length) {
+    box.innerHTML = '<div class="note">' + esc((o && o.msg) || "没搜到歌词，换个关键词再试；也可点「全部候选」") + '</div>';
+    return;
+  }
+  var head = '<div class="note" style="margin:0 0 6px">共 ' + l.length + ' 份'
+    + ((o && o.mode === "search") ? "（搜索结果）" : "（自动匹配候选）") + ' · 点一份立即绑定</div>';
+  box.innerHTML = head + l.map(function (it, j) {
+    var sub = [];
+    if (it.artist) sub.push(it.artist);
+    if (it.album) sub.push(it.album);
+    if (it.duration) sub.push(it.duration);
+    sub.push((it.source || "") + "/" + (it.rid || ""));
+    sub.push(it.lines > 0 ? (it.lines + " 行") : "无歌词");
+    if (it.picked) sub.push("当前");
+    return '<div class="li' + (it.picked ? ' picked' : '') + '" onclick="lpLrcPick(' + j + ')">'
+      + '<div class="li-tx"><b>' + (it.lines > 0 ? '♪ ' : '— ') + esc(it.title || "") + '</b>'
+      + '<small>' + esc(sub.join(" · ")) + '</small>'
+      + (it.preview ? ('<span class="lp-prev">' + esc(it.preview) + '</span>') : '')
+      + '</div></div>';
+  }).join("");
+}
+function lpLrcPick(j) {
+  var it = LP_LRC.res[j];
+  if (!it) return;
+  toast("正在取这一份歌词…");
+  fetch(lpLrcUrl("pick=" + encodeURIComponent((it.source || "") + ":" + (it.rid || ""))))
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      applyLrcPayload(d, LP_LRC.t + "|" + LP_LRC.a);
+      if (!LRC_OPEN && !LRC_FS) toggleInlineLrc(true);
+      toast(d && d.ok ? ("已绑定并换词：" + (it.title || "")) : (((d && d.msg) || "这一版没有歌词") + "（已绑定）"));
+      closeSheet("dlgLrcPick");
+    })
+    ["catch"](function (e) { toast("取词失败：" + e); });
+}
+function lpLrcAuto() {
+  fetch(lpLrcUrl("clear=1"))
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      applyLrcPayload(d, LP_LRC.t + "|" + LP_LRC.a);
+      toast("已恢复自动匹配");
+      closeSheet("dlgLrcPick");
+    })
+    ["catch"](function (e) { toast("恢复失败：" + e); });
+}
+(function lpBindLrc() {
+  var els = [$("lrcScroll"), $("fsBody")];
+  function cancel() { if (LP_LRC_T) { clearTimeout(LP_LRC_T); LP_LRC_T = null; } }
+  function start(e) {
+    if (e.currentTarget && e.currentTarget.id === "fsBody" && LRC_CLK) return;
+    var pt = e.touches ? e.touches[0] : e;
+    LP_LRC_X = pt.clientX; LP_LRC_Y = pt.clientY;
+    cancel();
+    LP_LRC_T = setTimeout(function () {
+      LP_LRC_T = null;
+      LP_LRC_DONE = Date.now();
+      openLrcPickDlg();
+    }, 550);
+  }
+  function move(e) {
+    if (!LP_LRC_T || !e.touches) return;
+    var pt = e.touches[0];
+    if (Math.abs(pt.clientX - LP_LRC_X) > 12 || Math.abs(pt.clientY - LP_LRC_Y) > 12) cancel();
+  }
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i];
+    if (!el) continue;
+    el.addEventListener("touchstart", start, false);
+    el.addEventListener("touchmove", move, false);
+    el.addEventListener("touchend", cancel, false);
+    el.addEventListener("touchcancel", cancel, false);
+    el.addEventListener("mousedown", start, false);
+    el.addEventListener("mouseup", cancel, false);
+    el.addEventListener("mouseleave", cancel, false);
+    el.addEventListener("contextmenu", function (e) { e.preventDefault(); }, false);
+  }
+})();
 function parseLrc(txt) {
   var out = [], lines = String(txt || "").split(/\r?\n/);
   for (var i = 0; i < lines.length; i++) {
