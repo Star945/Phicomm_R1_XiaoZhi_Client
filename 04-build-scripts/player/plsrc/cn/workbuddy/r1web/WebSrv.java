@@ -352,6 +352,12 @@ public final class WebSrv {
             routeContent(os, path, q, body);
             return;
         }
+        /* Home Assistant 智能家居中枢路由（配置 / 连通测试 / 设备与传感器 / 控制 / 场景）
+           同时服务语音 MCP (self.r1home.*)、PC 控制台 / 与移动端 /m */
+        if (path.startsWith("/api/ha/")) {
+            routeHome(os, path, q, body);
+            return;
+        }
         /* ★★ 设备状态（CPU/内存/温度/存储/进程）—— 本地采集，不依赖小智。
            不塞进 /api/status：CPU 要睡 250ms 取两次 /proc/stat，
            status 是 8s 一轮的主心跳，别让它跟着变慢。页面单独 5s 拉这个。 */
@@ -2543,6 +2549,65 @@ public final class WebSrv {
             return;
         }
         json(os, jsonOk(false, "未知内容接口: " + path));
+    }
+
+    private static void routeHome(OutputStream os, String path, Map<String, String> q, String body)
+            throws Exception {
+        JSONObject jb = null;
+        if (body != null && body.trim().startsWith("{")) {
+            try { jb = new JSONObject(body); } catch (Throwable ignored) {}
+        }
+        if (path.equals("/api/ha/config")) {
+            boolean hasWrite = (jb != null && jb.length() > 0)
+                    || q.containsKey("haBase") || q.containsKey("haToken")
+                    || q.containsKey("denyWords") || q.containsKey("clearToken");
+            if (!hasWrite) {
+                json(os, HomeSvc.configJson().toString());
+                return;
+            }
+            String haBase = (jb != null && jb.has("haBase")) ? jb.optString("haBase", "") : q.get("haBase");
+            String haToken = (jb != null && jb.has("haToken")) ? jb.optString("haToken", "") : q.get("haToken");
+            String denyWords = (jb != null && jb.has("denyWords")) ? jb.optString("denyWords", "") : q.get("denyWords");
+            boolean clearTk = (jb != null && jb.optBoolean("clearToken", false)) || "1".equals(q.get("clearToken"));
+            json(os, HomeSvc.saveConfig(haBase, haToken, denyWords, clearTk).toString());
+            return;
+        }
+        if (path.equals("/api/ha/test")) {
+            json(os, HomeSvc.testConnection().toString());
+            return;
+        }
+        if (path.equals("/api/ha/devices")) {
+            String kw = (jb != null && jb.has("q")) ? jb.optString("q", "") : def(q.get("q"), "");
+            String dom = (jb != null && jb.has("domain")) ? jb.optString("domain", "") : def(q.get("domain"), "");
+            boolean ref = (jb != null && jb.optBoolean("refresh", false)) || "1".equals(q.get("refresh"));
+            json(os, HomeSvc.listDevices(kw, dom, ref).toString());
+            return;
+        }
+        if (path.equals("/api/ha/query")) {
+            String kw = (jb != null && jb.has("q")) ? jb.optString("q", "") : def(q.get("q"), "");
+            String dom = (jb != null && jb.has("domain")) ? jb.optString("domain", "") : def(q.get("domain"), "");
+            json(os, HomeSvc.queryForVoice(kw, dom).toString());
+            return;
+        }
+        if (path.equals("/api/ha/call")) {
+            String eid = (jb != null && jb.has("entity_id")) ? jb.optString("entity_id", "") : def(q.get("entity_id"), "");
+            String name = (jb != null && jb.has("name")) ? jb.optString("name", "") : def(q.get("name"), "");
+            String dom = (jb != null && jb.has("domain")) ? jb.optString("domain", "") : def(q.get("domain"), "");
+            String act = (jb != null && jb.has("action")) ? jb.optString("action", "") : def(q.get("action"), "");
+            String val = (jb != null && jb.has("value")) ? jb.optString("value", "") : def(q.get("value"), "");
+            String mode = (jb != null && jb.has("mode")) ? jb.optString("mode", "") : def(q.get("mode"), "");
+            boolean all = (jb != null && jb.optBoolean("all", false)) || "1".equals(q.get("all"));
+            boolean voice = (jb != null && jb.optBoolean("voice", false)) || "1".equals(q.get("voice"));
+            json(os, HomeSvc.control(eid, name, dom, act, val, mode, all, voice).toString());
+            return;
+        }
+        if (path.equals("/api/ha/scene")) {
+            String eid = (jb != null && jb.has("entity_id")) ? jb.optString("entity_id", "") : def(q.get("entity_id"), "");
+            String name = (jb != null && jb.has("name")) ? jb.optString("name", "") : def(q.get("name"), "");
+            json(os, HomeSvc.activateScene(eid, name).toString());
+            return;
+        }
+        json(os, jsonOk(false, "未知智能家居接口: " + path));
     }
 
     private static void favResolveRedirect(OutputStream os, Map<String, String> q)

@@ -800,6 +800,7 @@ dialog.msw-dlg::backdrop{
             <div class="ttl">快捷入口 <span class="hint">常用页面</span></div>
             <div class="quick-grid">
               <button class="btn sm" onclick="tab('music')">内容</button>
+              <button class="btn sm" onclick="jumpDev('home')">🏠 智能家居</button>
               <button class="btn sm" onclick="jumpDev('net')">蓝牙/投放</button>
               <button class="btn sm" onclick="jumpDev('light')">灯光</button>
               <button class="btn sm" onclick="jumpDev('maint')">维护</button>
@@ -969,7 +970,8 @@ dialog.msw-dlg::backdrop{
           <div class="card" id="mCardLx">
             <div class="ttl">洛雪音乐 <span class="hint" id="lxHint">直连 lxserver · 点歌名即播</span></div>
             <div class="inline">
-              <select id="lxSrcPick" style="width:96px;max-width:none">
+              <select id="lxSrcPick" style="width:108px;max-width:none">
+                <option value="all" selected>聚合(全平台)</option>
                 <option value="wy">网易云</option>
                 <option value="kw">酷我</option>
                 <option value="tx">QQ</option>
@@ -1019,9 +1021,42 @@ dialog.msw-dlg::backdrop{
       <div class="page-desc">网络与连接（蓝牙 / DLNA / AirPlay）、灯光与夜灯、系统维护与运行日志。</div>
       <div class="subtabs" id="devSubTabs">
         <button class="on" data-ds="net" onclick="devSub('net')">网络与连接</button>
+        <button data-ds="home" onclick="devSub('home')">🏠 智能家居</button>
         <button data-ds="light" onclick="devSub('light')">灯光</button>
         <button data-ds="maint" onclick="devSub('maint')">系统维护</button>
         <button data-ds="log" onclick="devSub('log')">运行日志</button>
+      </div>
+
+      <div id="devP-home" class="subpane">
+        <div class="card">
+          <div class="ttl">Home Assistant 智能家居 <span class="hint" id="haHint">米家 / 全屋设备中枢</span></div>
+          <div class="inline">
+            <input type="text" id="haQ" placeholder="筛选设备/房间（如 客厅 / 空调 / 卧室灯）" oninput="haRender()">
+            <button class="btn sm pri" onclick="haLoad(1)">刷新状态</button>
+            <button class="btn sm" onclick="tab('set')">配置 HA</button>
+          </div>
+          <div class="btns" id="haDomBar" style="margin-top:8px">
+            <button class="btn sm pri" data-hd="" onclick="haSetDom('')">全部</button>
+            <button class="btn sm" data-hd="light" onclick="haSetDom('light')">灯光</button>
+            <button class="btn sm" data-hd="switch" onclick="haSetDom('switch')">开关/插座</button>
+            <button class="btn sm" data-hd="climate" onclick="haSetDom('climate')">空调</button>
+            <button class="btn sm" data-hd="cover" onclick="haSetDom('cover')">窗帘</button>
+            <button class="btn sm" data-hd="fan" onclick="haSetDom('fan')">风扇/净化</button>
+          </div>
+          <div class="note" id="haMsg" style="margin-top:8px">在「设置 → Home Assistant 智能家居」填入地址和长期令牌即可语音 + 网页双控全屋设备。</div>
+        </div>
+        <div class="card" id="haSceneCard" style="display:none">
+          <div class="ttl">一键场景 <span class="hint">点击立即触发</span></div>
+          <div class="btns" id="haScenes"></div>
+        </div>
+        <div class="card" id="haSensorCard" style="display:none">
+          <div class="ttl">环境与传感器 <span class="hint">温湿度 / 门窗 / 功耗</span></div>
+          <div class="btns" id="haSensors"></div>
+        </div>
+        <div class="card">
+          <div class="ttl">可控设备 <span class="hint" id="haDevStat">—</span></div>
+          <div class="scroll r5" id="haDevs" style="max-height:56vh"></div>
+        </div>
       </div>
 
       <div id="devP-net" class="subpane on">
@@ -1441,6 +1476,7 @@ dialog.msw-dlg::backdrop{
             <div class="inline" style="margin-top:8px">
               <span class="lb" style="min-width:52px">默认源</span>
               <select id="inLxSrc" style="flex:1;max-width:none">
+                <option value="all">全平台聚合 (all)</option>
                 <option value="wy">网易云 (wy)</option>
                 <option value="kw">酷我 (kw)</option>
                 <option value="tx">QQ (tx)</option>
@@ -1495,6 +1531,21 @@ dialog.msw-dlg::backdrop{
             </div>
             <div class="kv" style="margin-top:10px"><span>网易云地址</span><b id="kNeBase">未配置</b></div>
             <div class="note" id="ctCfgNote">配置保存在音箱本地，PC 控制台、移动端 /m 与小智语音工具共用同一份配置。</div>
+          </div>
+
+          <div class="card" id="cardHaCfg">
+            <div class="ttl">Home Assistant 智能家居 <span class="hint">米家 / 全屋设备（语音 + PC + /m 共用）</span></div>
+            <input type="text" id="inHaBase" placeholder="HA 地址，如 http://192.168.123.28:8123">
+            <input type="password" id="inHaToken" placeholder="HA 长期访问令牌（Long-Lived Access Token，留空保持不变）" style="margin-top:8px">
+            <input type="text" id="inHaDeny" placeholder="语音防误关保护词（逗号分隔，如：路由器,光猫,NAS,冰箱）" style="margin-top:8px">
+            <div class="btns" style="margin-top:10px">
+              <button class="btn pri" onclick="saveHaCfg()">保存 HA 配置</button>
+              <button class="btn" onclick="testHaApi()">测试连通</button>
+              <button class="btn sm" onclick="clearHaToken()">清 Token</button>
+            </div>
+            <div class="kv" style="margin-top:10px"><span>HA 地址</span><b id="kHaBase">未配置</b></div>
+            <div class="kv"><span>令牌状态</span><b id="kHaTok">未设置</b></div>
+            <div class="note" id="haCfgNote">配好后可直接对小讯说「打开客厅灯」「把卧室空调调到26度制冷」「客厅现在多少度」「开启回家模式」。</div>
           </div>
 
           <div class="card" id="cardSrc">
@@ -7368,12 +7419,13 @@ function jumpSetCard(id) {
 function devSub(k) {
   var bs = document.querySelectorAll("#devSubTabs button");
   for (var i = 0; i < bs.length; i++) bs[i].className = (bs[i].getAttribute("data-ds") === k) ? "on" : "";
-  var ps = ["net", "light", "maint", "log"];
+  var ps = ["net", "home", "light", "maint", "log"];
   for (var j = 0; j < ps.length; j++) {
     var el = $("devP-" + ps[j]);
     if (el) el.className = "subpane" + (ps[j] === k ? " on" : "");
   }
   if (k === "net") { try { loadBt(); loadSvc(); } catch (e) {} }
+  if (k === "home") { try { haLoad(0); } catch (e) {} }
   if (k === "maint") { try { loadDev(1); } catch (e) {} }
   if (k === "log") { try { loadLog(); } catch (e) {} }
 }
@@ -7450,8 +7502,6 @@ function syncLxAndBackup() {
   if (inA && document.activeElement !== inA && !inA.value && lx.api) inA.value = lx.api;
   var inS = $("inLxSrc");
   if (inS && document.activeElement !== inS && lx.source) inS.value = lx.source;
-  var pickS = $("lxSrcPick");
-  if (pickS && !pickS.dataset.touched && lx.source) pickS.value = lx.source;
   var inQ = $("inLxQual");
   if (inQ && document.activeElement !== inQ && lx.quality) inQ.value = lx.quality;
   var h = $("lxHint");
@@ -7493,13 +7543,23 @@ function testLx() {
     if (n) n.textContent = "测试请求失败：" + e;
   });
 }
+function lxSrcName(s) {
+  return ({ all: "全平台聚合", wy: "网易云", kw: "酷我", tx: "QQ", kg: "酷狗", mg: "咪咕" })[String(s || "").toLowerCase()] || (s || "");
+}
+function favToggleLx(i) {
+  var it = LX_RES[i]; if (!it) return;
+  favToggle({
+    title: it.title || "", artist: it.artist || "", source: it.source || "",
+    rid: it.rid || "", album: it.album || "", duration: it.duration || ""
+  });
+}
 function lxSearch() {
   var q = v("lxQ").trim();
   if (!q) { toast("请输入歌名或歌手"); return; }
-  var src = $("lxSrcPick") ? $("lxSrcPick").value : "";
+  var src = $("lxSrcPick") ? $("lxSrcPick").value : "all";
   if ($("lxSrcPick")) $("lxSrcPick").dataset.touched = "1";
   var msg = $("lxMsg"), box = $("lxList");
-  if (msg) msg.textContent = "正在通过洛雪搜索「" + q + "」…";
+  if (msg) msg.textContent = (src === "all" ? "正在并发聚合搜索 5 大平台「" : "正在通过洛雪搜索「") + q + "」…";
   if (box) box.innerHTML = "";
   fetch("/api/lx/search?q=" + encodeURIComponent(q) + "&source=" + encodeURIComponent(src) + "&limit=15")
     .then(function (r) { return r.json(); })
@@ -7509,7 +7569,7 @@ function lxSearch() {
         return;
       }
       LX_RES = o.data || [];
-      if (msg) msg.textContent = "找到 " + LX_RES.length + " 首（源：" + (o.source || src) + "），点一下即播";
+      if (msg) msg.textContent = "找到 " + LX_RES.length + " 首（" + lxSrcName(o.source || src) + "），点一下即播";
       if (!box) return;
       if (!LX_RES.length) {
         box.innerHTML = '<div class="note" style="margin:0">没有找到相关歌曲</div>';
@@ -7518,11 +7578,13 @@ function lxSearch() {
       var h = "";
       for (var i = 0; i < LX_RES.length; i++) {
         var it = LX_RES[i];
-        var sub = [it.artist, it.album, it.duration].filter(Boolean).join(" · ");
+        var pTag = lxSrcName(it.source);
+        var sub = [pTag ? ("[" + pTag + "]") : "", it.artist, it.album, it.duration].filter(Boolean).join(" · ");
         h += '<div class="li" onclick="lxPlay(' + i + ')">'
           + '<span class="n">' + (i + 1) + '</span>'
           + '<div class="tx"><div class="a">' + esc(it.title || "") + '</div>'
-          + '<div class="b">' + esc(sub || (it.source || "")) + '</div></div></div>';
+          + '<div class="b">' + esc(sub || (it.source || "")) + '</div></div>'
+          + starHtml(it.title || "", it.artist || "", "favToggleLx(" + i + ")") + '</div>';
       }
       box.innerHTML = h;
     })["catch"](function (e) {
@@ -8102,7 +8164,218 @@ function syncPcExtras() {
   if ($("pcSrSt")) $("pcSrSt").textContent = sr.on ? ("已开启 · 提前 " + (sr.mins || 10) + " 分钟渐亮") : "未开启";
 }
 setInterval(syncPcExtras, 3000);
-setTimeout(function () { loadContentCfg(); pcNoteRender(); syncPcExtras(); }, 700);
+/* ---------- Home Assistant 智能家居 ---------- */
+var HA_DEVS = [], HA_SCENES = [], HA_SENSORS = [], HA_DOM = "";
+function loadHaCfg() {
+  if (DEMO) {
+    if ($("inHaBase") && !$("inHaBase").value) $("inHaBase").value = "http://192.168.123.28:8123";
+    if ($("kHaBase")) $("kHaBase").textContent = "http://192.168.123.28:8123";
+    if ($("kHaTok")) $("kHaTok").textContent = "演示令牌";
+    return;
+  }
+  fetch("/api/ha/config").then(function (r) { return r.json(); }).then(function (o) {
+    if (!o || !o.ok) return;
+    if ($("inHaBase")) $("inHaBase").value = o.haBase || "";
+    if ($("inHaDeny")) $("inHaDeny").value = o.denyWords || "";
+    if ($("kHaBase")) $("kHaBase").textContent = o.haBase || "未配置";
+    if ($("kHaTok")) $("kHaTok").textContent = o.hasToken ? ("已设置（" + (o.tokenMask || "***") + "）") : "未设置";
+  })["catch"](function () {});
+}
+function saveHaCfg() {
+  if (DEMO) { toast("演示模式：已保存 HA 配置"); return; }
+  var body = {
+    haBase: $("inHaBase") ? $("inHaBase").value.trim() : "",
+    haToken: $("inHaToken") ? $("inHaToken").value.trim() : "",
+    denyWords: $("inHaDeny") ? $("inHaDeny").value.trim() : ""
+  };
+  fetch("/api/ha/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (o) {
+      if ($("inHaToken")) $("inHaToken").value = "";
+      if ($("haCfgNote")) $("haCfgNote").textContent = (o && o.msg) || "已保存";
+      toast((o && o.msg) || "已保存");
+      loadHaCfg();
+    })["catch"](function () { toast("保存失败"); });
+}
+function clearHaToken() {
+  if (DEMO) { toast("演示模式：已清 Token"); return; }
+  fetch("/api/ha/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clearToken: true }) })
+    .then(function (r) { return r.json(); })
+    .then(function (o) { toast((o && o.msg) || "已清空 Token"); loadHaCfg(); });
+}
+function testHaApi() {
+  if (DEMO) { toast("演示：已连通 HA（12 个设备）"); return; }
+  if ($("haCfgNote")) $("haCfgNote").textContent = "正在保存并测试 Home Assistant…";
+  var body = {
+    haBase: $("inHaBase") ? $("inHaBase").value.trim() : "",
+    haToken: $("inHaToken") ? $("inHaToken").value.trim() : "",
+    denyWords: $("inHaDeny") ? $("inHaDeny").value.trim() : ""
+  };
+  var p = (body.haBase || body.haToken)
+    ? fetch("/api/ha/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); })
+    : Promise.resolve();
+  p.then(function () {
+    if ($("inHaToken") && body.haToken) $("inHaToken").value = "";
+    loadHaCfg();
+    return fetch("/api/ha/test").then(function (r) { return r.json(); });
+  }).then(function (o) {
+    var m = (o && o.msg) || "测试失败";
+    if ($("haCfgNote")) $("haCfgNote").textContent = m;
+    toast(m);
+  })["catch"](function () {
+    if ($("haCfgNote")) $("haCfgNote").textContent = "测试请求失败";
+    toast("测试失败");
+  });
+}
+function haSetDom(d) {
+  HA_DOM = d || "";
+  var bs = document.querySelectorAll("#haDomBar button");
+  for (var i = 0; i < bs.length; i++) {
+    bs[i].className = "btn sm" + (bs[i].getAttribute("data-hd") === HA_DOM ? " pri" : "");
+  }
+  haRender();
+}
+function haLoad(force) {
+  if (DEMO) {
+    HA_DEVS = [
+      { id: "light.living", domain: "light", name: "客厅吸顶灯", state: "on", brightnessPct: 80 },
+      { id: "climate.bedroom", domain: "climate", name: "主卧空调", state: "cool", targetTemp: 26, currentTemp: 25 },
+      { id: "switch.desk_lamp", domain: "switch", name: "书房台灯插座", state: "off" },
+      { id: "cover.living", domain: "cover", name: "客厅窗帘", state: "open", position: 100 }
+    ];
+    HA_SCENES = [
+      { id: "scene.home", domain: "scene", name: "回家模式" },
+      { id: "scene.sleep", domain: "scene", name: "晚安模式" },
+      { id: "scene.movie", domain: "scene", name: "观影模式" }
+    ];
+    HA_SENSORS = [
+      { id: "sensor.temp", domain: "sensor", name: "客厅温度", state: "24.5", unit: "°C" },
+      { id: "sensor.hum", domain: "sensor", name: "客厅湿度", state: "52", unit: "%" }
+    ];
+    if ($("haMsg")) $("haMsg").textContent = "演示模式：设备 4 · 场景 3 · 传感器 2";
+    haRender();
+    return;
+  }
+  if ($("haMsg")) $("haMsg").textContent = "正在同步 Home Assistant 设备状态…";
+  fetch("/api/ha/devices" + (force ? "?refresh=1" : "")).then(function (r) { return r.json(); }).then(function (o) {
+    if (!o || !o.ok) {
+      HA_DEVS = []; HA_SCENES = []; HA_SENSORS = [];
+      if ($("haMsg")) $("haMsg").textContent = (o && o.msg) || "未配置 Home Assistant";
+      haRender();
+      return;
+    }
+    HA_DEVS = o.devices || [];
+    HA_SCENES = o.scenes || [];
+    HA_SENSORS = o.sensors || [];
+    if ($("haMsg")) $("haMsg").textContent = (o.msg || "同步完成") + " · 点击开关立即控制";
+    haRender();
+  })["catch"](function () {
+    if ($("haMsg")) $("haMsg").textContent = "拉取 HA 设备失败，请检查网络或配置";
+  });
+}
+function haIcon(d) {
+  return ({ light: "💡", switch: "🔌", climate: "❄️", fan: "🌀", cover: "🪟", humidifier: "💧", vacuum: "🤖", lock: "🔒", media_player: "📺", button: "🔘" })[d] || "🏠";
+}
+function haStateLabel(it) {
+  var st = it.state || "", d = it.domain || "";
+  if (d === "climate") {
+    var m = ({ cool: "制冷", heat: "制热", dry: "除湿", fan_only: "送风", auto: "自动", off: "已关" })[st] || st;
+    if (it.targetTemp != null) m += " · 设 " + it.targetTemp + "℃";
+    if (it.currentTemp != null) m += " · 室 " + it.currentTemp + "℃";
+    return m;
+  }
+  if (d === "light") return (st === "on" ? ("已开" + (it.brightnessPct ? (" · " + it.brightnessPct + "%") : "")) : (st === "off" ? "已关" : st));
+  if (d === "cover") return (st === "open" ? "已开" : (st === "closed" ? "已关" : st)) + (it.position != null ? (" · " + it.position + "%") : "");
+  if (d === "fan") return (st === "on" ? ("运行中" + (it.pct != null ? (" · " + it.pct + "%") : "")) : "已关");
+  return st === "on" ? "已开" : (st === "off" ? "已关" : (st === "unavailable" ? "离线" : st));
+}
+function haRender() {
+  var kw = ($("haQ") && $("haQ").value || "").trim().toLowerCase();
+  var scCard = $("haSceneCard"), scBox = $("haScenes");
+  if (scCard && scBox) {
+    var scs = HA_SCENES.filter(function (x) { return !kw || (x.name || "").toLowerCase().indexOf(kw) >= 0; });
+    scCard.style.display = scs.length ? "block" : "none";
+    scBox.innerHTML = scs.map(function (x, i) {
+      return '<button class="btn sm" onclick="haRunScene(' + HA_SCENES.indexOf(x) + ')">✨ ' + esc(x.name) + '</button>';
+    }).join("");
+  }
+  var ssCard = $("haSensorCard"), ssBox = $("haSensors");
+  if (ssCard && ssBox) {
+    var sss = HA_SENSORS.filter(function (x) { return !kw || (x.name || "").toLowerCase().indexOf(kw) >= 0; });
+    ssCard.style.display = sss.length ? "block" : "none";
+    ssBox.innerHTML = sss.slice(0, 24).map(function (x) {
+      return '<span class="tag" style="visibility:visible;padding:5px 9px">' + esc(x.name) + '：<b>' + esc(x.state + (x.unit || "")) + '</b></span>';
+    }).join("");
+  }
+  var list = HA_DEVS.filter(function (x) {
+    if (HA_DOM && x.domain !== HA_DOM) return false;
+    if (kw && (x.name || "").toLowerCase().indexOf(kw) < 0 && (x.id || "").toLowerCase().indexOf(kw) < 0) return false;
+    return true;
+  });
+  if ($("haDevStat")) $("haDevStat").textContent = list.length + " 个";
+  if (!$("haDevs")) return;
+  if (!list.length) {
+    $("haDevs").innerHTML = '<div class="note">暂无匹配设备</div>';
+    return;
+  }
+  $("haDevs").innerHTML = list.map(function (it) {
+    var idx = HA_DEVS.indexOf(it);
+    var isOn = (it.state === "on" || it.state === "open" || (it.domain === "climate" && it.state && it.state !== "off" && it.state !== "unavailable"));
+    var acts = "";
+    if (it.domain === "climate") {
+      var tt = (it.targetTemp != null) ? +it.targetTemp : 25;
+      acts = '<button class="btn sm" onclick="haCtrl(' + idx + ',\'set_temp\',\'' + Math.max(16, tt - 1) + '\',\'\')">-</button>'
+        + '<button class="btn sm" onclick="haCtrl(' + idx + ',\'set_temp\',\'' + Math.min(32, tt + 1) + '\',\'\')">+</button>'
+        + '<button class="btn sm" onclick="haCtrl(' + idx + ',\'set_hvac\',\'\',\'cool\')">制冷</button>'
+        + '<button class="btn sm' + (isOn ? ' pri' : '') + '" onclick="haCtrl(' + idx + ',\'' + (isOn ? 'turn_off' : 'turn_on') + '\',\'\',\'\')">' + (isOn ? '关' : '开') + '</button>';
+    } else if (it.domain === "cover") {
+      acts = '<button class="btn sm" onclick="haCtrl(' + idx + ',\'turn_on\',\'\',\'\')">开</button>'
+        + '<button class="btn sm" onclick="haCtrl(' + idx + ',\'stop\',\'\',\'\')">停</button>'
+        + '<button class="btn sm" onclick="haCtrl(' + idx + ',\'turn_off\',\'\',\'\')">关</button>';
+    } else if (it.domain === "light") {
+      acts = '<button class="btn sm" onclick="haCtrl(' + idx + ',\'set_brightness\',\'50\',\'\')">50%</button>'
+        + '<button class="btn sm" onclick="haCtrl(' + idx + ',\'set_brightness\',\'100\',\'\')">100%</button>'
+        + '<button class="btn sm' + (isOn ? ' pri' : '') + '" onclick="haCtrl(' + idx + ',\'toggle\',\'\',\'\')">' + (isOn ? '已开' : '已关') + '</button>';
+    } else {
+      acts = '<button class="btn sm' + (isOn ? ' pri' : '') + '" onclick="haCtrl(' + idx + ',\'toggle\',\'\',\'\')">' + (isOn ? '已开' : '已关') + '</button>';
+    }
+    return '<div class="row" style="padding:8px 4px">'
+      + '<div><div class="lb">' + haIcon(it.domain) + ' ' + esc(it.name) + '</div><div class="ds">' + esc(haStateLabel(it)) + '</div></div>'
+      + '<div style="display:flex;gap:5px;flex:none">' + acts + '</div></div>';
+  }).join("");
+}
+function haCtrl(idx, action, value, mode) {
+  var it = HA_DEVS[idx]; if (!it) return;
+  if (DEMO) {
+    if (action === "toggle") it.state = (it.state === "on" ? "off" : "on");
+    else if (action === "turn_on") it.state = (it.domain === "cover" ? "open" : "on");
+    else if (action === "turn_off") it.state = (it.domain === "cover" ? "closed" : "off");
+    else if (action === "set_temp") { it.targetTemp = +value; it.state = "cool"; }
+    else if (action === "set_brightness") { it.brightnessPct = +value; it.state = "on"; }
+    toast("演示：已控制 " + it.name);
+    haRender();
+    return;
+  }
+  fetch("/api/ha/call", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ entity_id: it.id, name: it.name, domain: it.domain, action: action, value: value || "", mode: mode || "" })
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    toast((o && o.msg) || "已执行");
+    setTimeout(function () { haLoad(1); }, 650);
+  })["catch"](function () { toast("控制请求失败"); });
+}
+function haRunScene(idx) {
+  var sc = HA_SCENES[idx]; if (!sc) return;
+  if (DEMO) { toast("演示：已触发场景「" + sc.name + "」"); return; }
+  fetch("/api/ha/scene", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ entity_id: sc.id, name: sc.name })
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    toast((o && o.msg) || ("已触发「" + sc.name + "」"));
+    setTimeout(function () { haLoad(1); }, 800);
+  })["catch"](function () { toast("触发失败"); });
+}
+setTimeout(function () { loadContentCfg(); loadHaCfg(); pcNoteRender(); syncPcExtras(); }, 700);
 </script>
 </body>
 </html>

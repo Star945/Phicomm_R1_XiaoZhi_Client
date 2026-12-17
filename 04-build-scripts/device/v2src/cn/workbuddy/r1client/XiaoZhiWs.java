@@ -568,6 +568,7 @@ public final class XiaoZhiWs {
             addLightTools(tools);
             addAlarmTools(tools);
             addContentTools(tools);
+            addHomeTools(tools);
             addSessionTools(tools);
             addLxTools(tools);
 
@@ -676,6 +677,25 @@ public final class XiaoZhiWs {
      */
     private static final String LX_PREFIX = "self.lx.";
     private static final String CONTENT_PREFIX = "self.r1content.";
+    private static final String HOME_PREFIX = "self.r1home.";
+
+    /** 注册 Home Assistant 智能家居语音控制工具（兼容米家 Xiaomi Home / 全生态设备） */
+    private void addHomeTools(JSONArray tools) throws Exception {
+        tools.put(tool(HOME_PREFIX, "query",
+                "查询家中 **Home Assistant / 米家智能家居** 设备列表、开关状态或温湿度/环境传感器读数。用户问「家里有哪些智能设备」「客厅灯开着吗」「卧室现在多少度」「家里湿度多少」「空调开着吗」时调用。",
+                props(prop("keyword", "string", "可选：房间名、设备名或传感器关键词，如「客厅」「温度」「卧室灯」；留空列全部"),
+                        prop("domain", "string", "可选类型过滤：light / switch / climate / cover / fan / sensor / scene"))));
+        tools.put(tool(HOME_PREFIX, "control",
+                "控制家中 **Home Assistant / 米家智能设备**（灯、插座、开关、空调、风扇、净化器、加湿器、窗帘、扫地机等）。用户说「打开客厅灯」「关掉卧室所有灯」「把客厅灯亮度调到50%」「把卧室空调调到26度制冷」「关闭空调」「打开窗帘」「把窗帘拉到一半」「打开书房风扇」时**必须调用这个工具**。⚠️ 注意区分：控制音箱自带的底环氛围灯/夜灯走 self.r1light.*，控制家里房间灯和家电一律走本工具。",
+                props(prop("name", "string", "设备中文名或房间+设备名，如「客厅灯」「卧室空调」「书房窗帘」「客厅所有灯」"),
+                        prop("action", "string", "操作：turn_on(开) / turn_off(关) / toggle(切换) / set_brightness(调亮度1-100) / set_temp(空调温度16-32) / set_hvac(空调模式) / set_position(窗帘开合0-100) / set_speed(风速0-100) / stop(停止)"),
+                        prop("value", "string", "可选数值：亮度百分比(1-100)、温度(16-32)、窗帘位置(0-100)或风速(0-100)"),
+                        prop("mode", "string", "可选空调模式：cool(制冷) / heat(制热) / auto(自动) / dry(除湿) / fan_only(送风) / off(关)"),
+                        prop("all", "boolean", "可选：用户说「所有/全部/全屋」同类设备时设为 true"))));
+        tools.put(tool(HOME_PREFIX, "scene",
+                "触发 **Home Assistant 智能家居场景或脚本**。用户说「打开回家模式」「开启观影模式」「晚安模式」「离家模式」「执行XX场景」时调用。",
+                prop("name", "string", "场景或脚本名称，如「回家模式」「观影模式」「晚安」")));
+    }
 
     /** 注册音箱端统一内容拓展工具（网易云发现 / 播客 / 每日音频新闻 / 助眠白噪音） */
     private void addContentTools(JSONArray tools) throws Exception {
@@ -705,7 +725,7 @@ public final class XiaoZhiWs {
         tools.put(tool(LX_PREFIX, "search",
                 "通过洛雪在线音源搜索歌曲（不播放）。用户说「用洛雪搜一下某某」「洛雪有没有某某」时调用。",
                 props(prop("keyword", "string", "歌名或歌手关键词"),
-                        prop("source", "string", "可选平台：wy(网易云)/kw(酷我)/tx(QQ)/kg(酷狗)/mg(咪咕)"))));
+                        prop("source", "string", "可选平台：all(全平台聚合)/wy(网易云)/kw(酷我)/tx(QQ)/kg(酷狗)/mg(咪咕)"))));
         tools.put(tool(LX_PREFIX, "play",
                 "通过洛雪在线音源搜索并播放歌曲。用户明确说「用洛雪播放某某」「播洛雪第N首」或本地/默认曲库搜不到时调用。",
                 props(prop("q", "string", "歌名或歌手关键词"),
@@ -717,6 +737,66 @@ public final class XiaoZhiWs {
         tools.put(tool(SESSION_PREFIX, "quit",
                 "**结束本轮对话、让音箱真正退下**。用户说以下任意一种话时，**必须调用这个工具**，不能只回一句「好的」「那我不打扰了」就算完 —— 只回话不调工具，设备会一直保持聆听、继续收音，过一会儿又会开口搭话。① 直接遣散：「退下」「你先退下吧」「安静」「别说了」「不要说话」「闭嘴」「别吵」「休息吧」「你先休息」「别打扰我」「停止对话」「结束对话」「别理我」「先这样」「就这样」；② 下线/下班：「你可以下线了」「你下线吧」「下线」「你下班吧」「下班」「你先下去吧」；③ 告别：「再见小智」「再见」「拜拜」「回见」；④ 不用你了：「不用你了」「不用你啦」「不用你小智」。⚠️ ②③④ 虽然不是标准「退下」，但语义都是让用户结束对话，**一律按退下处理**。调用后设备立即收掉本轮会话：停止麦克风上行、退出聆听状态、关闭连接、熄灭拾音灯；直到用户**再次喊唤醒词**才会重新开始对话。⚠️ 这不是静音、不是暂停音乐、也不是关闹钟，不要用 self.r1player.pause / stop 代替。⚠️ 不要调用的情况：用户只是在问问题、点歌、聊天中途停顿，或说**孤立的回答式**短语「不用了」「没事」「不用了谢谢」（注意与「不用你了」区分：后者明确是让助手退下，必须调用）。不需要传参数。",
                 null));
+        tools.put(tool(SESSION_PREFIX, "get_ip",
+                "查询当前音箱（小讯 / 小智 / 斐讯 R1）的局域网 Wi-Fi IP 地址、网页控制台网址以及 ZeroTier 虚拟 IP。当用户问「你的IP是多少」「音箱IP是什么」「查一下本机IP」「你的IP地址」「控制台网址是什么」「你现在的IP」时必须调用本工具，并把返回结果里的 IP 数字逐段清晰读给用户听。不需要传参数。",
+                null));
+    }
+
+    /** 枚举本机局域网 IP（wlan/eth）与 VPN/ZeroTier 虚拟 IP（tun/zt），供语音播报。 */
+    private static String queryDeviceIps() {
+        StringBuilder lan = new StringBuilder();
+        StringBuilder vpn = new StringBuilder();
+        String firstLan = "";
+        try {
+            java.util.Enumeration<java.net.NetworkInterface> nis = java.net.NetworkInterface.getNetworkInterfaces();
+            while (nis != null && nis.hasMoreElements()) {
+                java.net.NetworkInterface ni = nis.nextElement();
+                if (ni == null || !ni.isUp() || ni.isLoopback()) {
+                    continue;
+                }
+                String ifn = ni.getName() == null ? "" : ni.getName().toLowerCase();
+                boolean isVpn = ifn.startsWith("tun") || ifn.startsWith("zt") || ifn.startsWith("ppp");
+                java.util.Enumeration<java.net.InetAddress> addrs = ni.getInetAddresses();
+                while (addrs != null && addrs.hasMoreElements()) {
+                    java.net.InetAddress ia = addrs.nextElement();
+                    if (!(ia instanceof java.net.Inet4Address) || ia.isLoopbackAddress()) {
+                        continue;
+                    }
+                    String ip = ia.getHostAddress();
+                    if (ip == null || ip.length() == 0 || ip.startsWith("169.254.")) {
+                        continue;
+                    }
+                    if (isVpn) {
+                        if (vpn.length() > 0) vpn.append("、");
+                        vpn.append(ip);
+                    } else {
+                        if (firstLan.length() == 0 || ifn.startsWith("wlan")) {
+                            firstLan = ip;
+                        }
+                        if (lan.length() > 0) lan.append("、");
+                        lan.append(ip);
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            return "ERR 获取本机 IP 失败：" + t.getMessage();
+        }
+        if (lan.length() == 0 && vpn.length() == 0) {
+            return "当前未获取到有效 IPv4 地址，请检查 Wi-Fi 连接。";
+        }
+        StringBuilder out = new StringBuilder();
+        if (lan.length() > 0) {
+            out.append("当前音箱局域网 IP 是 ").append(lan.toString());
+            if (firstLan.length() > 0) {
+                out.append("，网页控制台地址是 http://").append(firstLan).append(":8080/m");
+            }
+        }
+        if (vpn.length() > 0) {
+            if (out.length() > 0) out.append("；");
+            out.append("ZeroTier 虚拟 IP 是 ").append(vpn.toString());
+        }
+        out.append("。请直接逐段清晰播报 IP 数字，不要省略。");
+        return out.toString();
     }
 
     private static JSONObject prop(String name, String type, String desc) throws Exception {
@@ -779,11 +859,18 @@ public final class XiaoZhiWs {
         } else if (name.startsWith(CONTENT_PREFIX)) {
             ret = ContentMcp.mcp(name.substring(CONTENT_PREFIX.length()), args);
             isError = ret.startsWith("ERR");
+        } else if (name.startsWith(HOME_PREFIX)) {
+            ret = HomeMcp.mcp(name.substring(HOME_PREFIX.length()), args);
+            isError = ret.startsWith("ERR");
         } else if (name.startsWith(SESSION_PREFIX)) {
+            String sub = name.substring(SESSION_PREFIX.length());
             // v1.3.330：「退下」—— 复用 60s 自动断开那条 ws.close -> enterIdle 收尾路径
-            if ("quit".equals(name.substring(SESSION_PREFIX.length()))) {
+            if ("quit".equals(sub)) {
                 ret = requestQuit("mcp:" + (args == null ? "" : args.optString("reason", "")));
                 isError = false;
+            } else if ("get_ip".equals(sub)) {
+                ret = queryDeviceIps();
+                isError = ret.startsWith("ERR");
             } else {
                 isError = true;
                 ret = "unknown session tool: " + name;

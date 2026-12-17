@@ -66,7 +66,7 @@ public final class LxSvc {
 
     public static String source() {
         String s = readFile(FILE_SOURCE).toLowerCase();
-        if ("wy".equals(s) || "kw".equals(s) || "tx".equals(s)
+        if ("all".equals(s) || "wy".equals(s) || "kw".equals(s) || "tx".equals(s)
                 || "mg".equals(s) || "kg".equals(s)) {
             return s;
         }
@@ -113,7 +113,7 @@ public final class LxSvc {
         }
         if (src != null && src.trim().length() > 0) {
             String s = src.trim().toLowerCase();
-            if ("wy".equals(s) || "kw".equals(s) || "tx".equals(s)
+            if ("all".equals(s) || "wy".equals(s) || "kw".equals(s) || "tx".equals(s)
                     || "mg".equals(s) || "kg".equals(s)) {
                 writeOrDelete(FILE_SOURCE, s);
                 sb.append("lxSource=").append(s).append(" ");
@@ -217,7 +217,9 @@ public final class LxSvc {
         return false;
     }
 
-    /** 搜索洛雪音乐，返回规范化的 JSONArray */
+    private static final String[] ALL_SOURCES = { "wy", "kw", "tx", "kg", "mg" };
+
+    /** 搜索洛雪音乐（支持单平台或 source=all 五平台并发聚合），返回规范化的 JSONArray */
     public static JSONArray search(String q, String srcOverride, int limit) throws Exception {
         String b = base();
         if (b.length() == 0) {
@@ -232,7 +234,7 @@ public final class LxSvc {
         }
         String src = (srcOverride != null && srcOverride.trim().length() > 0)
                 ? srcOverride.trim().toLowerCase() : source();
-        if (!("wy".equals(src) || "kw".equals(src) || "tx".equals(src)
+        if (!("all".equals(src) || "wy".equals(src) || "kw".equals(src) || "tx".equals(src)
                 || "mg".equals(src) || "kg".equals(src))) {
             src = source();
         }
@@ -242,9 +244,78 @@ public final class LxSvc {
         if (limit > 30) {
             limit = 30;
         }
+        JSONArray out = "all".equals(src)
+                ? searchAll(b, tok, q.trim(), limit)
+                : searchSingle(b, tok, q.trim(), src, limit, 12000);
+        lastSearch = out;
+        return out;
+    }
+
+    private static JSONArray searchAll(final String b, final String tok, final String q, int limit) throws Exception {
+        final int perSrc = Math.max(4, Math.min(8, (limit + 3) / 2));
+        final JSONArray[] buckets = new JSONArray[ALL_SOURCES.length];
+        final String[] errs = new String[ALL_SOURCES.length];
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(ALL_SOURCES.length);
+        for (int i = 0; i < ALL_SOURCES.length; i++) {
+            final int idx = i;
+            final String p = ALL_SOURCES[i];
+            Thread th = new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        buckets[idx] = searchSingle(b, tok, q, p, perSrc, 7500);
+                    } catch (Throwable t) {
+                        errs[idx] = t.getMessage();
+                    } finally {
+                        latch.countDown();
+                    }
+                }
+            }, "lx-agg-" + p);
+            th.setDaemon(true);
+            th.start();
+        }
+        try {
+            latch.await(9000, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {
+        }
+
+        // 轮询交错合并，使前排结果均匀覆盖 5 个平台，且仅对同平台同 rid 去重
+        int cap = Math.min(Math.max(limit * 2, 20), 35);
+        JSONArray out = new JSONArray();
+        java.util.HashSet<String> seen = new java.util.HashSet<String>();
+        for (int rank = 0; rank < perSrc && out.length() < cap; rank++) {
+            for (int i = 0; i < buckets.length && out.length() < cap; i++) {
+                JSONArray arr = buckets[i];
+                if (arr == null || rank >= arr.length()) {
+                    continue;
+                }
+                JSONObject row = arr.optJSONObject(rank);
+                if (row == null) {
+                    continue;
+                }
+                String k = row.optString("source", "") + "|" + row.optString("rid", "")
+                        + "|" + row.optString("title", "");
+                if (seen.contains(k)) {
+                    continue;
+                }
+                seen.add(k);
+                row.put("index", out.length() + 1);
+                out.put(row);
+            }
+        }
+        if (out.length() == 0) {
+            for (int i = 0; i < errs.length; i++) {
+                if (errs[i] != null && errs[i].length() > 0) {
+                    throw new Exception(errs[i]);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static JSONArray searchSingle(String b, String tok, String q, String src, int limit, int timeoutMs) throws Exception {
         String u = b + "/api/music/search?source=" + enc(src)
-                + "&name=" + enc(q.trim()) + "&limit=" + limit + "&page=1";
-        String body = httpRequest("GET", u, null, tok, 12000);
+                + "&name=" + enc(q) + "&limit=" + limit + "&page=1";
+        String body = httpRequest("GET", u, null, tok, timeoutMs);
         JSONArray rawList = extractList(body);
         JSONArray out = new JSONArray();
         for (int i = 0; i < rawList.length(); i++) {
@@ -280,7 +351,6 @@ public final class LxSvc {
             row.put("songInfo", songInfo);
             out.put(row);
         }
-        lastSearch = out;
         return out;
     }
 
@@ -361,7 +431,7 @@ public final class LxSvc {
                 r.put("msg", "洛雪未配置");
                 return r;
             }
-            JSONArray list = search(q, null, 3);
+            JSONArray list = search(q, "all", 5);
             for (int i = 0; i < list.length(); i++) {
                 JSONObject row = list.optJSONObject(i);
                 JSONObject si = (row != null) ? row.optJSONObject("songInfo") : null;
