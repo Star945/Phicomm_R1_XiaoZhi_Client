@@ -362,6 +362,10 @@ public final class WebSrv {
             routeHome(os, path, q, body);
             return;
         }
+        if (path.equals("/api/eq")) {
+            routeEq(os, q, body);
+            return;
+        }
         /* ★★ 设备状态（CPU/内存/温度/存储/进程）—— 本地采集，不依赖小智。
            不塞进 /api/status：CPU 要睡 250ms 取两次 /proc/stat，
            status 是 8s 一轮的主心跳，别让它跟着变慢。页面单独 5s 拉这个。 */
@@ -2641,6 +2645,39 @@ public final class WebSrv {
             return;
         }
         json(os, jsonOk(false, "未知智能家居接口: " + path));
+    }
+
+    private static void routeEq(OutputStream os, Map<String, String> q, String body)
+            throws Exception {
+        JSONObject jb = null;
+        if (body != null && body.trim().startsWith("{")) {
+            try { jb = new JSONObject(body); } catch (Throwable ignored) {}
+        }
+        boolean hasWrite = (jb != null && jb.length() > 0)
+                || q.containsKey("enabled") || q.containsKey("preset")
+                || q.containsKey("bassPct") || q.containsKey("loudnessDb")
+                || q.containsKey("bandIdx") || q.containsKey("reset");
+        if (!hasWrite) {
+            json(os, EqSvc.stateJson().toString());
+            return;
+        }
+        if (jb == null) jb = new JSONObject();
+        if (q.containsKey("enabled") && !jb.has("enabled")) {
+            jb.put("enabled", "1".equals(q.get("enabled")) || "true".equalsIgnoreCase(q.get("enabled")));
+        }
+        if (q.containsKey("preset") && !jb.has("preset")) {
+            jb.put("preset", q.get("preset"));
+        }
+        if (q.containsKey("bassPct") && !jb.has("bassPct")) {
+            try { jb.put("bassPct", Integer.parseInt(q.get("bassPct"))); } catch (Throwable ignored) {}
+        }
+        if (q.containsKey("loudnessDb") && !jb.has("loudnessDb")) {
+            try { jb.put("loudnessDb", Double.parseDouble(q.get("loudnessDb"))); } catch (Throwable ignored) {}
+        }
+        if (q.containsKey("reset") && !jb.has("reset")) {
+            jb.put("reset", "1".equals(q.get("reset")) || "true".equalsIgnoreCase(q.get("reset")));
+        }
+        json(os, EqSvc.update(jb).toString());
     }
 
     private static void favResolveRedirect(OutputStream os, Map<String, String> q)

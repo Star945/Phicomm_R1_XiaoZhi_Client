@@ -1317,6 +1317,13 @@ body.fs-open{overflow:hidden}
 .li .li-tx small{display:block;font-size:11.5px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .lp-prev{display:block;font-size:11px;color:var(--tx3);opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .lp-acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+.eq-row{display:flex;align-items:center;gap:10px;padding:4px 0}
+.eq-frq{inline-size:44px;flex:none;font-size:12px;font-weight:700;color:var(--tx2);font-family:var(--mono)}
+.eq-val{inline-size:52px;flex:none;text-align:right;font-size:12px;font-weight:650;color:var(--tx);font-family:var(--mono)}
+.eq-sec{margin-top:12px;padding-top:10px;border-top:1px solid var(--bd)}
+.eq-sec-h{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;margin-bottom:6px}
+.eq-eng{margin-top:12px;font-size:11.5px;color:var(--tx3)}
+.eq-eng summary{cursor:pointer;font-weight:650;color:var(--tx2);padding:4px 0}
 #lrcScroll,#fsBody{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .note{font-size:12px;color:var(--tx3);line-height:1.55;margin-top:8px;text-wrap:pretty}
 
@@ -2313,6 +2320,7 @@ body.party-mode .shell{padding-bottom:28px}
         <div class="upnext-h">
           <span id="upNextTitle">接下来播放</span>
           <div class="upnext-acts">
+            <button type="button" class="upnext-lnk" id="btnPlayEq" onclick="openEqDlg()">音效</button>
             <button type="button" class="upnext-lnk pri" onclick="act('random')">随便听</button>
             <button type="button" class="upnext-lnk" onclick="openQueue()">全部队列</button>
           </div>
@@ -2900,6 +2908,46 @@ body.party-mode .shell{padding-bottom:28px}
   </div>
 </dialog>
 
+<!-- 原生 <dialog>：R1 原生全局音效与均衡器 -->
+<dialog id="dlgEq" class="sheet" closedby="any" aria-labelledby="dlgEqTitle">
+  <div class="sh-grab" aria-hidden="true"></div>
+  <div class="sh-head">
+    <h1 id="dlgEqTitle">音效与均衡器</h1>
+    <div style="display:flex;gap:6px">
+      <button type="button" class="btn sm" onclick="mEqReset()">重置</button>
+      <button type="button" class="btn sm" onclick="closeSheet('dlgEq')">完成</button>
+    </div>
+  </div>
+  <div class="sh-body">
+    <div class="row" style="padding-top:2px">
+      <div class="r-tx">
+        <div class="r-lb">启用全局音效</div>
+        <div class="r-ds" id="mEqBadges">NXP EQ · 动态低音 · 响度增强</div>
+      </div>
+      <button type="button" class="sw" id="mSwEq" role="switch" aria-checked="false" aria-label="启用全局音效" onclick="mEqToggle()"></button>
+    </div>
+    <div class="chip-row" id="mEqPresets" style="margin-top:8px"></div>
+    <div class="note" id="mEqDesc" style="margin:6px 0 10px">全局作用于在线音乐、本地曲库、蓝牙与 DLNA，重启自动恢复。</div>
+    <div class="eq-sec">
+      <div class="eq-sec-h"><span>多段均衡器（Equalizer）</span><span style="font-size:11.5px;color:var(--tx3)" id="mEqRange">-12 ~ +12 dB</span></div>
+      <div id="mEqBands"></div>
+    </div>
+    <div class="eq-sec">
+      <div class="eq-sec-h"><span>NXP 动态低音（BassBoost）</span><span class="eq-val" id="mEqBassVal">0%</span></div>
+      <input type="range" class="rslider" id="mEqBassRg" min="0" max="100" step="5" value="0" oninput="mEqBassInput(this.value)" aria-label="动态低音强度">
+    </div>
+    <div class="eq-sec">
+      <div class="eq-sec-h"><span>AOSP 响度增强（Loudness）</span><span class="eq-val" id="mEqLoudVal">0.0 dB</span></div>
+      <input type="range" class="rslider" id="mEqLoudRg" min="0" max="10" step="0.5" value="0" oninput="mEqLoudInput(this.value)" aria-label="响度增强增益">
+    </div>
+    <div class="note" id="mEqErr" style="display:none;color:var(--err,#ef4444)"></div>
+    <details class="eq-eng">
+      <summary id="mEqEngSum">本机已注册底层音效引擎</summary>
+      <div id="mEqEngines" style="margin-top:4px;line-height:1.6">加载中…</div>
+    </details>
+  </div>
+</dialog>
+
 <!-- 原生 <dialog>：新建闹钟 -->
 <dialog id="dlgAlarm" class="sheet" closedby="any" aria-labelledby="dlgAlarmTitle">
   <div class="sh-grab" aria-hidden="true"></div>
@@ -2945,6 +2993,7 @@ body.party-mode .shell{padding-bottom:28px}
   </div>
   <div class="sh-body">
     <div class="menu-list">
+      <button type="button" class="menu-item" onclick="closeSheet('dlgMore');openEqDlg()"><span>全局音效与均衡器（EQ / 类杜比）</span><span style="color:var(--tx3)">🎚️</span></button>
       <button type="button" class="menu-item" onclick="closeSheet('dlgMore');openContentCfgDlg()"><span>内容拓展配置（网易云 :3000 / 新闻源）</span><span style="color:var(--tx3)">☁</span></button>
       <button type="button" class="menu-item" onclick="closeSheet('dlgMore');openDeskClock()"><span>桌搭待机时钟（支持横屏）</span><span style="color:var(--tx3)">🕒</span></button>
       <button type="button" class="menu-item" onclick="closeSheet('dlgMore');openPartyDlg()"><span>局域网扫码点歌台</span><span style="color:var(--tx3)">🎉</span></button>
@@ -6569,6 +6618,168 @@ function mHaScene(idx) {
     setTimeout(function () { mHaLoad(1); }, 800);
   })["catch"](function () { toast("触发失败"); });
 }
+/* ---------- R1 原生全局音效与均衡器（/m） ---------- */
+var M_EQ = null, M_EQ_TMR = null;
+function mEqFmtDb(v) {
+  var n = Math.round((parseFloat(v) || 0) * 10) / 10;
+  return (n > 0 ? "+" : "") + n.toFixed(1) + "dB";
+}
+function openEqDlg() {
+  openSheet("dlgEq");
+  mEqLoad(false);
+}
+function mEqLoad(silent) {
+  if (DEMO) {
+    if (!M_EQ) {
+      M_EQ = {
+        ok: true, enabled: true, preset: "dolby", minDb: -12, maxDb: 12, bassPct: 35, loudnessDb: 3.0,
+        bands: [
+          { idx: 0, freqHz: 60, label: "60Hz", db: 3.0 },
+          { idx: 1, freqHz: 230, label: "230Hz", db: -1.5 },
+          { idx: 2, freqHz: 910, label: "910Hz", db: 1.5 },
+          { idx: 3, freqHz: 3600, label: "3.6k", db: 3.0 },
+          { idx: 4, freqHz: 14000, label: "14k", db: 3.5 }
+        ],
+        supported: { eq: true, bass: true, loudness: true },
+        presets: [
+          { id: "off", name: "原声直通", desc: "关闭全部软件音效，仅保留 R1 硬件原厂调音" },
+          { id: "dolby", name: "类杜比饱满", desc: "削减箱体 230Hz 闷声，抬高低频弹性、高频通透与响度饱满感" },
+          { id: "vocal", name: "清澈人声", desc: "突出中高频人声与齿音细节" },
+          { id: "bass", name: "浑厚低音", desc: "强化低频下潜与 NXP 动态低音" },
+          { id: "book", name: "听书 / 播客", desc: "压低嗡嗡低频底噪，拉清人声对白" },
+          { id: "night", name: "夜间柔和", desc: "削弱低频共振与刺耳高频，小音量助眠" }
+        ],
+        engines: [
+          { name: "Equalizer", impl: "NXP Software Ltd.", mode: "Insert" },
+          { name: "Dynamic Bass Boost", impl: "NXP Software Ltd.", mode: "Insert" },
+          { name: "Loudness Enhancer", impl: "The Android Open Source Project", mode: "Insert" }
+        ]
+      };
+    }
+    mEqRender();
+    return;
+  }
+  fetch("/api/eq").then(function (r) { return r.json(); }).then(function (o) {
+    if (o && o.ok) { M_EQ = o; mEqRender(); }
+  })["catch"](function () {
+    if (!silent) toast("读取音效状态失败");
+  });
+}
+function mEqSend(payload, msg) {
+  if (DEMO) {
+    if (!M_EQ) mEqLoad(true);
+    if (payload.reset) { M_EQ.enabled = false; M_EQ.preset = "off"; M_EQ.bassPct = 0; M_EQ.loudnessDb = 0; for (var k = 0; k < M_EQ.bands.length; k++) M_EQ.bands[k].db = 0; }
+    else {
+      if (payload.enabled != null) M_EQ.enabled = !!payload.enabled;
+      if (payload.preset) M_EQ.preset = payload.preset;
+      if (payload.bassPct != null) M_EQ.bassPct = payload.bassPct;
+      if (payload.loudnessDb != null) M_EQ.loudnessDb = payload.loudnessDb;
+      if (payload.bands) { for (var j = 0; j < payload.bands.length && j < M_EQ.bands.length; j++) M_EQ.bands[j].db = payload.bands[j]; }
+    }
+    mEqRender();
+    if (msg) toast("演示：" + msg);
+    return;
+  }
+  fetch("/api/eq", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    if (o && o.ok) { M_EQ = o; mEqRender(); if (msg) toast(msg); }
+  })["catch"](function () { toast("音效调节失败"); });
+}
+function mEqSched(payload) {
+  if (M_EQ_TMR) clearTimeout(M_EQ_TMR);
+  M_EQ_TMR = setTimeout(function () { M_EQ_TMR = null; mEqSend(payload); }, 160);
+}
+function mEqToggle() {
+  var on = !(M_EQ && M_EQ.enabled);
+  mEqSend({ enabled: on }, on ? "已启用全局音效" : "已切回原声直通");
+}
+function mEqPreset(id) {
+  var nm = id;
+  if (M_EQ && M_EQ.presets) {
+    for (var i = 0; i < M_EQ.presets.length; i++) if (M_EQ.presets[i].id === id) nm = M_EQ.presets[i].name;
+  }
+  mEqSend({ preset: id }, "已切换：" + nm);
+}
+function mEqReset() { mEqSend({ reset: true }, "已重置为原声直通"); }
+function mEqBandInput(i, val) {
+  var v = parseFloat(val) || 0;
+  if ($("mEqBv_" + i)) $("mEqBv_" + i).textContent = mEqFmtDb(v);
+  if (!M_EQ || !M_EQ.bands || !M_EQ.bands[i]) return;
+  M_EQ.bands[i].db = v; M_EQ.preset = "custom"; M_EQ.enabled = true;
+  var arr = [];
+  for (var k = 0; k < M_EQ.bands.length; k++) arr.push(M_EQ.bands[k].db);
+  mEqSched({ enabled: true, bands: arr });
+}
+function mEqBassInput(val) {
+  var v = parseInt(val, 10) || 0;
+  if ($("mEqBassVal")) $("mEqBassVal").textContent = v + "%";
+  if (M_EQ) { M_EQ.bassPct = v; M_EQ.preset = "custom"; M_EQ.enabled = true; }
+  mEqSched({ enabled: true, bassPct: v });
+}
+function mEqLoudInput(val) {
+  var v = parseFloat(val) || 0;
+  if ($("mEqLoudVal")) $("mEqLoudVal").textContent = v.toFixed(1) + " dB";
+  if (M_EQ) { M_EQ.loudnessDb = v; M_EQ.preset = "custom"; M_EQ.enabled = true; }
+  mEqSched({ enabled: true, loudnessDb: v });
+}
+function mEqRender() {
+  var d = M_EQ; if (!d) return;
+  if ($("mSwEq")) $("mSwEq").setAttribute("aria-checked", d.enabled ? "true" : "false");
+  var ps = d.presets || [], pName = d.preset === "custom" ? "自定义" : d.preset;
+  var pDesc = "已手动微调均衡曲线或低音/响度参数。";
+  for (var i = 0; i < ps.length; i++) {
+    if (ps[i].id === d.preset) { pName = ps[i].name; pDesc = ps[i].desc || ""; break; }
+  }
+  if ($("btnPlayEq")) {
+    $("btnPlayEq").classList.toggle("pri", !!d.enabled);
+    $("btnPlayEq").textContent = d.enabled ? ("音效:" + pName.slice(0, 4)) : "音效";
+  }
+  var sup = d.supported || {}, tags = [];
+  if (sup.eq) tags.push("NXP EQ");
+  if (sup.bass) tags.push("动态低音");
+  if (sup.loudness) tags.push("响度增强");
+  if ($("mEqBadges")) $("mEqBadges").textContent = (d.enabled ? ("当前：" + pName) : "已关闭（原声直通）") + (tags.length ? (" · " + tags.join("/")) : "");
+  if ($("mEqDesc")) $("mEqDesc").textContent = pDesc;
+  if ($("mEqPresets")) {
+    $("mEqPresets").innerHTML = ps.map(function (p) {
+      var act = (d.preset === p.id) && (p.id === "off" ? !d.enabled : d.enabled);
+      return '<button type="button" class="chip-btn' + (act ? ' on' : '') + '" style="'
+        + (act ? 'background:var(--acc-soft);color:var(--acc);border-color:var(--acc);' : '')
+        + '" onclick="mEqPreset(\'' + esc(p.id) + '\')">' + esc(p.name) + '</button>';
+    }).join("");
+  }
+  var minDb = (d.minDb != null) ? d.minDb : -12, maxDb = (d.maxDb != null) ? d.maxDb : 12;
+  if ($("mEqRange")) $("mEqRange").textContent = minDb + " ~ +" + maxDb + " dB";
+  if ($("mEqBands")) {
+    var bs = d.bands || [];
+    $("mEqBands").innerHTML = bs.map(function (b, idx) {
+      var db = parseFloat(b.db) || 0;
+      return '<div class="eq-row">'
+        + '<span class="eq-frq">' + esc(b.label || (b.freqHz + "Hz")) + '</span>'
+        + '<input type="range" class="rslider" min="' + minDb + '" max="' + maxDb + '" step="0.5" value="' + db + '"'
+        + (sup.eq === false ? ' disabled' : '') + ' oninput="mEqBandInput(' + idx + ',this.value)">'
+        + '<span class="eq-val" id="mEqBv_' + idx + '">' + esc(mEqFmtDb(db)) + '</span></div>';
+    }).join("");
+  }
+  if ($("mEqBassRg")) { $("mEqBassRg").value = d.bassPct || 0; $("mEqBassRg").disabled = (sup.bass === false); }
+  if ($("mEqBassVal")) $("mEqBassVal").textContent = (d.bassPct || 0) + "%";
+  if ($("mEqLoudRg")) { $("mEqLoudRg").value = d.loudnessDb || 0; $("mEqLoudRg").disabled = (sup.loudness === false); }
+  if ($("mEqLoudVal")) $("mEqLoudVal").textContent = (parseFloat(d.loudnessDb) || 0).toFixed(1) + " dB";
+  if ($("mEqErr")) {
+    if (d.err) { $("mEqErr").style.display = "block"; $("mEqErr").textContent = "底层提示：" + d.err; }
+    else { $("mEqErr").style.display = "none"; }
+  }
+  var engs = d.engines || [];
+  if ($("mEqEngSum")) $("mEqEngSum").textContent = "本机已注册底层音效引擎（" + engs.length + "）";
+  if ($("mEqEngines")) {
+    $("mEqEngines").innerHTML = engs.length ? engs.map(function (e) {
+      return '<div>• <b>' + esc(e.name || "—") + '</b>' + (e.impl ? (' — ' + esc(e.impl)) : '') + '</div>';
+    }).join("") : "未检测到已注册引擎";
+  }
+}
+setTimeout(function () { mEqLoad(true); }, 1200);
 </script>
 </body>
 </html>

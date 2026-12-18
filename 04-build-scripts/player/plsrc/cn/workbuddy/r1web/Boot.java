@@ -89,6 +89,11 @@ public final class Boot {
                         log("home init 失败: " + t);
                     }
                     try {
+                        EqSvc.init(app);
+                    } catch (Throwable t) {
+                        log("eq init 失败: " + t);
+                    }
+                    try {
                         // 蓝牙广播 + A2DP sink 代理（蓝牙开着才会拿到代理，
                         // 之后 STATE_ON 广播里还会再试一次）
                         Bt.init(app);
