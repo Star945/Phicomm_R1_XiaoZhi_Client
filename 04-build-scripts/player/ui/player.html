@@ -757,6 +757,7 @@ dialog.msw-dlg::backdrop{
                 <button class="btn" onclick="act('reload')">重载索引</button>
                 <button class="btn" onclick="act('status')">播放在哪</button>
                 <button class="btn" id="bLrc" onclick="toggleLrc()">歌词</button>
+                <button class="btn" id="bSpeed" onclick="openSpeedModal()" title="倍速播放（仅 ExoPlayer 引擎支持）">1.0x</button>
                 <a class="btn" href="/m?clock=1" style="text-decoration:none" title="进入 R1 DeskView 全屏桌搭（机械表盘 / 歌词 / 番茄钟 / 天气 / 15灯环）">🖥️ 桌搭</a>
               </div>
             </div>
@@ -2192,11 +2193,12 @@ function tickPos() {
     if (QRADIO) { POS_NEXT = 0; return; }
     if (PH !== "playing" || !MI) { POS_NEXT = 0; return; }
     var now = Date.now();
-    if (!POS_NEXT) POS_NEXT = now + 1000;
+    var stepMs = Math.max(400, Math.round(1000 / ((SPEED_OK && SPEED_VAL > 0) ? SPEED_VAL : 1.0)));
+    if (!POS_NEXT) POS_NEXT = now + stepMs;
     if (now >= POS_NEXT) {
       POS_SEC++;
-      POS_NEXT += 1000;
-      if (POS_NEXT <= now) POS_NEXT = now + 1000;   // 睡过头了也只补一格，别连跳
+      POS_NEXT += stepMs;
+      if (POS_NEXT <= now) POS_NEXT = now + stepMs;   // 睡过头了也只补一格，别连跳
     }
     if (POS_DUR > 0) {
       var top = Math.floor(POS_DUR / 1000);
@@ -5486,6 +5488,12 @@ function load() {
     var actv = S.activation || {};
     /* pl-1.6.24：当前播放引擎（exo / mp）—— 设置页那颗按钮回显 */
     if (s.engine) { ENG = String(s.engine); renderEngine(); }
+    SPEED_OK = (s.speedSupported !== false) && (ENG !== "mp");
+    if (!SPEED_OK) { SPEED_VAL = 1.0; }
+    else if (typeof s.speed === "number" && s.speed >= 0.5 && s.speed <= 2.0 && Date.now() > SPEED_LOCK) {
+      SPEED_VAL = Math.round(s.speed * 100) / 100;
+    }
+    renderSpeedBtn();
     /* pl-1.6.9（二）：列表元数据里的时长（"03:38"）—— 真实总时长出来之前先顶上，
        这样在线歌在缓冲的那十几秒里，卡片也已经写着这首歌有多长。 */
     MDUR = m.curDuration || "";
@@ -8688,6 +8696,74 @@ function haRunScene(idx) {
     toast((o && o.msg) || ("已触发「" + sc.name + "」"));
     setTimeout(function () { haLoad(1); }, 800);
   })["catch"](function () { toast("触发失败"); });
+}
+/* ---------- R1 播放倍速（仅 ExoPlayer 支持，老 MediaPlayer 自动禁用） ---------- */
+var SPEED_VAL = 1.0, SPEED_OK = true, SPEED_LOCK = 0;
+var SPEED_OPTS = [0.75, 0.9, 1.0, 1.25, 1.5, 1.75, 2.0];
+function fmtSpeedVal(v) {
+  var n = Math.round((parseFloat(v) || 1.0) * 100) / 100;
+  return (n === Math.floor(n) ? (n + ".0") : String(n)) + "x";
+}
+function renderSpeedBtn() {
+  var b = $("bSpeed");
+  if (!b) return;
+  if (!SPEED_OK) {
+    b.textContent = "1.0x";
+    b.className = "btn";
+    b.style.opacity = "0.45";
+    b.title = "老版 MediaPlayer 引擎不支持倍速播放，请在「设置」切回 ExoPlayer";
+    return;
+  }
+  b.style.opacity = "";
+  b.textContent = fmtSpeedVal(SPEED_VAL);
+  b.className = "btn" + (Math.abs(SPEED_VAL - 1.0) > 0.01 ? " pri" : "");
+  b.title = "播放倍速（当前 " + fmtSpeedVal(SPEED_VAL) + "，仅 ExoPlayer 生效）";
+}
+function closeSpeedModal() {
+  var ov = $("spOv");
+  if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+}
+function openSpeedModal() {
+  if (!SPEED_OK) {
+    toast("老版 MediaPlayer 引擎不支持倍速播放，请先在「设置」切回 ExoPlayer");
+    return;
+  }
+  closeSpeedModal();
+  var ov = document.createElement("div");
+  ov.id = "spOv";
+  ov.className = "modal-ov";
+  ov.onclick = function (e) { if (e.target === ov) closeSpeedModal(); };
+  var btns = SPEED_OPTS.map(function (v) {
+    var on = Math.abs(SPEED_VAL - v) < 0.01;
+    return '<button class="btn' + (on ? ' pri' : '') + '" onclick="pickSpeed(' + v + ')">' + fmtSpeedVal(v) + '</button>';
+  }).join("");
+  ov.innerHTML = '<div class="modal">'
+    + '<div class="modal-t">播放倍速（ExoPlayer 变速不变调）</div>'
+    + '<div class="modal-b">适用于本地有声书、在线有声书、播客与音乐；切换曲目自动保持当前倍速。切回老版 MediaPlayer 时会自动禁用并恢复 1.0x。</div>'
+    + '<div class="btns" style="margin:10px 0">' + btns + '</div>'
+    + '<div class="modal-foot"><button class="btn" onclick="pickSpeed(1.0)">恢复 1.0x</button>'
+    + '<button class="btn" onclick="closeSpeedModal()">关闭</button></div>'
+    + '</div>';
+  document.body.appendChild(ov);
+}
+function pickSpeed(v) {
+  if (!SPEED_OK) { toast("老版 MediaPlayer 引擎不支持倍速播放"); closeSpeedModal(); return; }
+  SPEED_VAL = Math.round(v * 100) / 100;
+  SPEED_LOCK = Date.now() + 2500;
+  renderSpeedBtn();
+  closeSpeedModal();
+  if (DEMO) { toast("演示：倍速已设为 " + fmtSpeedVal(SPEED_VAL)); return; }
+  fetch("/api/act?op=speed&v=" + encodeURIComponent(String(SPEED_VAL)))
+    .then(function (r) { return r.json(); })
+    .then(function (o) {
+      if (o && o.ok === false) {
+        SPEED_LOCK = 0;
+        toast(o.msg || "倍速设置失败");
+        load();
+      } else {
+        toast((o && o.msg) || ("倍速已设为 " + fmtSpeedVal(SPEED_VAL)));
+      }
+    })["catch"](function () { toast("倍速设置请求失败"); });
 }
 /* ---------- R1 原生全局音效与均衡器 ---------- */
 var EQ_S = null, EQ_TMR = null;

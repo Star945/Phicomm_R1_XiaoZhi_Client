@@ -1504,6 +1504,27 @@ public final class WebSrv {
                 }
                 return jsonOk(true, PCtl.setEngine(v));
             }
+            /* 倍速播放控制（0.5x ~ 2.0x，仅 ExoPlayer 生效；切回老 MediaPlayer 硬拒绝） */
+            if ("speed".equals(op)) {
+                String v = q.get("v");
+                if (v == null || v.length() == 0) {
+                    return jsonOk(true, PCtl.speedSupported()
+                            ? ("当前倍速：" + PCtl.fmtSpeed(PCtl.speedPct()))
+                            : "当前为老版 MediaPlayer 引擎，不支持倍速播放");
+                }
+                float sp;
+                try {
+                    sp = Float.parseFloat(v.replace("x", "").replace("X", "").trim());
+                } catch (Throwable t) {
+                    return jsonOk(false, "倍速格式无效：" + v);
+                }
+                String r = PCtl.setSpeed(sp);
+                boolean ok = !r.startsWith("ERR");
+                if (ok) {
+                    ssePush();
+                }
+                return jsonOk(ok, r);
+            }
             /* ★ pl-1.6.28：七彩氛围灯 —— 灯就长在 player 里（LedLight），
                所以这个开关**必须由 player 自己收**，不能反代到 device
                （device 那套走消息总线 what=4，只管「氛围灯总开关」；
@@ -2006,6 +2027,8 @@ public final class WebSrv {
             o.put("ready", PCtl.ready());
             /* pl-1.6.24：当前播放引擎（exo / mp）—— 页面「播放引擎」按钮回显用 */
             o.put("engine", PCtl.engine());
+            o.put("speed", PCtl.speed());
+            o.put("speedSupported", PCtl.speedSupported());
             /* pl-1.6.28：七彩氛围灯（player 自己的开关，与 device 的「氛围灯总开关」是两回事） */
             o.put("amb7", Amb.isOn());
             /* pl-1.6.56：多彩换色间隔（ms）—— 页面「多彩速度」滑块回显用 */

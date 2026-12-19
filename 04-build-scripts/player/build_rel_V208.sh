@@ -1879,6 +1879,7 @@ chk "smali_build_$V/com/phicomm/speaker/player/model/DlnaPlayer2.smali" 'DLNA �
 #   （IPlayer$Stub 分派 → PlayerBinderWrapper$2 → AbsPlayer → NetPlayer4
 #    → MultiMediaPlayer.seek → MediaPlayer.seekTo）；客户端那半在 PCtl.seekTo()
 "$PY" patch_seek.py smali_build_$V || exit 1
+"$PY" patch_speed.py smali_build_$V || exit 1
 # pl-1.6.129：seek 未 prepare 直接拒绝 —— 不再 getDuration 抛 -38 把整条播放判死
 #   （续播守卫抢在 prepareAsync 回来之前拖一把 ⇒ MEDIA_PLAY_ERROR ⇒「只进队列不出声」）
 "$PY" patch_seek_guard.py smali_build_$V || exit 1

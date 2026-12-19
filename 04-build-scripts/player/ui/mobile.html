@@ -2320,6 +2320,7 @@ body.party-mode .shell{padding-bottom:28px}
         <div class="upnext-h">
           <span id="upNextTitle">接下来播放</span>
           <div class="upnext-acts">
+            <button type="button" class="upnext-lnk" id="btnPlaySpeed" onclick="openSpeedDlg()">1.0x</button>
             <button type="button" class="upnext-lnk" id="btnPlayEq" onclick="openEqDlg()">音效</button>
             <button type="button" class="upnext-lnk pri" onclick="act('random')">随便听</button>
             <button type="button" class="upnext-lnk" onclick="openQueue()">全部队列</button>
@@ -2945,6 +2946,22 @@ body.party-mode .shell{padding-bottom:28px}
       <summary id="mEqEngSum">本机已注册底层音效引擎</summary>
       <div id="mEqEngines" style="margin-top:4px;line-height:1.6">加载中…</div>
     </details>
+  </div>
+</dialog>
+
+<!-- 原生 <dialog>：播放倍速（仅 ExoPlayer 支持） -->
+<dialog id="dlgSpeed" class="sheet" closedby="any" aria-labelledby="dlgSpeedTitle">
+  <div class="sh-grab" aria-hidden="true"></div>
+  <div class="sh-head">
+    <h1 id="dlgSpeedTitle">播放倍速</h1>
+    <div style="display:flex;gap:6px">
+      <button type="button" class="btn sm" onclick="mPickSpeed(1.0)">恢复 1.0x</button>
+      <button type="button" class="btn sm" onclick="closeSheet('dlgSpeed')">完成</button>
+    </div>
+  </div>
+  <div class="sh-body">
+    <div class="note" style="margin:0 0 10px">ExoPlayer 2.18 变速不变调，听有声书/播客推荐 1.25x~1.5x；若切回老版 MediaPlayer 引擎会自动禁用并还原 1.0x。</div>
+    <div class="chip-row" id="mSpeedChips" style="gap:8px"></div>
   </div>
 </dialog>
 
@@ -3615,6 +3632,7 @@ function closeSheet(idOrEl) {
 var CUR_TAB = "play", S = {}, Q = { list: [], cur: -1, start: 0, total: 0 };
 var LX_RES = [], LIB_LOCAL = [], LIB_ON = [], FAV_LIST = [], RADIOS = [];
 var SEEK_DRAG = false, POS_MS = 0, DUR_MS = 0, POS_TS = 0, IS_PLAY = false, CUR_MODE = 2;
+var CUR_SPEED = 1.0, SPEED_OK = true;
 var VOL_STEP = 3, VOL_MAX = 15, VOL_DRAG = false;
 var LOCKS = { amb: 0, bt: 0, night: 0, alVol: 0, fav: 0, vol: 0, mode: 0, play: 0, audio: 0 };
 var LRC_LINES = [], LRC_KEY = "", LRC_OPEN = false, LRC_FS = false, LRC_LAST_IDX = -2, Q_TS = 0;
@@ -4262,7 +4280,7 @@ function updateHvLive() {
   var m = (S && S.music) || {}, sr = (S && S.sunrise) || DEMO_SR || {};
   var volPct = VOL_MAX > 0 ? Math.round((VOL_STEP / VOL_MAX) * 100) : 0;
   var tPct = Math.min(100, Math.max(14, Math.round((HV_DEV.temp - 20) * 1.4)));
-  var curPos = IS_PLAY && DUR_MS > 0 ? Math.min(DUR_MS, POS_MS + (Date.now() - POS_TS)) : POS_MS;
+  var curPos = IS_PLAY && DUR_MS > 0 ? Math.min(DUR_MS, POS_MS + (Date.now() - POS_TS) * CUR_SPEED) : POS_MS;
   var pSvg = IS_PLAY ? '<path d="M6.5 5h3.8v14H6.5zm7.2 0h3.8v14h-3.8z"/>' : '<path d="M8 5v14l11-7z"/>';
 
   if ($("deskStTxt")) {
@@ -4823,7 +4841,7 @@ function scrollBoxCenter(box, el, instant) {
 }
 function paintLrcActive(force, instant) {
   if (!LRC_LINES.length) return;
-  var now = IS_PLAY ? (POS_MS + (Date.now() - POS_TS)) : POS_MS, active = -1;
+  var now = IS_PLAY ? (POS_MS + (Date.now() - POS_TS) * CUR_SPEED) : POS_MS, active = -1;
   for (var i = 0; i < LRC_LINES.length; i++) if (LRC_LINES[i].t >= 0 && LRC_LINES[i].t <= now) active = i;
   if (!force && active === LRC_LAST_IDX) return;
   LRC_LAST_IDX = active;
@@ -5372,6 +5390,12 @@ function renderStatus(o) {
   }
 
   if (m.mode && now > (LOCKS.mode || 0)) { CUR_MODE = +m.mode; paintMode(); }
+  SPEED_OK = (o.speedSupported !== false) && (o.engine !== "mp");
+  if (!SPEED_OK) { CUR_SPEED = 1.0; }
+  else if (typeof o.speed === "number" && o.speed >= 0.5 && o.speed <= 2.0 && now > (LOCKS.speed || 0)) {
+    CUR_SPEED = Math.round(o.speed * 100) / 100;
+  }
+  paintSpeedBtn();
   DUR_MS = m.durMs || 0; POS_MS = m.posMs || 0; POS_TS = now;
   if (!SEEK_DRAG) paintTime(POS_MS, DUR_MS);
   if ((LRC_OPEN || LRC_FS) && m.curTitle) {
@@ -5937,7 +5961,7 @@ function paintTime(pos, dur) {
 }
 setInterval(function () {
   if (IS_PLAY && !SEEK_DRAG && DUR_MS > 0) {
-    paintTime(Math.min(DUR_MS, POS_MS + (Date.now() - POS_TS)), DUR_MS);
+    paintTime(Math.min(DUR_MS, POS_MS + (Date.now() - POS_TS) * CUR_SPEED), DUR_MS);
     if (LRC_OPEN || LRC_FS) paintLrcActive(false);
   }
   if (LRC_FS && LRC_CLK) {
@@ -6778,6 +6802,62 @@ function mEqRender() {
       return '<div>• <b>' + esc(e.name || "—") + '</b>' + (e.impl ? (' — ' + esc(e.impl)) : '') + '</div>';
     }).join("") : "未检测到已注册引擎";
   }
+}
+/* ---------- R1 播放倍速（仅 ExoPlayer 支持，老 MediaPlayer 自动禁用） ---------- */
+var M_SPEED_OPTS = [0.75, 0.9, 1.0, 1.25, 1.5, 1.75, 2.0];
+function mFmtSpeed(v) {
+  var n = Math.round((parseFloat(v) || 1.0) * 100) / 100;
+  return (n === Math.floor(n) ? (n + ".0") : String(n)) + "x";
+}
+function paintSpeedBtn() {
+  var b = $("btnPlaySpeed");
+  if (b) {
+    if (!SPEED_OK) {
+      b.textContent = "1.0x";
+      b.classList.remove("pri");
+      b.style.opacity = "0.42";
+    } else {
+      b.style.opacity = "";
+      b.textContent = mFmtSpeed(CUR_SPEED);
+      b.classList.toggle("pri", Math.abs(CUR_SPEED - 1.0) > 0.01);
+    }
+  }
+  var box = $("mSpeedChips");
+  if (box && $("dlgSpeed") && $("dlgSpeed").open) {
+    box.innerHTML = M_SPEED_OPTS.map(function (v) {
+      var on = Math.abs(CUR_SPEED - v) < 0.01;
+      return '<button type="button" class="chip-btn' + (on ? ' on' : '') + '" style="min-width:66px;text-align:center;'
+        + (on ? 'background:var(--acc-soft);color:var(--acc);border-color:var(--acc);' : '')
+        + '" onclick="mPickSpeed(' + v + ')">' + mFmtSpeed(v) + '</button>';
+    }).join("");
+  }
+}
+function openSpeedDlg() {
+  if (!SPEED_OK) {
+    toast("老版 MediaPlayer 引擎不支持倍速，请先在设置切回 ExoPlayer");
+    return;
+  }
+  openSheet("dlgSpeed");
+  paintSpeedBtn();
+}
+function mPickSpeed(v) {
+  if (!SPEED_OK) { toast("老版 MediaPlayer 引擎不支持倍速"); closeSheet("dlgSpeed"); return; }
+  CUR_SPEED = Math.round(v * 100) / 100;
+  LOCKS.speed = Date.now() + 2500;
+  paintSpeedBtn();
+  closeSheet("dlgSpeed");
+  if (DEMO) { toast("演示：倍速已设为 " + mFmtSpeed(CUR_SPEED)); return; }
+  fetch("/api/act?op=speed&v=" + encodeURIComponent(String(CUR_SPEED)))
+    .then(function (r) { return r.json(); })
+    .then(function (o) {
+      if (o && o.ok === false) {
+        LOCKS.speed = 0;
+        toast(o.msg || "倍速设置失败");
+        poll();
+      } else {
+        toast((o && o.msg) || ("倍速已设为 " + mFmtSpeed(CUR_SPEED)));
+      }
+    })["catch"](function () { toast("倍速设置失败"); });
 }
 setTimeout(function () { mEqLoad(true); }, 1200);
 </script>

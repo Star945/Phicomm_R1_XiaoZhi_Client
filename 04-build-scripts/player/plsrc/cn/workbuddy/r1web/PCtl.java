@@ -1080,6 +1080,9 @@ public final class PCtl {
          接线见 patch_seek.py：Stub 分派 → PlayerBinderWrapper$2 → AbsPlayer
          → NetPlayer4 → MultiMediaPlayer.seek → MediaPlayer.seekTo。 */
     private static final int TX_SEEK = 0x15;
+    private static final int TX_SPEED = 0x16;
+    private static volatile int sSpeedPct = 100;
+    private static volatile boolean sSpeedLoaded = false;
 
     /**
      * 摸到 :NetPlayer 进程里那个 AIDL 的 Binder。
@@ -1369,6 +1372,96 @@ public final class PCtl {
         }
     }
 
+    /** 当前播放引擎是否支持倍速（仅 ExoPlayer 2.18 支持，老版 MediaPlayer 硬屏蔽）。 */
+    public static boolean speedSupported() {
+        return !"mp".equals(engine());
+    }
+
+    /** 当前倍速百分比（50..200；切回老 MediaPlayer 时恒为 100）。 */
+    public static int speedPct() {
+        if (!speedSupported()) {
+            return 100;
+        }
+        if (!sSpeedLoaded && Boot.app != null) {
+            sSpeedLoaded = true;
+            try {
+                int saved = SPHelper.getIntValue(Boot.app, ExoSpeed.SP_KEY, 100);
+                sSpeedPct = ExoSpeed.clampPct(saved);
+            } catch (Throwable ignored) {}
+        }
+        return sSpeedPct;
+    }
+
+    public static float speed() {
+        return speedPct() / 100.0f;
+    }
+
+    public static String fmtSpeed(int pct) {
+        int a = pct / 100;
+        int b = pct % 100;
+        if (b == 0) return a + ".0x";
+        if (b % 10 == 0) return a + "." + (b / 10) + "x";
+        return a + "." + (b < 10 ? "0" : "") + b + "x";
+    }
+
+    /**
+     * 设置播放倍速（0.5x ~ 2.0x，仅 ExoPlayer 生效）。
+     * 切回老版 MediaPlayer 时直接拒绝，避免触发未知兼容性问题。
+     */
+    public static String setSpeed(float sp) {
+        if (!speedSupported()) {
+            return "ERR 老版 MediaPlayer 引擎不支持倍速播放，请先在设置中切回 ExoPlayer";
+        }
+        if (Float.isNaN(sp) || Float.isInfinite(sp)) {
+            return "ERR 非法倍速参数";
+        }
+        int pct = ExoSpeed.clampPct(Math.round(sp * 100.0f));
+        sSpeedPct = pct;
+        sSpeedLoaded = true;
+        if (Boot.app != null) {
+            try {
+                SPHelper.setIntValue(Boot.app, ExoSpeed.SP_KEY, pct);
+            } catch (Throwable ignored) {}
+        }
+        try {
+            EasyPlayer p = ep();
+            IBinder b = playerBinder();
+            if (b == null && p != null) {
+                Object online = field(p, "mOnlinePlayer");
+                if (online != null) {
+                    try {
+                        java.lang.reflect.Method cm = online.getClass().getMethod("connectRemoteService");
+                        cm.invoke(online);
+                    } catch (Throwable ignored) {}
+                    b = playerBinder();
+                }
+            }
+            if (b == null) {
+                return "OK 倍速已设为 " + fmtSpeed(pct) + "（播放服务启动后自动生效）";
+            }
+            Parcel data = Parcel.obtain();
+            Parcel reply = Parcel.obtain();
+            int ret;
+            try {
+                data.writeInterfaceToken(IPLAYER);
+                data.writeInt(pct);
+                b.transact(TX_SPEED, data, reply, 0);
+                reply.readException();
+                ret = reply.readInt();
+            } finally {
+                reply.recycle();
+                data.recycle();
+            }
+            if (ret < 0) {
+                return "OK 倍速已设为 " + fmtSpeed(pct) + "（将在 ExoPlayer 播放时生效）";
+            }
+            return "OK 倍速已设为 " + fmtSpeed(ret);
+        } catch (Throwable t) {
+            Boot.log("setSpeed: " + t);
+            return "ERR 设置倍速失败：" + t;
+        }
+    }
+
     /**
      * seek 通路自检串 —— 「拖了没反应」时一眼看出卡在哪一环：
      * ep / status / remote / binder 四段逐段报。
@@ -1565,6 +1658,13 @@ public final class PCtl {
                 return "ERR 还没绑到 Application";
             }
             SPHelper.setIntValue(Boot.app, ENG_KEY, "mp".equals(want) ? 1 : 0);
+            if ("mp".equals(want)) {
+                sSpeedPct = 100;
+                sSpeedLoaded = true;
+                try {
+                    SPHelper.setIntValue(Boot.app, ExoSpeed.SP_KEY, 100);
+                } catch (Throwable ignored) {}
+            }
         } catch (Throwable t) {
             return "ERR 写引擎开关失败：" + t;
         }
