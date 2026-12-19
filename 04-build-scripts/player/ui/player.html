@@ -1116,6 +1116,51 @@ dialog.msw-dlg::backdrop{
         </div>
 
         <div class="card">
+          <div class="ttl">ExoPlayer 智能动态音效（类杜比 PCM 处理器） <span class="hint" id="dspHint">轻量级 AudioProcessor · 仅 ExoPlayer 生效</span></div>
+          <div class="btns" id="dspPresets" style="margin-top:6px">
+            <button class="btn sm" onclick="dspPreset('off')">全部关闭</button>
+            <button class="btn sm" onclick="dspPreset('music')">音乐防破音</button>
+            <button class="btn sm pri" onclick="dspPreset('dolby')">类杜比动态</button>
+            <button class="btn sm" onclick="dspPreset('book')">听书加速（跳过静音）</button>
+          </div>
+          <div class="note" id="dspLockNote" style="display:none;color:var(--err,#d9534f)">当前为老版 MediaPlayer 引擎，ExoPlayer 动态音效已自动禁用（切回 ExoPlayer 后可用）。</div>
+          <div id="dspCtrlWrap" style="margin-top:8px">
+            <div class="row">
+              <div>
+                <div class="lb">动态响度拉平（Auto Leveler）</div>
+                <div class="ds">自动拉齐不同歌曲/播客忽大忽小的音量，内置 -52dBFS 噪声门不放大底噪</div>
+              </div>
+              <div class="btns" id="dspLvBtns" style="flex:none">
+                <button class="btn sm" data-lv="0" onclick="dspSet({leveler:0})">关</button>
+                <button class="btn sm" data-lv="1" onclick="dspSet({leveler:1})">轻度</button>
+                <button class="btn sm" data-lv="2" onclick="dspSet({leveler:2})">标准</button>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="lb">防破音软限幅（Soft Limiter）</div>
+                <div class="ds">在 -2.1dBFS 处平滑压峰，叠加 EQ 与低音增强时大音量也不削波破音</div>
+              </div>
+              <div class="sw" id="swDspLim" onclick="dspToggle('limiter')"></div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="lb">清晰空气感（Clarity）</div>
+                <div class="ds">极轻一阶高架滤波，改善闷糊老歌与有声书人声细节</div>
+              </div>
+              <div class="sw" id="swDspClr" onclick="dspToggle('clarity')"></div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="lb">听书跳过静音（Skip Silence）</div>
+                <div class="ds">ExoPlayer 原生跳过长停顿，配合倍速听有声书/播客效率翻倍</div>
+              </div>
+              <div class="sw" id="swDspSkip" onclick="dspToggle('skipSilence')"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
           <div class="ttl">本机已注册底层音效引擎 <span class="hint" id="eqEngStat">实时查询 AudioEffect.queryEffects()</span></div>
           <div id="eqEngines" class="note" style="margin-top:6px">加载中…</div>
         </div>
@@ -7747,7 +7792,7 @@ function devSub(k) {
   }
   if (k === "net") { try { loadBt(); loadSvc(); } catch (e) {} }
   if (k === "home") { try { haLoad(0); } catch (e) {} }
-  if (k === "eq") { try { eqLoad(); } catch (e) {} }
+  if (k === "eq") { try { eqLoad(); dspLoad(); } catch (e) {} }
   if (k === "maint") { try { loadDev(1); } catch (e) {} }
   if (k === "log") { try { loadLog(); } catch (e) {} }
 }
@@ -8936,6 +8981,85 @@ function eqRender() {
       }).join("");
     }
   }
+}
+/* ---------- ExoPlayer 智能动态音效（/api/dsp） ---------- */
+var DSP_S = null;
+function dspLoad() {
+  if (DEMO) {
+    if (!DSP_S) DSP_S = { ok: true, supported: true, leveler: 2, limiter: true, clarity: true, skipSilence: false };
+    dspRender();
+    return;
+  }
+  fetch("/api/dsp").then(function (r) { return r.json(); }).then(function (o) {
+    if (o) { DSP_S = o; dspRender(); }
+  })["catch"](function () {});
+}
+function dspSet(payload, msg) {
+  if (DSP_S && DSP_S.supported === false) {
+    toast("老版 MediaPlayer 引擎不支持动态音效，请先在「设置」切回 ExoPlayer");
+    return;
+  }
+  if (DEMO) {
+    if (!DSP_S) dspLoad();
+    if (payload.preset === "off") { DSP_S.leveler = 0; DSP_S.limiter = false; DSP_S.clarity = false; DSP_S.skipSilence = false; }
+    else if (payload.preset === "music") { DSP_S.leveler = 1; DSP_S.limiter = true; DSP_S.clarity = false; DSP_S.skipSilence = false; }
+    else if (payload.preset === "dolby") { DSP_S.leveler = 2; DSP_S.limiter = true; DSP_S.clarity = true; DSP_S.skipSilence = false; }
+    else if (payload.preset === "book") { DSP_S.leveler = 2; DSP_S.limiter = true; DSP_S.clarity = true; DSP_S.skipSilence = true; }
+    else {
+      if (payload.leveler != null) DSP_S.leveler = payload.leveler;
+      if (payload.limiter != null) DSP_S.limiter = !!payload.limiter;
+      if (payload.clarity != null) DSP_S.clarity = !!payload.clarity;
+      if (payload.skipSilence != null) DSP_S.skipSilence = !!payload.skipSilence;
+    }
+    dspRender();
+    toast("演示：" + (msg || "动态音效已更新"));
+    return;
+  }
+  fetch("/api/dsp", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    if (o) {
+      DSP_S = o;
+      dspRender();
+      toast(o.msg || msg || "动态音效已生效");
+    }
+  })["catch"](function () { toast("动态音效设置失败"); });
+}
+function dspToggle(key) {
+  if (!DSP_S) return;
+  var p = {};
+  p[key] = !DSP_S[key];
+  dspSet(p);
+}
+function dspPreset(name) {
+  var labels = { off: "已关闭动态音效", music: "已切到「音乐防破音」", dolby: "已切到「类杜比动态」", book: "已切到「听书加速」" };
+  dspSet({ preset: name }, labels[name] || "已切换动态预设");
+}
+function dspRender() {
+  var d = DSP_S; if (!d) return;
+  var sup = d.supported !== false;
+  if ($("dspLockNote")) $("dspLockNote").style.display = sup ? "none" : "block";
+  if ($("dspCtrlWrap")) $("dspCtrlWrap").style.opacity = sup ? "" : "0.45";
+  if ($("dspPresets")) $("dspPresets").style.opacity = sup ? "" : "0.45";
+  var onTags = [];
+  if (d.leveler === 1) onTags.push("轻度拉平");
+  else if (d.leveler === 2) onTags.push("标准拉平");
+  if (d.limiter) onTags.push("软限幅");
+  if (d.clarity) onTags.push("空气感");
+  if (d.skipSilence) onTags.push("跳过静音");
+  if ($("dspHint")) {
+    $("dspHint").textContent = !sup ? "已禁用（老版 MediaPlayer）"
+      : (onTags.length ? ("已开 · " + onTags.join(" + ")) : "全部关闭（零 CPU 直通）");
+  }
+  var lvBtns = document.querySelectorAll("#dspLvBtns button");
+  for (var i = 0; i < lvBtns.length; i++) {
+    var v = parseInt(lvBtns[i].getAttribute("data-lv"), 10);
+    lvBtns[i].className = "btn sm" + (sup && d.leveler === v ? " pri" : "");
+  }
+  if ($("swDspLim")) $("swDspLim").className = "sw" + (sup && d.limiter ? " on" : "");
+  if ($("swDspClr")) $("swDspClr").className = "sw" + (sup && d.clarity ? " on" : "");
+  if ($("swDspSkip")) $("swDspSkip").className = "sw" + (sup && d.skipSilence ? " on" : "");
 }
 setTimeout(function () { loadContentCfg(); loadHaCfg(); pcNoteRender(); syncPcExtras(); }, 700);
 </script>

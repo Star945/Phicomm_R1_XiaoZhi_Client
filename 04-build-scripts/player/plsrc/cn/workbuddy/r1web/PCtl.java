@@ -1081,8 +1081,11 @@ public final class PCtl {
          → NetPlayer4 → MultiMediaPlayer.seek → MediaPlayer.seekTo。 */
     private static final int TX_SEEK = 0x15;
     private static final int TX_SPEED = 0x16;
+    private static final int TX_DSP = 0x17;
     private static volatile int sSpeedPct = 100;
     private static volatile boolean sSpeedLoaded = false;
+    private static volatile int sDspFlags = 0;
+    private static volatile boolean sDspLoaded = false;
 
     /**
      * 摸到 :NetPlayer 进程里那个 AIDL 的 Binder。
@@ -1462,6 +1465,72 @@ public final class PCtl {
         }
     }
 
+    /** 当前 ExoPlayer 自定义 DSP 标志位（切回老 MediaPlayer 恒为 0）。 */
+    public static int dspFlags() {
+        if (!speedSupported()) {
+            return 0;
+        }
+        if (!sDspLoaded && Boot.app != null) {
+            sDspLoaded = true;
+            try {
+                sDspFlags = R1Dsp.sanitizeFlags(SPHelper.getIntValue(Boot.app, R1Dsp.SP_KEY, 0));
+            } catch (Throwable ignored) {}
+        }
+        return sDspFlags;
+    }
+
+    /** 下发 ExoPlayer 自定义 DSP 标志位（动态响度拉平 / 软限幅 / 空气感 / 跳过静音）。 */
+    public static String setDspFlags(int rawFlags) {
+        if (!speedSupported()) {
+            return "ERR 老版 MediaPlayer 引擎不支持 ExoPlayer 动态音效，请先在设置切回 ExoPlayer";
+        }
+        int f = R1Dsp.sanitizeFlags(rawFlags);
+        sDspFlags = f;
+        sDspLoaded = true;
+        if (Boot.app != null) {
+            try {
+                SPHelper.setIntValue(Boot.app, R1Dsp.SP_KEY, f);
+            } catch (Throwable ignored) {}
+        }
+        try {
+            EasyPlayer p = ep();
+            IBinder b = playerBinder();
+            if (b == null && p != null) {
+                Object online = field(p, "mOnlinePlayer");
+                if (online != null) {
+                    try {
+                        java.lang.reflect.Method cm = online.getClass().getMethod("connectRemoteService");
+                        cm.invoke(online);
+                    } catch (Throwable ignored) {}
+                    b = playerBinder();
+                }
+            }
+            if (b == null) {
+                return "OK 动态音效已保存（播放服务启动后自动生效）";
+            }
+            Parcel data = Parcel.obtain();
+            Parcel reply = Parcel.obtain();
+            int ret;
+            try {
+                data.writeInterfaceToken(IPLAYER);
+                data.writeInt(f);
+                b.transact(TX_DSP, data, reply, 0);
+                reply.readException();
+                ret = reply.readInt();
+            } finally {
+                reply.recycle();
+                data.recycle();
+            }
+            if (ret < 0) {
+                return "OK 动态音效已保存（将在 ExoPlayer 播放时生效）";
+            }
+            return "OK 动态音效已实时生效";
+        } catch (Throwable t) {
+            Boot.log("setDspFlags: " + t);
+            return "ERR 设置动态音效失败：" + t;
+        }
+    }
+
     /**
      * seek 通路自检串 —— 「拖了没反应」时一眼看出卡在哪一环：
      * ep / status / remote / binder 四段逐段报。
@@ -1661,8 +1730,11 @@ public final class PCtl {
             if ("mp".equals(want)) {
                 sSpeedPct = 100;
                 sSpeedLoaded = true;
+                sDspFlags = 0;
+                sDspLoaded = true;
                 try {
                     SPHelper.setIntValue(Boot.app, ExoSpeed.SP_KEY, 100);
+                    SPHelper.setIntValue(Boot.app, R1Dsp.SP_KEY, 0);
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable t) {

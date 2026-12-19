@@ -58,6 +58,7 @@ public final class ExoSpeed {
                         sSpeedPct = 100;
                         return;
                     }
+                    R1Dsp.maybeLoadSp(ctx);
                     int saved = SPHelper.getIntValue(ctx, SP_KEY, 100);
                     if (saved >= MIN_PCT && saved <= MAX_PCT) {
                         sSpeedPct = saved;
@@ -77,6 +78,9 @@ public final class ExoSpeed {
             if (pct != 100) {
                 applyToOne(exoMediaPlayer, pct / 100.0f);
             }
+            if (R1Dsp.skipSilenceEnabled()) {
+                applySkipSilenceToOne(exoMediaPlayer, true);
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -88,6 +92,9 @@ public final class ExoSpeed {
             int pct = sSpeedPct;
             if (pct != 100) {
                 applyToOne(exoMediaPlayer, pct / 100.0f);
+            }
+            if (R1Dsp.skipSilenceEnabled()) {
+                applySkipSilenceToOne(exoMediaPlayer, true);
             }
         } catch (Throwable ignored) {}
     }
@@ -116,6 +123,51 @@ public final class ExoSpeed {
             applyToOne(targets.get(i), speed);
         }
         return pct;
+    }
+
+    /** 向所有存活的 ExoMediaPlayer 线程安全地切换原生「跳过静音」。 */
+    public static void applySkipSilence(Object multiExoPlayer, boolean enabled) {
+        try {
+            if (multiExoPlayer != null) {
+                collectFromMultiExo(multiExoPlayer);
+            }
+        } catch (Throwable ignored) {}
+        List<Object> targets = snapshotInstances();
+        for (int i = 0; i < targets.size(); i++) {
+            applySkipSilenceToOne(targets.get(i), enabled);
+        }
+    }
+
+    private static void applySkipSilenceToOne(final Object exoMediaPlayer, final boolean enabled) {
+        if (exoMediaPlayer == null) return;
+        Runnable task = new Runnable() {
+            public void run() {
+                try {
+                    Field pf = findField(exoMediaPlayer.getClass(), "player");
+                    Object exo = (pf != null) ? pf.get(exoMediaPlayer) : null;
+                    if (exo != null) {
+                        Method m = exo.getClass().getMethod("setSkipSilenceEnabled", boolean.class);
+                        m.invoke(exo, Boolean.valueOf(enabled));
+                    }
+                } catch (Throwable ignored) {}
+            }
+        };
+        try {
+            Field hf = findField(exoMediaPlayer.getClass(), "playerHandler");
+            Object hObj = (hf != null) ? hf.get(exoMediaPlayer) : null;
+            if (hObj instanceof Handler) {
+                Handler h = (Handler) hObj;
+                if (h.getLooper() == Looper.myLooper()) {
+                    task.run();
+                } else {
+                    h.post(task);
+                }
+                return;
+            }
+        } catch (Throwable ignored) {}
+        try {
+            new Handler(Looper.getMainLooper()).post(task);
+        } catch (Throwable ignored) {}
     }
 
     private static void collectFromMultiExo(Object multiExo) {

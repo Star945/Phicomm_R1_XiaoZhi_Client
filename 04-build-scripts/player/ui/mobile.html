@@ -2942,6 +2942,38 @@ body.party-mode .shell{padding-bottom:28px}
       <input type="range" class="rslider" id="mEqLoudRg" min="0" max="10" step="0.5" value="0" oninput="mEqLoudInput(this.value)" aria-label="响度增强增益">
     </div>
     <div class="note" id="mEqErr" style="display:none;color:var(--err,#ef4444)"></div>
+    <div class="eq-sec">
+      <div class="eq-sec-h"><span>ExoPlayer 智能动态音效（类杜比）</span><span style="font-size:11px;color:var(--tx3)" id="mDspStat">直通</span></div>
+      <div class="chip-row" id="mDspPresets" style="margin-bottom:8px">
+        <button type="button" class="chip-btn" onclick="mDspPreset('off')">关闭</button>
+        <button type="button" class="chip-btn" onclick="mDspPreset('music')">防破音</button>
+        <button type="button" class="chip-btn" onclick="mDspPreset('dolby')">类杜比动态</button>
+        <button type="button" class="chip-btn" onclick="mDspPreset('book')">听书跳过静音</button>
+      </div>
+      <div class="note" id="mDspLock" style="display:none;color:var(--err,#ef4444);margin:0 0 6px">当前为老版 MediaPlayer 引擎，智能动态音效已禁用（切回 ExoPlayer 后可用）。</div>
+      <div id="mDspWrap">
+        <div class="row">
+          <div class="r-tx"><div class="r-lb">动态响度拉平</div><div class="r-ds">拉齐忽大忽小的歌曲/播客音量</div></div>
+          <div style="display:flex;gap:4px;flex:none" id="mDspLv">
+            <button type="button" class="btn sm" data-lv="0" onclick="mDspSet({leveler:0})">关</button>
+            <button type="button" class="btn sm" data-lv="1" onclick="mDspSet({leveler:1})">轻</button>
+            <button type="button" class="btn sm" data-lv="2" onclick="mDspSet({leveler:2})">标</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="r-tx"><div class="r-lb">防破音软限幅</div><div class="r-ds">大音量/重低音平滑压峰不爆音</div></div>
+          <button type="button" class="sw" id="mSwDspLim" role="switch" aria-checked="false" aria-label="防破音软限幅" onclick="mDspToggle('limiter')"></button>
+        </div>
+        <div class="row">
+          <div class="r-tx"><div class="r-lb">清晰空气感</div><div class="r-ds">轻度提亮人声与老歌细节</div></div>
+          <button type="button" class="sw" id="mSwDspClr" role="switch" aria-checked="false" aria-label="清晰空气感" onclick="mDspToggle('clarity')"></button>
+        </div>
+        <div class="row">
+          <div class="r-tx"><div class="r-lb">听书跳过静音</div><div class="r-ds">自动跳过长停顿，配合倍速更爽</div></div>
+          <button type="button" class="sw" id="mSwDspSkip" role="switch" aria-checked="false" aria-label="听书跳过静音" onclick="mDspToggle('skipSilence')"></button>
+        </div>
+      </div>
+    </div>
     <details class="eq-eng">
       <summary id="mEqEngSum">本机已注册底层音效引擎</summary>
       <div id="mEqEngines" style="margin-top:4px;line-height:1.6">加载中…</div>
@@ -6651,6 +6683,7 @@ function mEqFmtDb(v) {
 function openEqDlg() {
   openSheet("dlgEq");
   mEqLoad(false);
+  mDspLoad();
 }
 function mEqLoad(silent) {
   if (DEMO) {
@@ -6858,6 +6891,78 @@ function mPickSpeed(v) {
         toast((o && o.msg) || ("倍速已设为 " + mFmtSpeed(CUR_SPEED)));
       }
     })["catch"](function () { toast("倍速设置失败"); });
+}
+/* ---------- ExoPlayer 智能动态音效（/m） ---------- */
+var M_DSP = null;
+function mDspLoad() {
+  if (DEMO) {
+    if (!M_DSP) M_DSP = { ok: true, supported: true, leveler: 2, limiter: true, clarity: true, skipSilence: false };
+    mDspRender();
+    return;
+  }
+  fetch("/api/dsp").then(function (r) { return r.json(); }).then(function (o) {
+    if (o) { M_DSP = o; mDspRender(); }
+  })["catch"](function () {});
+}
+function mDspSet(payload, msg) {
+  if (M_DSP && M_DSP.supported === false) {
+    toast("老版 MediaPlayer 引擎不支持动态音效，请先切回 ExoPlayer");
+    return;
+  }
+  if (DEMO) {
+    if (!M_DSP) mDspLoad();
+    if (payload.preset === "off") { M_DSP.leveler = 0; M_DSP.limiter = false; M_DSP.clarity = false; M_DSP.skipSilence = false; }
+    else if (payload.preset === "music") { M_DSP.leveler = 1; M_DSP.limiter = true; M_DSP.clarity = false; M_DSP.skipSilence = false; }
+    else if (payload.preset === "dolby") { M_DSP.leveler = 2; M_DSP.limiter = true; M_DSP.clarity = true; M_DSP.skipSilence = false; }
+    else if (payload.preset === "book") { M_DSP.leveler = 2; M_DSP.limiter = true; M_DSP.clarity = true; M_DSP.skipSilence = true; }
+    else {
+      if (payload.leveler != null) M_DSP.leveler = payload.leveler;
+      if (payload.limiter != null) M_DSP.limiter = !!payload.limiter;
+      if (payload.clarity != null) M_DSP.clarity = !!payload.clarity;
+      if (payload.skipSilence != null) M_DSP.skipSilence = !!payload.skipSilence;
+    }
+    mDspRender();
+    toast("演示：" + (msg || "动态音效已更新"));
+    return;
+  }
+  fetch("/api/dsp", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  }).then(function (r) { return r.json(); }).then(function (o) {
+    if (o) { M_DSP = o; mDspRender(); toast(o.msg || msg || "动态音效已生效"); }
+  })["catch"](function () { toast("动态音效调节失败"); });
+}
+function mDspToggle(key) {
+  if (!M_DSP) return;
+  var p = {};
+  p[key] = !M_DSP[key];
+  mDspSet(p);
+}
+function mDspPreset(name) {
+  var m = { off: "已关闭动态音效", music: "已切到防破音", dolby: "已切到类杜比动态", book: "已切到听书加速" };
+  mDspSet({ preset: name }, m[name] || "已切换");
+}
+function mDspRender() {
+  var d = M_DSP; if (!d) return;
+  var sup = d.supported !== false;
+  if ($("mDspLock")) $("mDspLock").style.display = sup ? "none" : "block";
+  if ($("mDspWrap")) $("mDspWrap").style.opacity = sup ? "" : "0.42";
+  if ($("mDspPresets")) $("mDspPresets").style.opacity = sup ? "" : "0.42";
+  var tags = [];
+  if (d.leveler === 1) tags.push("轻拉平");
+  else if (d.leveler === 2) tags.push("类杜比");
+  if (d.limiter) tags.push("软限幅");
+  if (d.clarity) tags.push("空气感");
+  if (d.skipSilence) tags.push("跳静音");
+  if ($("mDspStat")) $("mDspStat").textContent = !sup ? "需Exo" : (tags.length ? tags.join("·") : "直通");
+  var lvs = document.querySelectorAll("#mDspLv button");
+  for (var i = 0; i < lvs.length; i++) {
+    var v = parseInt(lvs[i].getAttribute("data-lv"), 10);
+    lvs[i].className = "btn sm" + (sup && d.leveler === v ? " pri" : "");
+  }
+  if ($("mSwDspLim")) $("mSwDspLim").setAttribute("aria-checked", (sup && d.limiter) ? "true" : "false");
+  if ($("mSwDspClr")) $("mSwDspClr").setAttribute("aria-checked", (sup && d.clarity) ? "true" : "false");
+  if ($("mSwDspSkip")) $("mSwDspSkip").setAttribute("aria-checked", (sup && d.skipSilence) ? "true" : "false");
 }
 setTimeout(function () { mEqLoad(true); }, 1200);
 </script>

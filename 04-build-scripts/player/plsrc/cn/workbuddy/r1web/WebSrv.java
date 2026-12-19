@@ -366,6 +366,10 @@ public final class WebSrv {
             routeEq(os, q, body);
             return;
         }
+        if (path.equals("/api/dsp")) {
+            routeDsp(os, q, body);
+            return;
+        }
         /* ★★ 设备状态（CPU/内存/温度/存储/进程）—— 本地采集，不依赖小智。
            不塞进 /api/status：CPU 要睡 250ms 取两次 /proc/stat，
            status 是 8s 一轮的主心跳，别让它跟着变慢。页面单独 5s 拉这个。 */
@@ -2701,6 +2705,61 @@ public final class WebSrv {
             jb.put("reset", "1".equals(q.get("reset")) || "true".equalsIgnoreCase(q.get("reset")));
         }
         json(os, EqSvc.update(jb).toString());
+    }
+
+    private static void routeDsp(OutputStream os, Map<String, String> q, String body)
+            throws Exception {
+        JSONObject jb = null;
+        if (body != null && body.trim().startsWith("{")) {
+            try { jb = new JSONObject(body); } catch (Throwable ignored) {}
+        }
+        boolean sup = PCtl.speedSupported();
+        boolean hasWrite = (jb != null && jb.length() > 0)
+                || q.containsKey("leveler") || q.containsKey("limiter")
+                || q.containsKey("clarity") || q.containsKey("skipSilence")
+                || q.containsKey("preset") || q.containsKey("reset");
+        if (!hasWrite) {
+            json(os, R1Dsp.toJson(PCtl.dspFlags(), sup, null).toString());
+            return;
+        }
+        if (!sup) {
+            JSONObject err = R1Dsp.toJson(0, false, "老版 MediaPlayer 引擎不支持 ExoPlayer 动态音效，请先在设置切回 ExoPlayer");
+            err.put("ok", false);
+            json(os, err.toString());
+            return;
+        }
+        int cur = PCtl.dspFlags();
+        int lv = cur & R1Dsp.MASK_LEVELER;
+        boolean lim = (cur & R1Dsp.BIT_LIMITER) != 0;
+        boolean clr = (cur & R1Dsp.BIT_CLARITY) != 0;
+        boolean skp = (cur & R1Dsp.BIT_SKIP_SILENCE) != 0;
+
+        boolean reset = (jb != null && jb.optBoolean("reset", false)) || "1".equals(q.get("reset"));
+        String preset = (jb != null && jb.has("preset")) ? jb.optString("preset", "") : def(q.get("preset"), "");
+        if (reset || "off".equalsIgnoreCase(preset)) {
+            lv = 0; lim = false; clr = false; skp = false;
+        } else if ("dolby".equalsIgnoreCase(preset)) {
+            lv = 2; lim = true; clr = true; skp = false;
+        } else if ("book".equalsIgnoreCase(preset)) {
+            lv = 2; lim = true; clr = true; skp = true;
+        } else if ("music".equalsIgnoreCase(preset)) {
+            lv = 1; lim = true; clr = false; skp = false;
+        } else {
+            if (jb != null && jb.has("leveler")) lv = jb.optInt("leveler", lv);
+            else if (q.containsKey("leveler")) try { lv = Integer.parseInt(q.get("leveler")); } catch (Throwable ignored) {}
+            if (jb != null && jb.has("limiter")) lim = jb.optBoolean("limiter", lim);
+            else if (q.containsKey("limiter")) lim = "1".equals(q.get("limiter")) || "true".equalsIgnoreCase(q.get("limiter"));
+            if (jb != null && jb.has("clarity")) clr = jb.optBoolean("clarity", clr);
+            else if (q.containsKey("clarity")) clr = "1".equals(q.get("clarity")) || "true".equalsIgnoreCase(q.get("clarity"));
+            if (jb != null && jb.has("skipSilence")) skp = jb.optBoolean("skipSilence", skp);
+            else if (q.containsKey("skipSilence")) skp = "1".equals(q.get("skipSilence")) || "true".equalsIgnoreCase(q.get("skipSilence"));
+        }
+        int next = R1Dsp.pack(lv, lim, clr, skp);
+        String res = PCtl.setDspFlags(next);
+        boolean ok = !res.startsWith("ERR");
+        JSONObject out = R1Dsp.toJson(PCtl.dspFlags(), sup, res);
+        out.put("ok", ok);
+        json(os, out.toString());
     }
 
     private static void favResolveRedirect(OutputStream os, Map<String, String> q)
