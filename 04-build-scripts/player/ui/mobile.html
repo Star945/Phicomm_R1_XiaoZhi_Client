@@ -2208,6 +2208,621 @@ body.party-mode .shell{padding-bottom:28px}
 @media (pointer:coarse){
   .btn,.seg button,.day-btn,.menu-item{min-block-size:42px}
 }
+
+/* =====================================================================
+   R1 DESKVIEW 3.0 DUAL SPATIAL STYLES (Sky Dual-Material + Haven Glass)
+   ===================================================================== */
+.lrc-fs.clock-mode.sp-mode,
+.lrc-fs.clock-mode.sp-mode[data-hvp="widescreen"]{
+  padding:0 !important;background:#0a0e18 !important;color:#fff;
+  font-family:"SF Pro Display","PingFang SC","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  text-rendering:optimizeLegibility;
+}
+.lrc-fs.clock-mode.sp-mode .lrc-fs-head,
+.lrc-fs.clock-mode.sp-mode .desk-top-hot,
+.lrc-fs.clock-mode.sp-mode .lrc-fs-bg,
+.lrc-fs.clock-mode.sp-mode .hv-grid,
+.lrc-fs.clock-mode.sp-mode .hv-edit-dock,
+.lrc-fs.clock-mode.sp-mode .clk-digital{display:none !important}
+
+.sp-root{
+  display:none;position:relative;inline-size:100%;block-size:100%;overflow:hidden;
+  --sp-m1:#e3fbb0;--sp-m2:#8ef0d6;--sp-m3:#3cc4b4;
+  --sp-grad:linear-gradient(135deg,#e3fbb0 0%,#8ef0d6 48%,#3cc4b4 100%);
+  --sp-warm:linear-gradient(135deg,#ffe9b8 0%,#ffc371 52%,#f59e0b 100%);
+  --sp-out:cubic-bezier(.16,1,.3,1);
+  --sp-ease:cubic-bezier(.65,0,.35,1);
+  --sp-spring:cubic-bezier(.34,1.56,.64,1);
+}
+.sp-root *{box-sizing:border-box}
+.sp-root button{font:inherit;color:inherit;background:none;border:0;outline:none;cursor:pointer}
+.sp-root button:focus-visible{outline:2px solid var(--sp-m2);outline-offset:2px}
+.sp-root svg{display:block;flex-shrink:0}
+
+.lrc-fs.clock-mode.sp-sky #spSky{display:block}
+.lrc-fs.clock-mode.sp-haven #spHaven{display:block}
+
+/* -------- STYLE 1: SKY DUAL-MATERIAL (v2_sharp_icons) -------- */
+#spSky{
+  --v3-solid-bg:#14171c;--v3-solid-bd:rgba(255,255,255,.09);
+  --v3-solid-txt:#f8fafc;--v3-solid-mute:rgba(248,250,252,.58);
+  --v3-glass-bg:rgba(22,32,52,.44);--v3-glass-bd:rgba(255,255,255,.17);
+  --v3-glass-txt:#f8fafc;--v3-glass-mute:rgba(248,250,252,.72);
+  --v3-pill-bg:rgba(20,26,38,.66);--v3-pill-bd:rgba(255,255,255,.15);
+  --v3-island-bg:#f8fafc;--v3-island-txt:#0f172a;--v3-accent:#3b82f6;
+  --v3-shadow:0 18px 44px -16px rgba(0,0,0,.55);
+}
+#spSky.day{
+  --v3-solid-bg:#ffffff;--v3-solid-bd:rgba(15,23,42,.06);
+  --v3-solid-txt:#0f172a;--v3-solid-mute:rgba(15,23,42,.56);
+  --v3-glass-bg:rgba(24,52,92,.24);--v3-glass-bd:rgba(255,255,255,.44);
+  --v3-glass-txt:#ffffff;--v3-glass-mute:rgba(255,255,255,.88);
+  --v3-pill-bg:rgba(24,52,92,.26);--v3-pill-bd:rgba(255,255,255,.46);
+  --v3-island-bg:#ffffff;--v3-island-txt:#0f172a;--v3-accent:#2563eb;
+  --v3-shadow:0 18px 40px -16px rgba(15,35,60,.26);
+}
+.sp-sky-wrap{position:absolute;inset:-3%;z-index:0;will-change:transform;overflow:hidden;pointer-events:none}
+.sp-sky-layer{position:absolute;inset:0;transition:opacity .85s var(--sp-ease)}
+.sp-sky-night{
+  background:radial-gradient(65% 55% at 24% 18%,rgba(44,78,136,.52),transparent 70%),
+    radial-gradient(55% 48% at 78% 22%,rgba(30,64,112,.45),transparent 65%),
+    linear-gradient(180deg,#060b18 0%,#0d1930 48%,#0d1f1d 76%,#07120e 100%);
+  opacity:1;
+}
+#spSky.day .sp-sky-night{opacity:0}
+.sp-sky-day{
+  background:radial-gradient(45% 40% at 72% 16%,rgba(255,255,255,.78),rgba(255,255,255,.22) 45%,transparent 72%),
+    radial-gradient(55% 45% at 24% 24%,rgba(255,255,255,.42),transparent 68%),
+    linear-gradient(180deg,#4b94e6 0%,#78baf0 36%,#b5dbf5 58%,#7bb33b 74%,#4f8520 100%);
+  opacity:0;
+}
+#spSky.day .sp-sky-day{opacity:1}
+#spStarsSvg{position:absolute;inset:0;width:100%;height:70%;opacity:.92;transition:opacity .8s var(--sp-ease)}
+#spSky.day #spStarsSvg{opacity:0}
+.sp-hills-svg{position:absolute;left:0;right:0;bottom:-2%;width:100%;height:56%}
+.sp-hill-b{fill:#0e2119;transition:fill .85s var(--sp-ease)}
+.sp-hill-m{fill:#10291c;transition:fill .85s var(--sp-ease)}
+.sp-hill-f{fill:#0b1e13;transition:fill .85s var(--sp-ease)}
+#spSky.day .sp-hill-b{fill:#73a934}
+#spSky.day .sp-hill-m{fill:#5d9624}
+#spSky.day .sp-hill-f{fill:#487c18}
+.sp-amb-dim{position:absolute;inset:0;background:#05080f;opacity:0;transition:opacity .65s var(--sp-out)}
+
+.sp-sky-shell{
+  position:relative;z-index:2;inline-size:100%;block-size:100%;
+  display:grid;grid-template-rows:64px minmax(0,1fr) 70px;
+  padding:max(10px, env(safe-area-inset-top, 0px)) clamp(14px, 3vw, 42px) max(12px, env(safe-area-inset-bottom, 0px));
+}
+.sp-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.sp-tl{display:flex;align-items:center;gap:9px;min-width:0}
+.sp-tr{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+.sp-r1-av{
+  width:36px;height:36px;border-radius:50%;flex:none;
+  background:var(--sp-grad);color:#12302a;font-weight:800;font-size:12.5px;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:2px solid rgba(255,255,255,.55);box-shadow:0 4px 14px rgba(0,0,0,.25);
+}
+.sp-sky-sw{
+  position:relative;width:60px;height:34px;border-radius:999px;padding:3px;flex:none;
+  background:linear-gradient(135deg,#1d4ed8,#3b82f6);border:2px solid rgba(255,255,255,.85);
+  box-shadow:0 6px 18px rgba(37,99,235,.4),inset 0 1px 4px rgba(0,0,0,.22);
+  display:flex;align-items:center;transition:background .5s var(--sp-out);
+}
+#spSky.day .sp-sky-sw{background:linear-gradient(135deg,#38bdf8,#2563eb)}
+.sp-sky-sw .knob{
+  position:relative;z-index:2;width:24px;height:24px;border-radius:50%;background:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.28);transition:transform .52s var(--sp-spring);transform:translateX(0);
+}
+#spSky.day .sp-sky-sw .knob{transform:translateX(26px)}
+.sp-sky-sw .deco{
+  position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:space-between;padding:0 8px;
+}
+.sp-sky-sw .deco-sun{color:#fef08a;opacity:0;transition:opacity .35s;width:15px;height:15px}
+.sp-sky-sw .deco-moon{color:#e0f2fe;opacity:1;transition:opacity .35s;width:14px;height:14px}
+#spSky.day .sp-sky-sw .deco-sun{opacity:1}
+#spSky.day .sp-sky-sw .deco-moon{opacity:0}
+
+.sp-pill{
+  height:36px;padding:0 13px;border-radius:999px;font-size:12.5px;font-weight:600;line-height:1;
+  background:var(--v3-pill-bg);border:1px solid var(--v3-pill-bd);color:#fff;white-space:nowrap;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .22s,color .22s;
+}
+.sp-pill svg{width:15px;height:15px}
+.sp-pill:hover{background:rgba(255,255,255,.24)}
+
+.sp-island{
+  height:42px;padding:0 5px;border-radius:999px;
+  background:var(--v3-island-bg);color:var(--v3-island-txt);
+  box-shadow:0 10px 30px rgba(0,0,0,.26),0 0 0 1px rgba(255,255,255,.5);
+  display:inline-flex;align-items:center;gap:9px;max-width:min(450px, 42vw);cursor:pointer;
+}
+.sp-isl-art{
+  width:32px;height:32px;border-radius:50%;flex:none;color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;line-height:0;
+  background:linear-gradient(135deg,#0d9488,#14b8a6);transition:background .35s;
+}
+.sp-isl-art svg{width:17px;height:17px}
+.sp-isl-art.mode-pomo{background:linear-gradient(135deg,#f97316,#ef4444)}
+.sp-isl-art.mode-sleep{background:linear-gradient(135deg,#4f46e5,#818cf8)}
+.sp-isl-txt{font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-isl-tm{
+  height:24px;padding:0 9px;border-radius:999px;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;line-height:1;
+  font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;background:rgba(15,23,42,.08);color:#334155;
+}
+.sp-isl-ring{
+  width:32px;height:32px;border-radius:50%;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;line-height:0;
+  background:rgba(59,130,246,.10);color:#2563eb;
+}
+
+.sp-seg{
+  display:inline-flex;align-items:center;padding:3px;border-radius:999px;
+  background:var(--v3-pill-bg);border:1px solid var(--v3-pill-bd);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.sp-seg-b{
+  height:30px;padding:0 13px;border-radius:999px;font-size:12.5px;font-weight:600;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;color:rgba(255,255,255,.88);transition:background .22s,color .22s;white-space:nowrap;
+}
+.sp-seg-b.on{background:#fff;color:#0f172a;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.sp-ic-btn{
+  width:36px;height:36px;border-radius:50%;flex:none;
+  background:var(--v3-pill-bg);border:1px solid var(--v3-pill-bd);color:#fff;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  display:inline-flex;align-items:center;justify-content:center;line-height:0;transition:background .22s;
+}
+.sp-ic-btn svg{width:17px;height:17px}
+.sp-ic-btn:hover{background:rgba(255,255,255,.24)}
+
+/* Sky 4x2 Dual-Material Grid */
+.sp-stage{min-block-size:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.sp-grid{
+  inline-size:min(1180px, 100%);block-size:min(540px, 100%);
+  display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));grid-template-rows:repeat(2, minmax(0, 1fr));
+  gap:clamp(12px, 1.6vw, 20px);
+}
+.sp-vc{
+  position:relative;border-radius:26px;padding:18px 20px;overflow:hidden;min-inline-size:0;min-block-size:0;
+  display:flex;flex-direction:column;justify-content:space-between;
+  container-type:inline-size;box-shadow:var(--v3-shadow);
+  transition:background .55s var(--sp-ease),color .4s,border-color .4s,box-shadow .35s;
+}
+.sp-vc.solid{background:var(--v3-solid-bg);border:1px solid var(--v3-solid-bd);color:var(--v3-solid-txt)}
+.sp-vc.solid .sp-sub{color:var(--v3-solid-mute)}
+.sp-vc.skyglass{
+  background:var(--v3-glass-bg);border:1px solid var(--v3-glass-bd);color:var(--v3-glass-txt);
+  backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);
+}
+#spSky.day .sp-vc.skyglass{text-shadow:0 1px 2px rgba(12,28,54,.22)}
+.sp-vc.skyglass .sp-sub{color:var(--v3-glass-mute)}
+.sp-vc.luminous{border:0;background:var(--sp-grad);color:#14332d}
+.sp-vc.luminous.warm{background:var(--sp-warm);color:#3a2104}
+.sp-vc.luminous.off{
+  background:var(--v3-glass-bg);border:1px solid var(--v3-glass-bd);color:var(--v3-glass-txt);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+}
+.sp-vc.luminous .sp-sub{color:currentColor;opacity:.76}
+
+/* Colored SVG Icon Badges */
+.sp-ict{
+  width:28px;height:28px;border-radius:9px;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;line-height:0;
+}
+.sp-ict svg{width:16px;height:16px}
+.sp-ict.blue{background:rgba(59,130,246,.16);color:#60a5fa}
+#spSky.day .sp-vc.solid .sp-ict.blue{background:rgba(37,99,235,.10);color:#2563eb}
+.sp-ict.teal{background:rgba(20,184,166,.18);color:#2dd4bf}
+#spSky.day .sp-vc.solid .sp-ict.teal{background:rgba(13,148,136,.12);color:#0d9488}
+.sp-ict.violet{background:rgba(139,92,246,.18);color:#a78bfa}
+#spSky.day .sp-vc.solid .sp-ict.violet{background:rgba(124,58,237,.11);color:#7c3aed}
+.sp-ict.amber{background:rgba(245,158,11,.18);color:#fbbf24}
+#spSky.day .sp-vc.solid .sp-ict.amber{background:rgba(217,119,6,.12);color:#d97706}
+.sp-ict.coral{background:rgba(244,63,94,.18);color:#fb7185}
+#spSky.day .sp-vc.solid .sp-ict.coral{background:rgba(225,29,72,.11);color:#e11d48}
+.sp-ict.sky{background:rgba(56,189,248,.18);color:#38bdf8}
+#spSky.day .sp-vc.solid .sp-ict.sky{background:rgba(2,132,199,.11);color:#0284c7}
+.sp-ict.emerald{background:rgba(16,185,129,.18);color:#34d399}
+#spSky.day .sp-vc.solid .sp-ict.emerald{background:rgba(5,150,105,.12);color:#059669}
+.sp-vc.skyglass .sp-ict{background:rgba(255,255,255,.16);color:#fff}
+.sp-vc.skyglass .sp-ict.amber{color:#fde047}
+.sp-vc.skyglass .sp-ict.sky{color:#7dd3fc}
+.sp-vc.skyglass .sp-ict.teal{color:#5eead4}
+.sp-vc.luminous:not(.off) .sp-ict{background:rgba(255,255,255,.48);color:#0f766e}
+.sp-vc.luminous.warm:not(.off) .sp-ict{background:rgba(255,255,255,.48);color:#b45309}
+
+.sp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.sp-head.mid{align-items:center}
+.sp-trow{display:flex;align-items:center;gap:8px;min-width:0;min-height:28px}
+.sp-tit{font-size:clamp(14.5px, 6.6cqi, 17px);font-weight:700;letter-spacing:-.015em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-sub{font-size:12px;font-weight:400;margin-top:4px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sp-foot .sp-sub{margin-top:0}
+.sp-bdg{
+  min-width:28px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;line-height:1;
+  font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  background:rgba(148,163,184,.18);flex-shrink:0;white-space:nowrap;transition:background .2s;
+}
+.sp-bdg svg{width:14px;height:14px}
+.sp-vc.luminous:not(.off) .sp-bdg{background:rgba(255,255,255,.44)}
+.sp-bdg.mode-on{background:#14332d !important;color:#fff !important}
+.sp-vc.luminous.warm .sp-bdg.mode-on{background:#3a2104 !important;color:#fff !important}
+
+.sp-wave{display:flex;align-items:flex-end;gap:3px;height:64px;padding:6px 0;cursor:pointer}
+.sp-wbar{flex:1;border-radius:99px;background:rgba(148,163,184,.34);transition:background .18s}
+.sp-wbar.on{background:var(--v3-accent)}
+.sp-fab{
+  width:42px;height:42px;border-radius:50%;flex:none;
+  background:var(--v3-solid-txt);color:var(--v3-solid-bg);
+  display:inline-flex;align-items:center;justify-content:center;line-height:0;
+  box-shadow:0 6px 16px rgba(0,0,0,.22);transition:transform .28s var(--sp-spring);
+}
+.sp-fab:hover{transform:scale(1.08)}
+.sp-trk-b{
+  width:34px;height:32px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;line-height:0;
+  background:rgba(148,163,184,.18);color:inherit;transition:background .2s,color .2s;
+}
+.sp-trk-b svg{width:15px;height:15px}
+.sp-trk-b:hover{background:rgba(59,130,246,.22);color:var(--v3-accent)}
+
+.sp-hm{font-size:clamp(34px, 16cqi, 46px);font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.sp-lrc-box{margin-top:6px;padding:8px 11px;border-radius:14px;background:rgba(148,163,184,.12);cursor:pointer}
+.sp-lrc-c{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-lrc-n{font-size:11px;opacity:.6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.sp-dial-box{position:relative;width:130px;height:130px;margin:0 auto;touch-action:none;cursor:grab}
+.sp-dial-box svg{width:100%;height:100%;overflow:visible}
+.sp-dial-ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.sp-dial-v{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.05}
+.sp-dial-l{font-size:11px;opacity:.64;margin-top:3px;line-height:1}
+.sp-mtabs{display:inline-flex;align-items:center;gap:2px;height:28px;padding:2px;border-radius:999px;background:rgba(148,163,184,.16);flex:none}
+.sp-mtb{height:24px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;opacity:.68;transition:all .2s}
+.sp-mtb.on{background:var(--v3-accent);color:#fff;opacity:1}
+
+.sp-br{
+  position:relative;height:34px;border-radius:999px;overflow:hidden;cursor:ew-resize;touch-action:none;
+  background:rgba(0,0,0,.14);display:flex;align-items:center;gap:7px;padding:0 12px;line-height:1;
+}
+.sp-br svg{width:16px;height:16px}
+.sp-br-f{position:absolute;left:0;top:0;bottom:0;width:74%;background:rgba(255,255,255,.46);border-radius:999px;pointer-events:none}
+.sp-vc.luminous.off .sp-br-f{background:rgba(255,255,255,.18)}
+
+.sp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sp-chip{
+  height:28px;padding:0 11px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;line-height:1;
+  font-size:11.5px;font-weight:600;background:rgba(148,163,184,.16);transition:background .2s,color .2s;
+}
+.sp-chip.on{background:var(--v3-accent);color:#fff}
+
+.sp-covs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.sp-cov{
+  height:74px;border-radius:14px;padding:8px 10px;color:#fff;cursor:pointer;
+  display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;transition:filter .2s;
+}
+.sp-cov:hover{filter:brightness(1.08)}
+.sp-cov-ic{width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.22);display:inline-flex;align-items:center;justify-content:center;line-height:0}
+.sp-cov-ic svg{width:15px;height:15px}
+.sp-cov b{font-size:12px;font-weight:700;line-height:1.25;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-cov span{font-size:10px;opacity:.86;line-height:1.25;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.sp-vc.add-slot{align-items:center;justify-content:center;text-align:center;cursor:pointer;border-style:dashed}
+.sp-add-p{
+  width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.16);color:#8ef0d6;
+  display:flex;align-items:center;justify-content:center;line-height:0;margin:0 auto 10px;
+  transition:transform .38s var(--sp-spring),background .25s;
+}
+.sp-add-p svg{width:22px;height:22px}
+#spSky.day .sp-add-p{background:rgba(255,255,255,.28);color:#fff}
+.sp-vc.add-slot:hover .sp-add-p{transform:rotate(90deg) scale(1.08)}
+
+.sp-wxg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:6px 0}
+.sp-wxi{
+  height:32px;padding:0 9px;border-radius:10px;background:rgba(255,255,255,.11);
+  display:flex;align-items:center;justify-content:space-between;gap:5px;
+  font-size:12px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;
+}
+.sp-wxi .wxl{display:inline-flex;align-items:center;gap:5px}
+.sp-wxi svg{width:16px;height:16px}
+.sp-wxi .wxt{opacity:.82;font-weight:500}
+
+.sp-dots{display:flex;align-items:center;gap:8px;height:14px}
+.sp-dot{width:8px;height:8px;border-radius:999px;background:rgba(255,255,255,.36);transition:width .35s var(--sp-spring),background .3s;cursor:pointer}
+.sp-dot.on{width:24px;background:#fff}
+
+.sp-dock-bar{display:flex;align-items:center;justify-content:center;position:relative}
+.sp-dock{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 7px;border-radius:999px;
+  background:rgba(16,20,28,.64);border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 12px 30px rgba(0,0,0,.32);
+}
+#spSky.day .sp-dock{background:rgba(24,52,92,.32);border-color:rgba(255,255,255,.48)}
+.sp-dkb{
+  height:38px;padding:0 14px 0 7px;border-radius:999px;font-size:12.5px;font-weight:600;line-height:1;color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .22s,color .22s;
+}
+.sp-dkb:hover{background:rgba(255,255,255,.16)}
+.sp-dkb.on{background:#fff;color:#0f172a;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.sp-dki{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;line-height:0;flex:none}
+.sp-dki svg{width:15px;height:15px}
+.sp-dki.c-music{background:rgba(16,185,129,.22);color:#34d399}
+.sp-dkb.on .sp-dki.c-music{background:rgba(16,185,129,.15);color:#059669}
+.sp-dki.c-study{background:rgba(245,158,11,.22);color:#fbbf24}
+.sp-dkb.on .sp-dki.c-study{background:rgba(245,158,11,.15);color:#d97706}
+.sp-dki.c-sleep{background:rgba(129,140,248,.24);color:#a5b4fc}
+.sp-dkb.on .sp-dki.c-sleep{background:rgba(99,102,241,.14);color:#4f46e5}
+.sp-dki.c-book{background:rgba(56,189,248,.22);color:#38bdf8}
+.sp-dkb.on .sp-dki.c-book{background:rgba(2,132,199,.14);color:#0284c7}
+
+.sp-dock-r{
+  position:absolute;right:0;display:inline-flex;align-items:center;gap:7px;padding:5px;border-radius:999px;
+  background:rgba(16,20,28,.64);border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+}
+#spSky.day .sp-dock-r{background:rgba(24,52,92,.32);border-color:rgba(255,255,255,.48)}
+.sp-dkr{
+  width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;line-height:0;
+  color:#fff;background:rgba(255,255,255,.12);transition:background .22s,color .22s;
+}
+.sp-dkr svg{width:18px;height:18px}
+.sp-dkr:hover{background:rgba(255,255,255,.26)}
+.sp-dkr.on{background:var(--sp-grad);color:#14332d}
+
+.sp-tg{
+  position:relative;width:44px;height:26px;border-radius:999px;margin-top:1px;
+  background:rgba(148,163,184,.34);transition:background .3s;flex:none;
+}
+.sp-tg::after{
+  content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .4s var(--sp-spring);
+}
+.sp-tg.on{background:#22c55e}
+.sp-tg.on::after{transform:translateX(18px)}
+.sp-vc.luminous .sp-tg.on{background:#15803d}
+.sp-vc.luminous.warm .sp-tg.on{background:#b45309}
+
+/* -------- STYLE 2: HAVEN SPATIAL GLASS WINDOW (v1_haven) -------- */
+#spHaven{
+  --hv-glass:rgba(38,44,40,.52);--hv-bd:rgba(255,255,255,.24);
+  --hv-card:rgba(255,255,255,.085);--hv-card-h:rgba(255,255,255,.125);
+  --hv-cb:rgba(255,255,255,.16);--hv-mute:rgba(255,255,255,.72);--hv-ink:#19342f;
+}
+#spRoom{position:absolute;inset:-4%;z-index:0;will-change:transform;pointer-events:none}
+.sp-rbg{
+  position:absolute;inset:0;
+  background:radial-gradient(58% 66% at 18% 22%,rgba(255,232,182,.72) 0%,rgba(226,204,166,.35) 36%,transparent 72%),
+    radial-gradient(62% 72% at 84% 78%,rgba(88,136,120,.65) 0%,rgba(44,68,62,.5) 45%,transparent 78%),
+    radial-gradient(75% 65% at 52% 48%,rgba(164,154,132,.48) 0%,rgba(86,84,72,.82) 70%,#2a2c26 100%),
+    linear-gradient(135deg,#c9beaa 0%,#8f9686 48%,#47544c 100%);
+  transition:filter .9s var(--sp-out),opacity .9s var(--sp-out);
+}
+#spRoom[data-atmo="night"] .sp-rbg{
+  background:radial-gradient(50% 58% at 22% 24%,rgba(60,196,180,.36) 0%,transparent 66%),
+    radial-gradient(58% 64% at 82% 74%,rgba(245,158,11,.28) 0%,transparent 70%),
+    radial-gradient(70% 70% at 50% 45%,rgba(36,44,58,.75) 0%,#0d1117 85%);
+}
+#spRoom[data-atmo="cover"] .sp-rbg{
+  background:radial-gradient(56% 62% at 24% 30%,rgba(251,146,60,.52) 0%,transparent 68%),
+    radial-gradient(60% 66% at 78% 26%,rgba(56,189,248,.48) 0%,transparent 70%),
+    radial-gradient(65% 65% at 50% 82%,rgba(168,85,247,.38) 0%,#1c1926 88%);
+}
+.sp-rays{
+  position:absolute;inset:0;opacity:.52;mix-blend-mode:soft-light;
+  background:repeating-linear-gradient(118deg,rgba(255,247,225,.28) 0 7%,rgba(255,247,225,0) 7% 14%),
+    radial-gradient(46% 54% at 15% 18%,rgba(255,244,210,.65),transparent 72%);
+}
+#spSunGlow{position:absolute;inset:0;mix-blend-mode:screen;background:radial-gradient(45% 55% at 22% 35%,rgba(255,232,175,.36),transparent 72%);transition:opacity .7s var(--sp-out)}
+#spRoomDim{position:absolute;inset:0;background:#10120f;opacity:.14;transition:opacity .7s var(--sp-out)}
+.sp-rvig{position:absolute;inset:0;background:radial-gradient(75% 75% at 50% 50%,transparent 45%,rgba(0,0,0,.32) 100%)}
+
+.sp-h-stage{position:absolute;inset:0;z-index:2;perspective:1600px;display:flex;align-items:center;justify-content:center;padding:18px 18px 54px}
+.sp-h-depth{
+  position:relative;inline-size:min(1320px, 96vw);block-size:min(760px, 88vh);
+  display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:56px minmax(0,1fr);
+  grid-template-areas:". tabs" "rail win";gap:14px 18px;align-items:center;
+}
+.sp-h-depth.tilting{transform-style:preserve-3d}
+.sp-glass{
+  background:var(--hv-glass);backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);
+  border:1px solid var(--hv-bd);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.10),0 28px 70px -24px rgba(18,20,16,.52);
+}
+
+#spHTabs{
+  grid-area:tabs;justify-self:center;position:relative;height:54px;padding:4px;border-radius:999px;
+  display:flex;align-items:center;gap:4px;max-inline-size:100%;overflow-x:auto;scrollbar-width:none;
+}
+#spHTabs::-webkit-scrollbar{display:none}
+#spHTabInd{
+  position:absolute;top:4px;height:46px;border-radius:999px;background:#fff;
+  box-shadow:0 6px 18px -4px rgba(0,0,0,.34);transition:left .62s var(--sp-spring),width .62s var(--sp-spring);z-index:0;
+}
+.sp-htab{
+  position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:46px;padding:0 17px;border-radius:999px;font-size:13px;font-weight:600;line-height:1;
+  white-space:nowrap;color:rgba(255,255,255,.88);transition:color .3s,background .22s;
+}
+.sp-htab svg{width:16px;height:16px}
+.sp-htab.on{color:#18201c}
+.sp-htab:not(.on):hover{color:#fff;background:rgba(255,255,255,.09)}
+.sp-hadd{
+  position:relative;z-index:1;width:44px;height:44px;border-radius:50%;flex:none;margin-left:4px;
+  background:rgba(255,255,255,.14);display:inline-flex;align-items:center;justify-content:center;
+  transition:transform .45s var(--sp-spring),background .25s;
+}
+.sp-hadd:hover{transform:rotate(90deg);background:rgba(255,255,255,.25)}
+
+#spHRail{
+  grid-area:rail;align-self:center;justify-self:center;width:58px;padding:6px;border-radius:999px;
+  display:flex;flex-direction:column;gap:8px;align-items:center;
+}
+.sp-hrb{
+  position:relative;width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;
+  transition:background .28s,transform .35s var(--sp-spring),color .25s;
+}
+.sp-hrb svg{width:19px;height:19px}
+.sp-hrb:hover{transform:scale(1.08);background:rgba(255,255,255,.12)}
+.sp-hrb.on{background:#fff;color:#18201c;box-shadow:0 6px 16px rgba(0,0,0,.22)}
+.sp-hrb .tip{
+  position:absolute;left:calc(100% + 12px);top:50%;transform:translate(-6px,-50%);
+  padding:6px 11px;border-radius:11px;font-size:12px;font-weight:600;line-height:1;color:#fff;
+  white-space:nowrap;pointer-events:none;opacity:0;z-index:40;transition:opacity .2s,transform .28s var(--sp-out);
+}
+.sp-hrb:hover .tip{opacity:1;transform:translate(0,-50%)}
+
+#spHWin{
+  grid-area:win;inline-size:100%;block-size:100%;min-block-size:0;border-radius:34px;padding:16px;position:relative;overflow:hidden;
+  display:grid;grid-template-columns:repeat(12, minmax(0, 1fr));grid-template-rows:repeat(12, minmax(0, 1fr));gap:13px;
+}
+.sp-hc{
+  position:relative;border-radius:22px;background:var(--hv-card);border:1px solid var(--hv-cb);
+  overflow:hidden;min-inline-size:0;min-block-size:0;container-type:inline-size;
+  transition:transform .4s var(--sp-out),background .3s,border-color .3s;
+}
+.sp-hc:hover{transform:translateY(-2px);background:var(--hv-card-h);border-color:rgba(255,255,255,.24)}
+.sp-hlbl{font-size:12px;color:var(--hv-mute);margin-top:2px;line-height:1.35}
+.sp-hh{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.sp-hptag{
+  display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;line-height:1;
+  background:rgba(22,26,22,.46);border:1px solid rgba(255,255,255,.15);font-size:11.5px;font-weight:600;white-space:nowrap;
+}
+.sp-hptag i{width:7px;height:7px;border-radius:50%;background:var(--sp-m2);box-shadow:0 0 8px var(--sp-m2)}
+
+#spHHero{
+  grid-column:1/7;grid-row:1/6;cursor:pointer;
+  background:radial-gradient(85% 95% at 15% 15%,rgba(227,251,176,.22),transparent 55%),
+    radial-gradient(85% 90% at 88% 82%,rgba(60,196,180,.30),transparent 60%),
+    linear-gradient(155deg,rgba(24,32,30,.76) 0%,rgba(18,22,22,.56) 100%);
+}
+#spHHero.big{position:absolute;inset:16px;z-index:35;grid-column:auto;grid-row:auto;border-radius:24px;background:rgba(16,21,20,.94);backdrop-filter:blur(32px)}
+#spHWipe{position:absolute;inset:0;background:#19211e;clip-path:inset(0 0 100% 0);pointer-events:none;z-index:5}
+.sp-htop{position:absolute;left:15px;right:15px;top:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:2}
+.sp-hbody{position:absolute;inset:48px 16px 14px;display:flex;gap:16px;align-items:center}
+.sp-hclk{flex:none;width:130px;display:flex;flex-direction:column;justify-content:center;padding-right:14px;border-right:1px solid rgba(255,255,255,.13)}
+.sp-hhm{font-size:42px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.sp-hwx{display:inline-flex;align-items:center;gap:5px;margin-top:9px;font-size:12px;color:var(--sp-m1);font-weight:600;line-height:1}
+.sp-hlrc{flex:1;min-inline-size:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.sp-hl-n{font-size:13px;color:rgba(255,255,255,.48);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-hl-c{font-size:clamp(16px, 3.6cqi, 24px);font-weight:700;color:#fff;line-height:1.3;text-shadow:0 4px 18px rgba(142,240,214,.32)}
+
+#spHDial{grid-column:7/13;grid-row:1/9;display:flex;flex-direction:column;align-items:center;padding:16px 18px 12px}
+.sp-hd-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sp-hd-ms{display:inline-flex;gap:3px;padding:3px;border-radius:999px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.10)}
+.sp-hd-mb{height:28px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;display:inline-flex;align-items:center;justify-content:center;color:var(--hv-mute);transition:all .24s}
+.sp-hd-mb.on{background:#fff;color:var(--hv-ink)}
+.sp-hd-wrap{position:relative;width:min(244px, 55cqi);aspect-ratio:1/1;margin:auto;touch-action:none;cursor:grab}
+.sp-hd-wrap svg{width:100%;height:100%;overflow:visible}
+#spHDPwr{
+  position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+  width:54px;height:54px;border-radius:50%;background:rgba(24,28,26,.58);border:1px solid rgba(255,255,255,.16);
+  display:inline-flex;align-items:center;justify-content:center;transition:transform .35s var(--sp-spring),box-shadow .35s;
+}
+#spHDPwr:hover{transform:translate(-50%,-50%) scale(1.08)}
+#spHDPwr.on{box-shadow:0 0 0 6px rgba(142,240,214,.18),0 0 28px rgba(142,240,214,.36)}
+.sp-hd-ro{position:absolute;left:0;right:0;bottom:4px;text-align:center;pointer-events:none}
+#spHDNum{font-size:clamp(28px, 7.6cqi, 42px);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+
+#spHScene{grid-column:1/4;grid-row:6/8;border-radius:999px;display:flex;align-items:center;padding:0 10px;gap:11px}
+.sp-hsc-ic{width:44px;height:44px;border-radius:50%;background:var(--sp-grad);color:var(--hv-ink);display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 18px rgba(60,196,180,.35)}
+#spHScene.run .sp-hsc-ic svg{animation:spSpin 2.2s linear infinite}
+@keyframes spSpin{to{transform:rotate(360deg)}}
+#spHScPlay{margin-left:auto;width:40px;height:40px;border-radius:50%;flex:none;background:rgba(255,255,255,.14);display:inline-flex;align-items:center;justify-content:center;transition:transform .3s var(--sp-spring),background .2s}
+#spHScPlay:hover{background:rgba(255,255,255,.24);transform:scale(1.08)}
+.sp-ripple{position:absolute;border-radius:50%;background:rgba(227,251,176,.38);pointer-events:none;transform:translate(-50%,-50%) scale(0)}
+
+#spHDsp{grid-column:1/4;grid-row:8/13;padding:15px 17px;display:flex;flex-direction:column;justify-content:space-between}
+.sp-hchip{
+  height:26px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;line-height:1;
+  font-size:11.5px;font-weight:600;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.82);transition:all .2s;
+}
+.sp-hchip.on{background:rgba(142,240,214,.22);border-color:rgba(142,240,214,.55);color:#fff}
+
+#spHHalo{
+  grid-column:4/7;grid-row:6/11;padding:15px 17px;border:0;background:var(--sp-grad);color:var(--hv-ink);
+  display:flex;flex-direction:column;justify-content:space-between;transition:background .5s var(--sp-out),color .35s;
+}
+#spHHalo.warm{background:var(--sp-warm);color:#3a2204}
+#spHHalo.off{background:var(--hv-card);color:#fff;border:1px solid var(--hv-cb)}
+#spHHalo .sp-hlbl{color:currentColor;opacity:.76}
+.sp-hled-svg{width:62px;height:62px;flex:none}
+#spHHalo:not(.off) .sp-hled-svg{animation:spSpin 14s linear infinite}
+.sp-hpill{
+  height:26px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:700;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.40);color:inherit;transition:background .2s;
+}
+.sp-hpill:hover{background:rgba(255,255,255,.62)}
+#spHHalo.off .sp-hpill{background:rgba(255,255,255,.12)}
+
+#spHBright{grid-column:4/7;grid-row:11/13;border-radius:999px;cursor:ew-resize;touch-action:none;display:flex;align-items:center}
+#spHBFill{position:absolute;left:0;top:0;bottom:0;width:74%;border-radius:999px;background:var(--sp-grad);transition:width .22s var(--sp-out)}
+#spHBright.warm #spHBFill{background:var(--sp-warm)}
+#spHBright.drag #spHBFill{transition:none}
+#spHBright.dis{filter:grayscale(1) brightness(.72);opacity:.65}
+
+#spHMusic{grid-column:7/13;grid-row:9/13;padding:13px 15px;display:flex;gap:15px;align-items:center}
+#spHArt{
+  position:relative;height:100%;aspect-ratio:1/1;max-width:132px;border-radius:16px;overflow:hidden;flex:none;
+  box-shadow:0 12px 26px rgba(0,0,0,.35);background:linear-gradient(135deg,#0f766e,#14b8a6,#bef264);
+  display:inline-flex;align-items:center;justify-content:center;
+}
+#spHArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#spHArt img.on{display:block}
+.sp-hprog{height:5px;border-radius:999px;background:rgba(255,255,255,.16);cursor:pointer;position:relative;margin:5px 0}
+.sp-hprog i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:var(--sp-grad)}
+.sp-hspd{height:26px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.11);color:var(--sp-m1)}
+.sp-heqb{display:inline-flex;gap:2px;align-items:flex-end;height:11px;margin-left:3px}
+.sp-heqb i{width:2px;background:var(--sp-m2);border-radius:1px;height:65%;animation:spEq 1s ease-in-out infinite}
+.sp-heqb i:nth-child(2){animation-delay:-.35s}
+.sp-heqb i:nth-child(3){animation-delay:-.7s}
+@keyframes spEq{0%,100%{height:24%}50%{height:100%}}
+#spHMusic.paused .sp-heqb i{animation-play-state:paused;height:30%}
+
+/* Haven Bottom-Right Atmosphere + 3D Tilt + Style Switch Bar */
+.sp-h-bar{
+  position:absolute;right:18px;bottom:14px;z-index:20;
+  display:flex;align-items:center;gap:5px;padding:4px 7px;border-radius:999px;
+  background:rgba(18,22,20,.64);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,.16);font-size:12px;
+}
+.sp-hb{
+  height:28px;padding:0 10px;border-radius:999px;color:rgba(255,255,255,.76);font-weight:600;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;transition:background .2s,color .2s;white-space:nowrap;
+}
+.sp-hb:hover{color:#fff;background:rgba(255,255,255,.10)}
+.sp-hb.on{background:rgba(255,255,255,.22);color:#fff}
+
+/* Responsive Reflow for Mobile / Portrait */
+@media (max-width:960px){
+  #spSky{overflow-y:auto}
+  .sp-sky-shell{height:auto;min-block-size:100%;grid-template-rows:auto auto auto;gap:12px;padding-bottom:24px}
+  .sp-top{grid-template-columns:1fr;justify-items:center;gap:10px}
+  .sp-island{max-width:92vw}
+  .sp-grid{grid-template-columns:repeat(2, minmax(0, 1fr));grid-template-rows:none;grid-auto-rows:206px;height:auto}
+  .sp-dock-bar{flex-wrap:wrap;gap:8px}
+  .sp-dock-r{position:static}
+
+  #spHaven{overflow-y:auto}
+  .sp-h-stage{position:relative;min-block-size:100%;padding:14px 12px 66px}
+  .sp-h-depth{inline-size:100%;block-size:auto;grid-template-columns:1fr;grid-template-rows:auto auto;grid-template-areas:"tabs" "win";gap:10px}
+  #spHRail{display:none}
+  #spHWin{height:auto;border-radius:26px;padding:12px;grid-template-columns:1fr 1fr;grid-template-rows:auto;gap:11px}
+  #spHHero{grid-column:1/3;grid-row:auto;min-height:188px}
+  #spHDial{grid-column:1/3;grid-row:auto;min-height:296px}
+  #spHScene{grid-column:1/3;grid-row:auto;height:64px}
+  #spHHalo{grid-column:1/2;grid-row:auto;min-height:186px}
+  #spHDsp{grid-column:2/3;grid-row:auto;min-height:186px}
+  #spHBright{grid-column:1/3;grid-row:auto;height:52px}
+  #spHMusic{grid-column:1/3;grid-row:auto;min-height:136px}
+  .sp-h-bar{position:fixed;left:50%;right:auto;transform:translateX(-50%);bottom:10px;max-width:94vw;overflow-x:auto}
+}
+@media (max-width:640px){
+  .sp-h-stage{perspective:none}
+  .sp-h-depth{transform:none !important}
+  .sp-grid{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .sp-root *,.sp-root *::before,.sp-root *::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
 </style>
 </head>
 <body>
@@ -2723,6 +3338,540 @@ body.party-mode .shell{padding-bottom:28px}
   </div>
   <div class="fs-dm-wrap" id="fsDmWrap" aria-hidden="true"></div>
   <div class="lrc-fs-clock" id="fsClock">
+    <!-- ========== 风格一：星空晴空双材质 3.0 (Sky Dual-Material) ========== -->
+    <div id="spSky" class="sp-root">
+      <div class="sp-sky-wrap" id="spSkyWrap">
+        <div class="sp-sky-layer sp-sky-night"></div>
+        <div class="sp-sky-layer sp-sky-day"></div>
+        <svg id="spStarsSvg" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
+        <svg class="sp-hills-svg" viewBox="0 0 1440 420" preserveAspectRatio="none" aria-hidden="true">
+          <path class="sp-hill-b" d="M0,210 C260,120 520,250 820,175 C1100,105 1290,150 1440,185 L1440,420 L0,420 Z"/>
+          <path class="sp-hill-m" d="M0,255 C320,170 640,290 980,205 C1210,150 1350,195 1440,225 L1440,420 L0,420 Z"/>
+          <path class="sp-hill-f" d="M0,305 C380,235 760,340 1140,255 C1290,225 1380,245 1440,265 L1440,420 L0,420 Z"/>
+        </svg>
+        <div class="sp-amb-dim" id="spSkyDim"></div>
+      </div>
+
+      <div class="sp-sky-shell">
+        <header class="sp-top">
+          <div class="sp-tl">
+            <button type="button" class="sp-r1-av" onclick="closeFsLrc()" title="返回 /m 遥控器">R1</button>
+            <button type="button" class="sp-sky-sw" id="spSkySw" onclick="spToggleDay()" title="切换星空黑夜 / 晴空白昼" aria-label="切换昼夜模式">
+              <span class="deco">
+                <svg class="deco-sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10" cy="10" r="3.4" fill="currentColor" fill-opacity=".28"/><path d="M10 2.6v1.8M10 15.6v1.8M2.6 10h1.8M15.6 10h1.8M4.8 4.8l1.3 1.3M13.9 13.9l1.3 1.3M15.2 4.8l-1.3 1.3M6.1 13.9l-1.3 1.3"/></svg>
+                <svg class="deco-moon" viewBox="0 0 20 20" fill="currentColor"><path d="M15.5 12.6A6.2 6.2 0 0 1 7.4 4.5a6.4 6.4 0 1 0 8.1 8.1z"/></svg>
+              </span>
+              <span class="knob"></span>
+            </button>
+            <button type="button" class="sp-pill" onclick="setHvAppearance('haven')" title="切换到 Haven 空间玻璃窗风格">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="2.5"/><path d="M8 4v12M3 10h5"/></svg>
+              <span>切玻璃窗</span>
+            </button>
+            <button type="button" class="sp-pill" onclick="openHvEditor()" title="切换风格 / 城市 / 待办">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5.5" height="5.5" rx="1.4"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.4"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.4"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.4"/></svg>
+              <span>布置</span>
+            </button>
+          </div>
+
+          <div class="sp-island" onclick="spCycleIsland()" title="轻点切换灵动岛信息（播控 / 番茄钟 / 助眠）">
+            <div class="sp-isl-art" id="spIslArt" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14.5V5.8l7.5-1.6v8.7"/><circle cx="6" cy="14.5" r="2" fill="currentColor"/><circle cx="13.5" cy="13" r="2" fill="currentColor"/></svg>
+            </div>
+            <span class="sp-isl-txt" id="spIslTxt">R1 待机中</span>
+            <span class="sp-isl-tm" id="spIslTm">0:00</span>
+            <span class="sp-isl-ring">
+              <svg viewBox="0 0 28 28" width="26" height="26">
+                <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(37,99,235,.22)" stroke-width="2.4"/>
+                <circle id="spIslArc" cx="14" cy="14" r="11" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="69.1" stroke-dashoffset="69.1" transform="rotate(-90 14 14)"/>
+                <path d="M12 10.5v7l5.5-3.5z" fill="#2563eb"/>
+              </svg>
+            </span>
+          </div>
+
+          <div class="sp-tr">
+            <div class="sp-seg" role="tablist" aria-label="桌搭页面切换">
+              <button type="button" class="sp-seg-b on" data-p="0" onclick="spSetPage(0)">声光主屏</button>
+              <button type="button" class="sp-seg-b" data-p="1" onclick="spSetPage(1)">专注 · 家居</button>
+            </div>
+            <button type="button" class="sp-ic-btn" onclick="closeFsLrc();goTab('music')" title="点歌与曲库" aria-label="点歌与曲库">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <main class="sp-stage">
+          <!-- Page 0: Sound & Spatial Main -->
+          <div class="sp-grid" id="spPage0">
+            <article class="sp-vc skyglass add-slot" onclick="setHvAppearance('hv');toggleHvEditMode(true)">
+              <div>
+                <div class="sp-add-p"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M10 4.5v11M4.5 10h11"/></svg></div>
+                <div class="sp-tit">自由 Bento 编排</div>
+                <div class="sp-sub">11 个 R1 模块自由拼装</div>
+              </div>
+            </article>
+
+            <article class="sp-vc solid">
+              <div class="sp-head">
+                <div style="min-width:0">
+                  <div class="sp-trow">
+                    <span class="sp-ict blue"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.8"/><path d="M10 6.2V10l2.6 1.6"/></svg></span>
+                    <div class="sp-tit">桌搭时钟 · 歌词</div>
+                  </div>
+                  <div class="sp-sub" id="spDateSub">—</div>
+                </div>
+                <span class="sp-bdg" id="spSecBdg">00s</span>
+              </div>
+              <div class="sp-hm" id="spHM">00:00</div>
+              <div class="sp-lrc-box" onclick="toggleFsClock(false)" title="轻点进入全屏沉浸歌词">
+                <div class="sp-lrc-c" id="spLrcC">轻点查看全屏同步歌词</div>
+                <div class="sp-lrc-n" id="spLrcN">—</div>
+              </div>
+            </article>
+
+            <article class="sp-vc solid">
+              <div class="sp-head">
+                <div style="min-width:0">
+                  <div class="sp-trow">
+                    <span class="sp-ict emerald"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14.5V5.8l7.5-1.6v8.7"/><circle cx="6" cy="14.5" r="1.9" fill="currentColor"/><circle cx="13.5" cy="13" r="1.9" fill="currentColor"/></svg></span>
+                    <div class="sp-tit" id="spTrk">R1 待机中</div>
+                  </div>
+                  <div class="sp-sub" id="spArt">轻点下方播放</div>
+                </div>
+                <button type="button" class="sp-bdg" id="spSpdBtn" onclick="spCycleSpd()" title="切换播放倍速">1.0x</button>
+              </div>
+              <div class="sp-wave" id="spWaveBox" title="点击波形任意位置跳转进度"></div>
+              <div class="sp-foot">
+                <div style="display:flex;gap:6px">
+                  <button type="button" class="sp-trk-b" onclick="act('prev')" aria-label="上一首"><svg viewBox="0 0 20 20" fill="currentColor"><rect x="4.2" y="5" width="1.9" height="10" rx=".8"/><path d="M15 5.2v9.6a.7.7 0 0 1-1.1.58L7.4 10.6a.7.7 0 0 1 0-1.16l6.5-4.8a.7.7 0 0 1 1.1.56z"/></svg></button>
+                  <button type="button" class="sp-trk-b" onclick="act('next')" aria-label="下一首"><svg viewBox="0 0 20 20" fill="currentColor"><rect x="13.9" y="5" width="1.9" height="10" rx=".8"/><path d="M5 5.2v9.6a.7.7 0 0 0 1.1.58l6.5-4.78a.7.7 0 0 0 0-1.16L6.1 4.64A.7.7 0 0 0 5 5.2z"/></svg></button>
+                </div>
+                <button type="button" class="sp-fab" onclick="togglePlay()" aria-label="播放或暂停">
+                  <svg id="spPlaySvg" viewBox="0 0 20 20" width="18" height="18"><path d="M6.5 4v12l10-6z" fill="currentColor"/></svg>
+                </button>
+              </div>
+            </article>
+
+            <article class="sp-vc skyglass">
+              <div class="sp-head">
+                <div style="min-width:0">
+                  <div class="sp-trow">
+                    <span class="sp-ict teal"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4.5" width="11" height="11" rx="2"/><path d="M8 2.2v2.3M12 2.2v2.3M8 15.5v2.3M12 15.5v2.3M2.2 8h2.3M2.2 12h2.3M15.5 8h2.3M15.5 12h2.3"/></svg></span>
+                    <div class="sp-tit">R1 声学与硬件</div>
+                  </div>
+                  <div class="sp-sub" id="spEngSub">ExoPlayer · 运行平稳</div>
+                </div>
+                <span class="sp-bdg" id="spIpBdg">R1</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0">
+                <div><div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums" id="spCpuVal">24%</div><div class="sp-sub">CPU 负载</div></div>
+                <div><div style="font-size:22px;font-weight:800;font-variant-numeric:tabular-nums" id="spTmpVal">44°C</div><div class="sp-sub">主板温度</div></div>
+              </div>
+              <div class="sp-foot">
+                <span class="sp-sub" id="spMemSub">内存 58% · 在线</span>
+                <span class="sp-bdg" style="color:#34d399" id="spVerBdg">OK</span>
+              </div>
+            </article>
+
+            <article class="sp-vc solid">
+              <div class="sp-head mid">
+                <div class="sp-trow">
+                  <span class="sp-ict sky"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 8.2v3.6h2.9l3.7 3.2V5L7.1 8.2H4.2z"/><path d="M13.6 7.5a3.8 3.8 0 0 1 0 5M15.8 5.4a6.6 6.6 0 0 1 0 9.2"/></svg></span>
+                  <div class="sp-tit">声学旋钮</div>
+                </div>
+                <div class="sp-mtabs">
+                  <button type="button" class="sp-mtb on" data-dm="vol" onclick="spSetDialMode('vol')">音量</button>
+                  <button type="button" class="sp-mtb" data-dm="pomo" onclick="spSetDialMode('pomo')">番茄</button>
+                </div>
+              </div>
+              <div class="sp-dial-box" id="spDialWrap" title="拖动旋转调节">
+                <svg viewBox="0 0 160 160" id="spDialSvg"></svg>
+                <div class="sp-dial-ctr">
+                  <div class="sp-dial-v" id="spDialVal">33%</div>
+                  <div class="sp-dial-l" id="spDialLbl">R1 音量</div>
+                </div>
+              </div>
+              <div class="sp-foot">
+                <span class="sp-sub" id="spDialHint">媒体流 5/15 档</span>
+                <button type="button" class="sp-bdg" id="spDialAct" onclick="spDialAction()">静音</button>
+              </div>
+            </article>
+
+            <article class="sp-vc luminous" id="spHaloCard">
+              <div class="sp-head">
+                <div style="min-width:0">
+                  <div class="sp-trow">
+                    <span class="sp-ict teal"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10" cy="10" r="4.2"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/></svg></span>
+                    <div class="sp-tit">R1 15-LED 底环</div>
+                  </div>
+                  <div class="sp-sub" id="spHaloSub">流光随乐</div>
+                </div>
+                <button type="button" class="sp-tg on" id="spHaloTg" onclick="spToggleHalo()" aria-label="开关R1氛围灯"></button>
+              </div>
+              <div style="display:flex;gap:6px;margin:2px 0">
+                <button type="button" class="sp-bdg mode-on" id="spHmAmb" onclick="spSetHaloMode('amb')">随乐氛围</button>
+                <button type="button" class="sp-bdg" id="spHmNight" onclick="spSetHaloMode('night')">暖光夜灯</button>
+              </div>
+              <div class="sp-br" id="spBrBar" title="左右拖动调夜灯亮度">
+                <div class="sp-br-f" id="spBrFill"></div>
+                <svg style="position:relative;z-index:1;color:currentColor" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10" cy="10" r="3.4" fill="currentColor" fill-opacity=".22"/><path d="M10 2.6v1.8M10 15.6v1.8M2.6 10h1.8M15.6 10h1.8M4.8 4.8l1.3 1.3M13.9 13.9l1.3 1.3M15.2 4.8l-1.3 1.3M6.1 13.9l-1.3 1.3"/></svg>
+                <span style="position:relative;z-index:1;font-size:12px;font-weight:700">亮度</span>
+                <span style="position:relative;z-index:1;margin-left:auto;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums" id="spBrVal">30%</span>
+              </div>
+            </article>
+
+            <article class="sp-vc solid">
+              <div class="sp-head">
+                <div style="min-width:0">
+                  <div class="sp-trow">
+                    <span class="sp-ict violet"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 16V9M10 16V4M15 16v-5"/><circle cx="5" cy="7.2" r="1.6" fill="currentColor"/><circle cx="10" cy="12" r="1.6" fill="currentColor"/><circle cx="15" cy="9.2" r="1.6" fill="currentColor"/></svg></span>
+                    <div class="sp-tit">智能动态音效</div>
+                  </div>
+                  <div class="sp-sub" id="spDspSub">ExoPlayer DSP · NXP EQ</div>
+                </div>
+                <button type="button" class="sp-tg on" id="spDspTg" onclick="spToggleDspMain()" aria-label="开关动态音效"></button>
+              </div>
+              <div class="sp-chips">
+                <button type="button" class="sp-chip" id="spDcLv" onclick="spTapDspChip('leveler')">响度拉平</button>
+                <button type="button" class="sp-chip" id="spDcLim" onclick="spTapDspChip('limiter')">防破音</button>
+                <button type="button" class="sp-chip" id="spDcClr" onclick="spTapDspChip('clarity')">空气感</button>
+                <button type="button" class="sp-chip" id="spDcSkip" onclick="spTapDspChip('skipSilence')">跳过静音</button>
+              </div>
+              <div class="sp-foot">
+                <span class="sp-sub" id="spEqFoot">点右侧微调 5 段均衡器</span>
+                <button type="button" class="sp-bdg" onclick="openEqDlg()">EQ</button>
+              </div>
+            </article>
+
+            <article class="sp-vc solid">
+              <div class="sp-head mid">
+                <div style="display:flex;gap:6px;align-items:center">
+                  <span class="sp-bdg" style="background:var(--v3-accent);color:#fff">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5v-1a5.5 5.5 0 0 1 11 0v1"/><rect x="3.5" y="11" width="3" height="5" rx="1.4"/><rect x="13.5" y="11" width="3" height="5" rx="1.4"/></svg>
+                    <span>听书续播</span>
+                  </span>
+                  <button type="button" class="sp-bdg" id="spSlpBdg" onclick="spToggleSleep30()">30m 助眠</button>
+                </div>
+              </div>
+              <div class="sp-covs">
+                <div class="sp-cov" style="background:linear-gradient(135deg,#b45309,#f59e0b)" onclick="spQuickBook()">
+                  <span class="sp-cov-ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H16v13H6.5A2.5 2.5 0 0 0 4 18V5.5z"/><path d="M4 15.5A2.5 2.5 0 0 1 6.5 13H16"/></svg></span>
+                  <div><b id="spBkTit">我的有声书</b><span id="spBkSub">断点续播</span></div>
+                </div>
+                <div class="sp-cov" style="background:linear-gradient(135deg,#0f766e,#0ea5e9)" onclick="spQuickAmbient()">
+                  <span class="sp-cov-ic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 13.5a3.5 3.5 0 1 1 .8-6.9 4.5 4.5 0 0 1 8.5 1.8 2.8 2.8 0 0 1-.8 5.5H6.5z"/><path d="M7.5 16v1.6M11 16v2M14.2 16v1.6"/></svg></span>
+                  <div><b id="spAmbTit">睡前白噪音</b><span id="spAmbSub">轻点助眠播放</span></div>
+                </div>
+              </div>
+              <div class="sp-foot">
+                <span class="sp-sub">直连 N1 有声书与助眠白噪音</span>
+                <button type="button" class="sp-bdg" id="spBkCnt" onclick="closeFsLrc();goTab('music');mSub('ab')">书架</button>
+              </div>
+            </article>
+          </div>
+
+          <!-- Page 1: Focus, Weather, Home Assistant, Sunrise, Calendar -->
+          <div class="sp-grid" id="spPage1" style="display:none">
+            <article class="sp-vc solid" style="grid-column:span 2">
+              <div class="sp-head">
+                <div>
+                  <div class="sp-trow">
+                    <span class="sp-ict coral"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="6"/><path d="M10 8v3l2 1.2M8 2.8h4M10 2.8V5"/></svg></span>
+                    <div class="sp-tit">专注番茄与桌搭待办</div>
+                  </div>
+                  <div class="sp-sub">勾选实时保存，顶部灵动岛同步倒计时</div>
+                </div>
+                <button type="button" class="sp-bdg" id="spPomoBtn" style="background:var(--v3-accent);color:#fff" onclick="spStartPomo()">开始 25:00</button>
+              </div>
+              <div id="spNotesBox" style="display:flex;flex-direction:column;gap:8px;margin:8px 0"></div>
+              <div class="sp-foot">
+                <button type="button" class="sp-sub" onclick="openHvEditor()" style="text-align:left">+ 点击添加新待办</button>
+                <span class="sp-bdg" id="spNotesStat">0/3</span>
+              </div>
+            </article>
+
+            <article class="sp-vc skyglass" onclick="openHvEditor()" style="cursor:pointer" title="点击修改天气城市">
+              <div class="sp-head">
+                <div style="min-width:0">
+                  <div class="sp-trow">
+                    <span class="sp-ict amber"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10" cy="10" r="3.4" fill="currentColor" fill-opacity=".25"/><path d="M10 2.6v1.8M10 15.6v1.8M2.6 10h1.8M15.6 10h1.8M4.8 4.8l1.3 1.3M13.9 13.9l1.3 1.3M15.2 4.8l-1.3 1.3M6.1 13.9l-1.3 1.3"/></svg></span>
+                    <div class="sp-tit" id="spWxCity">上海天气</div>
+                  </div>
+                  <div class="sp-sub" id="spWxCond">多云</div>
+                </div>
+                <span class="sp-bdg" id="spWxTmp">19°</span>
+              </div>
+              <div class="sp-wxg" id="spWxGrid"></div>
+              <div class="sp-foot"><span class="sp-sub" id="spWxHL">最高 21° · 最低 14°</span></div>
+            </article>
+
+            <article class="sp-vc solid">
+              <div class="sp-head">
+                <div style="min-width:0">
+                  <div class="sp-trow">
+                    <span class="sp-ict sky"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.8L10 4l6.5 5.8"/><path d="M5.5 8.5v7.2h9V8.5"/></svg></span>
+                    <div class="sp-tit">Home Assistant</div>
+                  </div>
+                  <div class="sp-sub" id="spHaName">轻点同步家居设备</div>
+                </div>
+                <button type="button" class="sp-tg" id="spHaTg" onclick="spToggleHaFirst()" aria-label="开关首个家居设备"></button>
+              </div>
+              <div class="sp-sub" id="spHaDetail" style="white-space:normal">小智语音与桌搭共用同一套 HA 实体控制</div>
+              <div class="sp-foot">
+                <span class="sp-sub" id="spHaStat">待连接</span>
+                <button type="button" class="sp-bdg" onclick="closeFsLrc();goTab('music');mSub('ha')">全部</button>
+              </div>
+            </article>
+
+            <article class="sp-vc skyglass">
+              <div class="sp-head">
+                <div style="min-width:0">
+                  <div class="sp-trow">
+                    <span class="sp-ict amber"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3.5 14h13M6 14a4 4 0 0 1 8 0M10 5v2.5M4.8 8.2l1.4 1.4M15.2 8.2l-1.4 1.4"/></svg></span>
+                    <div class="sp-tit">日出唤醒闹钟</div>
+                  </div>
+                  <div class="sp-sub" id="spSrSub">提前 10 分钟 15灯渐亮</div>
+                </div>
+                <button type="button" class="sp-tg" id="spSrTg" onclick="toggleSunrise()" aria-label="开关日出唤醒"></button>
+              </div>
+              <div style="font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1" id="spAlTime">07:30</div>
+              <div class="sp-foot">
+                <span class="sp-sub" id="spAlLbl">下次闹钟</span>
+                <button type="button" class="sp-bdg" onclick="previewSunrise()">预览</button>
+              </div>
+            </article>
+
+            <article class="sp-vc solid">
+              <div class="sp-head">
+                <div>
+                  <div class="sp-trow">
+                    <span class="sp-ict coral"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="12" rx="2"/><path d="M7 2.8v2.8M13 2.8v2.8M3.5 8.5h13"/></svg></span>
+                    <div class="sp-tit">极简日历</div>
+                  </div>
+                  <div class="sp-sub" id="spCalYM">—</div>
+                </div>
+                <span class="sp-bdg" style="color:#ef4444" id="spCalWd">—</span>
+              </div>
+              <div style="font-size:44px;font-weight:800;line-height:1" id="spCalDay">23</div>
+              <div class="sp-foot"><span class="sp-sub" id="spCalFoot">R1 桌面时钟</span></div>
+            </article>
+
+            <article class="sp-vc skyglass add-slot" style="grid-column:span 2" onclick="spSetPage(0)">
+              <div>
+                <div class="sp-add-p"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 10H4.5M9.5 5l-5 5 5 5"/></svg></div>
+                <div class="sp-tit">返回「声光主屏」</div>
+                <div class="sp-sub">声光播控 · 旋钮 · 15灯底环 · 动态音效</div>
+              </div>
+            </article>
+          </div>
+
+          <div class="sp-dots" role="tablist" aria-label="页面指示点">
+            <button type="button" class="sp-dot on" data-p="0" onclick="spSetPage(0)" aria-label="声光主屏"></button>
+            <button type="button" class="sp-dot" data-p="1" onclick="spSetPage(1)" aria-label="专注与家居"></button>
+          </div>
+        </main>
+
+        <footer class="sp-dock-bar">
+          <div class="sp-dock">
+            <button type="button" class="sp-dkb on" onclick="spApplyRitual(this,'music')"><span class="sp-dki c-music"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14.5V5.8l7.5-1.6v8.7"/><circle cx="6" cy="14.5" r="1.9" fill="currentColor"/><circle cx="13.5" cy="13" r="1.9" fill="currentColor"/></svg></span><span>听歌</span></button>
+            <button type="button" class="sp-dkb" onclick="spApplyRitual(this,'study')"><span class="sp-dki c-study"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="3.2" fill="currentColor" fill-opacity=".28"/><path d="M10 2.8v1.8M10 15.4v1.8M2.8 10h1.8M15.4 10h1.8M5 5l1.2 1.2M13.8 13.8L15 15M15 5l-1.2 1.2M6.2 13.8L5 15"/></svg></span><span>书房</span></button>
+            <button type="button" class="sp-dkb" onclick="spApplyRitual(this,'sleep')"><span class="sp-dki c-sleep"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M15.2 12.6A5.8 5.8 0 0 1 7.4 4.8a6 6 0 1 0 7.8 7.8z"/></svg></span><span>助眠</span></button>
+            <button type="button" class="sp-dkb" onclick="spApplyRitual(this,'book')"><span class="sp-dki c-book"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5v-1a5.5 5.5 0 0 1 11 0v1"/><rect x="3.5" y="11" width="3" height="5" rx="1.4"/><rect x="13.5" y="11" width="3" height="5" rx="1.4"/></svg></span><span>听书</span></button>
+          </div>
+          <div class="sp-dock-r">
+            <button type="button" class="sp-dkr" id="spWakeBtn" onclick="toggleWakeLock()" title="屏幕常亮 (Wake Lock)" aria-label="屏幕常亮">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2"/></svg>
+            </button>
+            <button type="button" class="sp-dkr" onclick="setOledBlack(true)" title="OLED 纯黑护屏息屏" aria-label="纯黑息屏">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M16 12.6A6.5 6.5 0 1 1 7.4 4a5.2 5.2 0 0 0 8.6 8.6z"/></svg>
+            </button>
+            <button type="button" class="sp-dkr" onclick="closeFsLrc()" title="退出桌搭" aria-label="退出桌搭">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg>
+            </button>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ========== 风格二：Haven 空间玻璃窗 2.0 (含 3D 随动与完整动效) ========== -->
+    <div id="spHaven" class="sp-root">
+      <div id="spRoom" data-atmo="warm">
+        <div class="sp-rbg"></div>
+        <div class="sp-rays"></div>
+        <div id="spSunGlow"></div>
+        <div class="sp-rvig"></div>
+        <div id="spRoomDim"></div>
+      </div>
+
+      <div class="sp-h-stage">
+        <div class="sp-h-depth" id="spHDepth">
+          <nav id="spHTabs" class="sp-glass" aria-label="空间场景切换">
+            <span id="spHTabInd"></span>
+            <button type="button" class="sp-htab on" data-s="sound" onclick="spHSwitchScene('sound')"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 15V4l8-1.5V13.5"/><circle cx="6.5" cy="15" r="2.5"/><circle cx="14.5" cy="13.5" r="2.5"/></svg>声光桌搭</button>
+            <button type="button" class="sp-htab" data-s="focus" onclick="spHSwitchScene('focus')"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="11" r="6.5"/><path d="M10 7.5V11l2.5 1.5M8 2.5h4"/></svg>专注书房</button>
+            <button type="button" class="sp-htab" data-s="bedside" onclick="spHSwitchScene('bedside')"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16.5 12.2A6.8 6.8 0 1 1 7.8 3.5a5.4 5.4 0 0 0 8.7 8.7z"/></svg>床头助眠</button>
+            <button type="button" class="sp-htab" data-s="book" onclick="spHSwitchScene('book')"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4.5h5.5a2 2 0 0 1 2 2v10a1.5 1.5 0 0 0-1.5-1.5H3zM17 4.5h-5.5a2 2 0 0 0-2 2v10a1.5 1.5 0 0 1 1.5-1.5H17z"/></svg>听书剧场</button>
+            <button type="button" class="sp-hadd" onclick="openHvEditor()" title="桌搭风格与布置设置" aria-label="布置设置"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 2v12M2 8h12"/></svg></button>
+          </nav>
+
+          <aside id="spHRail" class="sp-glass" aria-label="快捷功能轨">
+            <button type="button" class="sp-hrb on" onclick="spHRailPick(this,'空间桌搭总览')"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="6" height="6" rx="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.6"/><rect x="3" y="11" width="6" height="6" rx="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.6"/></svg><span class="tip sp-glass">桌搭总览</span></button>
+            <button type="button" class="sp-hrb" onclick="spHRailPick(this,'已切换 R1 15灯底环');spToggleHalo()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7.5 15h5M8 17.5h4M10 2.5a5 5 0 0 0-3 9c.6.5 1 1.2 1 2V14h4v-.5c0-.8.4-1.5 1-2a5 5 0 0 0-3-9z"/></svg><span class="tip sp-glass">15灯底环</span></button>
+            <button type="button" class="sp-hrb" onclick="spHRailPick(this,'打开音效与均衡器');openEqDlg()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 15V9M8 15V5M12 15V10M16 15V6.5"/></svg><span class="tip sp-glass">DSP 与 EQ</span></button>
+            <button type="button" class="sp-hrb" onclick="closeFsLrc();goTab('music');mSub('ha')"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9.5L10 3.5l7 6v7.5h-4.5v-4.5h-5V17H3z"/></svg><span class="tip sp-glass">智能家居 HA</span></button>
+            <button type="button" class="sp-hrb" onclick="setOledBlack(true)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 12.6A6.5 6.5 0 1 1 7.4 4a5.2 5.2 0 0 0 8.6 8.6z"/></svg><span class="tip sp-glass">纯黑息屏</span></button>
+            <button type="button" class="sp-hrb" onclick="closeFsLrc()"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg><span class="tip sp-glass">返回遥控器</span></button>
+          </aside>
+
+          <main id="spHWin" class="sp-glass">
+            <section class="sp-hc" id="spHHero" onclick="spHHeroToggle()" title="轻点展开沉浸全屏歌词">
+              <div id="spHWipe"></div>
+              <div class="sp-htop">
+                <span class="sp-hptag"><i></i><span id="spHBadge">LIVE · R1 DeskView</span></span>
+                <span style="font-size:12px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.84);font-weight:600" id="spHSec">R1 · 00:00:00</span>
+              </div>
+              <div class="sp-hbody">
+                <div class="sp-hclk">
+                  <div class="sp-hhm" id="spHHM">00:00</div>
+                  <div class="sp-hlbl" id="spHDT" style="margin-top:6px">—</div>
+                  <div class="sp-hwx">
+                    <svg viewBox="0 0 20 20" width="14" height="14" style="color:#fde047" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10" cy="10" r="3.3" fill="currentColor" fill-opacity=".28"/><path d="M10 2.6v1.8M10 15.6v1.8M2.6 10h1.8M15.6 10h1.8M4.8 4.8l1.3 1.3M13.9 13.9l1.3 1.3M15.2 4.8l-1.3 1.3M6.1 13.9l-1.3 1.3"/></svg>
+                    <span id="spHWx">上海 19° · 多云</span>
+                  </div>
+                </div>
+                <div class="sp-hlrc">
+                  <div class="sp-hl-n" id="spHLP">—</div>
+                  <div class="sp-hl-c" id="spHLC">轻点查看同步歌词</div>
+                  <div class="sp-hl-n" id="spHLN">—</div>
+                </div>
+              </div>
+              <div style="position:absolute;right:15px;bottom:10px;font-size:11px;color:rgba(255,255,255,.52)" id="spHHint">轻点展开大字歌词</div>
+            </section>
+
+            <section class="sp-hc" id="spHDial">
+              <div class="sp-hd-head">
+                <div class="sp-hd-ms" role="tablist">
+                  <button type="button" class="sp-hd-mb on" data-m="vol" onclick="spHSetDialMode('vol')">音量</button>
+                  <button type="button" class="sp-hd-mb" data-m="pomo" onclick="spHSetDialMode('pomo')">番茄钟</button>
+                  <button type="button" class="sp-hd-mb" data-m="spd" onclick="spHSetDialMode('spd')">倍速</button>
+                </div>
+                <span style="font-size:12px;color:var(--hv-mute);font-weight:600" id="spHDChip">R1 音量</span>
+              </div>
+              <div class="sp-hd-wrap" id="spHDRing" aria-label="拖动旋转调节">
+                <svg viewBox="0 0 260 260" id="spHDSvg"></svg>
+                <button type="button" id="spHDPwr" class="on" onclick="spHDCenterAct()" aria-label="静音或启停">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.5a9 9 0 0 1 0 13"/></svg>
+                </button>
+                <div class="sp-hd-ro">
+                  <div id="spHDNum">33%</div>
+                  <div class="sp-hlbl" id="spHDSub">拖动圆环微调 · 中心键静音</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="sp-hc" id="spHScene">
+              <span class="sp-hsc-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></span>
+              <div style="min-inline-size:0">
+                <div class="sp-hh" id="spHScTit" style="font-size:14.5px">沉浸听歌</div>
+                <div class="sp-hlbl" id="spHScSub">一键联动 灯光 + DSP</div>
+              </div>
+              <button type="button" id="spHScPlay" onclick="spHRunRitual(event)" aria-label="执行联动仪式">
+                <svg viewBox="0 0 16 16" width="14" height="14"><path d="M4.5 2.5v11l9-5.5z" fill="#fff"/></svg>
+              </button>
+            </section>
+
+            <section class="sp-hc" id="spHDsp">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <span style="font-size:12px;font-weight:700;color:var(--sp-m1);font-variant-numeric:tabular-nums" id="spHDevStat">CPU 24% · 44°C</span>
+                <button type="button" class="sp-hchip" onclick="openEqDlg()">EQ 均衡器</button>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">
+                <button type="button" class="sp-hchip" id="spHDcLv" onclick="spTapDspChip('leveler')">拉平</button>
+                <button type="button" class="sp-hchip" id="spHDcLim" onclick="spTapDspChip('limiter')">软限幅</button>
+                <button type="button" class="sp-hchip" id="spHDcClr" onclick="spTapDspChip('clarity')">空气感</button>
+                <button type="button" class="sp-hchip" id="spHDcSkip" onclick="spTapDspChip('skipSilence')">跳静音</button>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <div style="min-width:0">
+                  <div class="sp-hh" style="font-size:15px">R1 智能音效</div>
+                  <div class="sp-hlbl" id="spHDspSub">NXP EQ + Exo DSP</div>
+                </div>
+                <button type="button" class="sp-tg on" id="spHDspTg" onclick="spToggleDspMain()" aria-label="开关动态音效"></button>
+              </div>
+            </section>
+
+            <section class="sp-hc" id="spHHalo">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                  <svg class="sp-hled-svg" viewBox="0 0 100 100" id="spHLedSvg" aria-label="R1 15颗物理底环灯"></svg>
+                  <div style="min-width:0">
+                    <div class="sp-hh" style="font-size:15px">R1 15灯底环</div>
+                    <div class="sp-hlbl" id="spHHaloSub">流光随乐</div>
+                  </div>
+                </div>
+                <span style="font-size:12.5px;font-weight:800" id="spHHaloSt">已开</span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px">
+                <button type="button" class="sp-hpill" onclick="spSetHaloMode('amb')">随乐氛围</button>
+                <button type="button" class="sp-hpill" onclick="spSetHaloMode('night')">暖光夜灯</button>
+                <button type="button" class="sp-hpill" onclick="syncCoverRgb(true)">取封面色</button>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <div class="sp-hlbl" style="font-weight:600">拖动下方滑块调夜灯亮度</div>
+                <button type="button" class="sp-tg on" id="spHHaloTg" onclick="spToggleHalo()" aria-label="开关R1氛围灯"></button>
+              </div>
+            </section>
+
+            <section class="sp-hc" id="spHBright" aria-label="滑动调节氛围灯亮度">
+              <div id="spHBFill"></div>
+              <svg style="position:relative;z-index:2;margin-left:16px;width:19px;height:19px;color:#19342f" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+              <span style="position:relative;z-index:2;margin-left:auto;margin-right:18px;font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums" id="spHBVal">30%</span>
+            </section>
+
+            <section class="sp-hc" id="spHMusic">
+              <div id="spHArt">
+                <img id="spHArtImg" alt="">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="rgba(255,255,255,.88)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V6.5l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5" fill="rgba(255,255,255,.88)"/><circle cx="16.5" cy="15.5" r="2.5" fill="rgba(255,255,255,.88)"/></svg>
+              </div>
+              <div style="flex:1;min-inline-size:0;height:100%;display:flex;flex-direction:column;justify-content:space-between">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                  <span style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 4px;border-radius:999px;background:rgba(255,255,255,.11);font-size:11.5px;font-weight:600;line-height:1">
+                    <b style="width:19px;height:19px;border-radius:50%;background:var(--sp-grad);color:#19342f;display:inline-flex;align-items:center;justify-content:center"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 9.5V3l5-1v6"/><circle cx="3.3" cy="9.5" r="1.3" fill="currentColor"/><circle cx="8.3" cy="8" r="1.3" fill="currentColor"/></svg></b>
+                    <span id="spHSrc">R1 播放器</span>
+                    <span class="sp-heqb"><i></i><i></i><i></i></span>
+                  </span>
+                  <span style="font-size:11.5px;color:var(--hv-mute);font-variant-numeric:tabular-nums" id="spHTime">0:00 / 0:00</span>
+                </div>
+                <div style="min-width:0">
+                  <div style="font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="spHTrk">R1 待机中</div>
+                  <div style="font-size:12px;color:var(--hv-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="spHArtTxt">—</div>
+                </div>
+                <div class="sp-hprog" id="spHProg" onclick="spHSeekClick(event)"><i id="spHProgF"></i></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                  <button type="button" class="sp-hspd" id="spHSpdBtn" onclick="spCycleSpd()">1.0x</button>
+                  <div style="display:flex;align-items:center;gap:14px">
+                    <button type="button" onclick="act('prev')" aria-label="上一首"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="#fff" stroke-width="1.8"><path d="M5 4v12M15 4.5l-7 5.5 7 5.5z"/></svg></button>
+                    <button type="button" onclick="togglePlay()" style="width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.18);display:inline-flex;align-items:center;justify-content:center" aria-label="播放暂停"><svg id="spHPpSvg" viewBox="0 0 20 20" width="17" height="17"><path d="M6.5 4v12l10-6z" fill="#fff"/></svg></button>
+                    <button type="button" onclick="act('next')" aria-label="下一首"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="#fff" stroke-width="1.8"><path d="M15 4v12M5 4.5l7 5.5-7 5.5z"/></svg></button>
+                  </div>
+                  <button type="button" class="sp-hspd" style="color:rgba(255,255,255,.82)" id="spHQBtn" onclick="openQueue()">队列</button>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
+
+      <div class="sp-h-bar" aria-label="背景、随动与风格切换">
+        <button type="button" class="sp-hb on" data-a="warm" onclick="spHSetAtmo('warm')">暖阳</button>
+        <button type="button" class="sp-hb" data-a="night" onclick="spHSetAtmo('night')">极光</button>
+        <button type="button" class="sp-hb" data-a="cover" onclick="spHSetAtmo('cover')">流光</button>
+        <span style="width:1px;height:14px;background:rgba(255,255,255,.18);margin:0 2px"></span>
+        <button type="button" class="sp-hb on" id="spHTiltBtn" onclick="spHCycleTilt()">3D随动·停手清晰</button>
+        <span style="width:1px;height:14px;background:rgba(255,255,255,.18);margin:0 2px"></span>
+        <button type="button" class="sp-hb" onclick="setHvAppearance('sky')" style="color:var(--sp-m2)">切星空 3.0</button>
+      </div>
+    </div>
+
     <!-- 表盘 1：R1 DeskView 自由网格多尺寸 Bento 画布（1×1 / 2×1 / 2×2 自由排布） -->
     <div class="hv-grid" id="hvGrid"></div>
     <div class="hv-edit-dock" id="hvEditDock">
@@ -3165,11 +4314,19 @@ body.party-mode .shell{padding-bottom:28px}
     <div class="hve-lib" id="hveLib"></div>
 
     <div class="row">
-      <div class="r-tx"><div class="r-lb">桌搭模式与质感</div><div class="r-ds">暗夜黑曜 / 液态玻璃卡片 / 巨幕数字</div></div>
-      <div class="seg c3" id="hvModeSeg" style="margin:0;inline-size:196px">
-        <button type="button" data-m="oled" onclick="setHvAppearance('oled')">黑曜</button>
-        <button type="button" data-m="glass" onclick="setHvAppearance('glass')">玻璃</button>
+      <div class="r-tx"><div class="r-lb">桌搭主风格</div><div class="r-ds">星空双材质 / 空间玻璃窗 / 自由 Bento / 巨幕数字</div></div>
+      <div class="seg" id="hvModeSeg" style="margin:0;inline-size:236px;grid-template-columns:repeat(4,1fr)">
+        <button type="button" data-m="sky" onclick="setHvAppearance('sky')">星空</button>
+        <button type="button" data-m="haven" onclick="setHvAppearance('haven')">玻璃窗</button>
+        <button type="button" data-m="oled" onclick="setHvAppearance('oled')">Bento</button>
         <button type="button" data-m="digital" onclick="setHvAppearance('digital')">巨幕</button>
+      </div>
+    </div>
+    <div class="row" id="hvBentoBgRow">
+      <div class="r-tx"><div class="r-lb">Bento 画布质感</div><div class="r-ds">仅在「Bento」自由网格风格下生效</div></div>
+      <div class="seg c2" id="hvBentoBgSeg" style="margin:0;inline-size:140px">
+        <button type="button" data-b="oled" onclick="setHvAppearance('oled')">黑曜</button>
+        <button type="button" data-b="glass" onclick="setHvAppearance('glass')">液态玻璃</button>
       </div>
     </div>
     <div class="row">
@@ -3744,7 +4901,7 @@ function paintMode() { $("modeBadge").textContent = ({ 1: "随", 2: "顺", 3: "�
 
 /* ---------- 封面 ↔ 沉浸歌词 & 全屏歌词 + R1 DeskView 全屏满幅多端 Bento 桌搭 ---------- */
 var LRC_LAND_FORCE = false, LRC_LAND_FOCUS = false, LRC_CLK = false, LRC_CLK_AUTO = false;
-var HV_FACE = "hv", HV_BG = "oled", HV_EDITING = false, HV_DRAG_I = -1, HV_SWAP_I = -1, HV_SZ_OPEN = -1, HV_BAR_T = null, HV_CUR_PROF = "";
+var HV_FACE = "sky", HV_BG = "oled", HV_EDITING = false, HV_DRAG_I = -1, HV_SWAP_I = -1, HV_SZ_OPEN = -1, HV_BAR_T = null, HV_CUR_PROF = "";
 var HV_WIDGETS = [
   { id: "player",     def: "2x2", name: "唱片封面播控", desc: "S 封面 / M 播控 / L 5行悬浮歌词" },
   { id: "analog",     def: "1x1", name: "精密机械表盘", desc: "60 刻度 · 日期窗 · 60fps 扫秒" },
@@ -3837,8 +4994,13 @@ function syncActiveProfile(forceRender) {
 }
 function loadHvPrefs() {
   try {
-    var f = localStorage.getItem("r1_m_clk_face");
-    if (f === "hv" || f === "digital") HV_FACE = f;
+    var f3 = localStorage.getItem("r1_m_clk_face_v3");
+    if (f3 === "sky" || f3 === "haven" || f3 === "hv" || f3 === "digital") HV_FACE = f3;
+    else {
+      var f = localStorage.getItem("r1_m_clk_face");
+      if (f === "digital") HV_FACE = "digital";
+      else HV_FACE = "sky";
+    }
     var b = localStorage.getItem("r1_m_hv_bg");
     if (b === "oled" || b === "glass") HV_BG = b;
     var raw = JSON.parse(localStorage.getItem("r1_m_hv_profiles_v2") || "null");
@@ -3866,7 +5028,8 @@ function loadHvPrefs() {
 function saveHvPrefs() {
   try {
     if (HV_CUR_PROF) HV_PROFILES[HV_CUR_PROF] = HV_ITEMS;
-    localStorage.setItem("r1_m_clk_face", HV_FACE);
+    localStorage.setItem("r1_m_clk_face_v3", HV_FACE);
+    localStorage.setItem("r1_m_clk_face", (HV_FACE === "digital") ? "digital" : "hv");
     localStorage.setItem("r1_m_hv_bg", HV_BG);
     localStorage.setItem("r1_m_hv_profiles_v2", JSON.stringify(HV_PROFILES));
     localStorage.setItem("r1_m_hv_notes", JSON.stringify(HV_NOTES));
@@ -3893,16 +5056,23 @@ function syncFsClass() {
   if (!fs) return;
   var clkOn = LRC_FS && LRC_CLK;
   var hvOn = clkOn && HV_FACE === "hv";
+  var spSkyOn = clkOn && HV_FACE === "sky";
+  var spHavOn = clkOn && HV_FACE === "haven";
+  var spOn = spSkyOn || spHavOn;
   fs.classList.toggle("open", LRC_FS);
   fs.classList.toggle("playing", IS_PLAY);
   fs.classList.toggle("clock-mode", clkOn);
   fs.classList.toggle("hv-style", hvOn);
   fs.classList.toggle("hv-glass", hvOn && HV_BG === "glass");
   fs.classList.toggle("hv-editing", hvOn && HV_EDITING);
+  fs.classList.toggle("sp-mode", spOn);
+  fs.classList.toggle("sp-sky", spSkyOn);
+  fs.classList.toggle("sp-haven", spHavOn);
   fs.classList.toggle("force-land", LRC_FS && LRC_LAND_FORCE && !isNativeLand());
   fs.classList.toggle("land-focus", LRC_FS && LRC_LAND_FOCUS && isNativeLand());
   document.body.classList.toggle("fs-open", LRC_FS);
   syncActiveProfile(false);
+  if (typeof spSyncLoopState === "function") spSyncLoopState(spOn);
   var grid = $("hvGrid");
   if (grid) grid.classList.toggle("editing", hvOn && HV_EDITING);
   if ($("btnOledSleep")) $("btnOledSleep").style.display = clkOn ? "grid" : "none";
@@ -3959,6 +5129,7 @@ function openDeskClock() {
   syncFsClass();
   pollHvDev();
   if (!HV_WX.ts) loadWx(false);
+  if (typeof spOnOpen === "function") spOnOpen();
 }
 function toggleFsClock(force) {
   LRC_CLK = (typeof force === "boolean") ? force : !LRC_CLK;
@@ -3969,6 +5140,7 @@ function toggleFsClock(force) {
     paintClock();
     pollHvDev();
     if (!HV_WX.ts) loadWx(false);
+    if (typeof spOnOpen === "function") spOnOpen();
   }
   syncFsClass();
   if (!LRC_CLK) requestAnimationFrame(function () { paintLrcActive(true, true); });
@@ -4482,8 +5654,11 @@ function paintHvEditor() {
     }).join("");
   }
   if ($("hvProfTag")) $("hvProfTag").textContent = "当前编辑：" + hvProfileLabel(HV_CUR_PROF || hvProfile());
-  var ms = $("hvModeSeg"), curM = (HV_FACE === "digital") ? "digital" : HV_BG;
+  var ms = $("hvModeSeg"), curM = (HV_FACE === "hv") ? "oled" : HV_FACE;
   if (ms) for (var j = 0; j < ms.children.length; j++) ms.children[j].className = (ms.children[j].getAttribute("data-m") === curM) ? "on" : "";
+  var bs = $("hvBentoBgSeg");
+  if (bs) for (var k = 0; k < bs.children.length; k++) bs.children[k].className = (bs.children[k].getAttribute("data-b") === HV_BG) ? "on" : "";
+  if ($("hvBentoBgRow")) $("hvBentoBgRow").style.display = (HV_FACE === "hv") ? "flex" : "none";
   if ($("inHvCity")) $("inHvCity").value = HV_WX.city || "上海";
   syncWakeLockUI();
 }
@@ -4507,8 +5682,9 @@ function applyHvPreset(key) {
   toast("已应用「" + hvProfileLabel(p) + "」预设");
 }
 function setHvAppearance(m) {
-  if (m === "digital") {
-    HV_FACE = "digital";
+  if (m === "sky" || m === "haven" || m === "digital") {
+    HV_FACE = m;
+    HV_EDITING = false;
   } else {
     HV_FACE = "hv";
     HV_BG = (m === "glass") ? "glass" : "oled";
@@ -4518,6 +5694,7 @@ function setHvAppearance(m) {
   paintClock();
   syncFsClass();
   paintHvEditor();
+  if (typeof spOnOpen === "function" && (HV_FACE === "sky" || HV_FACE === "haven")) spOnOpen();
 }
 function pollHvDev() {
   if (DEMO || Date.now() - HV_DEV_TS < 12000) return;
@@ -4611,6 +5788,7 @@ function paintClock() {
   if ($("clkBtnAmb")) $("clkBtnAmb").classList.toggle("on", $("swAmb") && $("swAmb").getAttribute("aria-checked") === "true");
   if ($("clkBtnSleep")) $("clkBtnSleep").classList.toggle("on", SLEEP_ST.active);
   if (HV_FACE === "hv") updateHvLive();
+  if ((HV_FACE === "sky" || HV_FACE === "haven") && typeof spSyncAll === "function") spSyncAll();
 }
 function syncAutoClkUI() {
   var on = false;
@@ -6963,8 +8141,863 @@ function mDspRender() {
   if ($("mSwDspLim")) $("mSwDspLim").setAttribute("aria-checked", (sup && d.limiter) ? "true" : "false");
   if ($("mSwDspClr")) $("mSwDspClr").setAttribute("aria-checked", (sup && d.clarity) ? "true" : "false");
   if ($("mSwDspSkip")) $("mSwDspSkip").setAttribute("aria-checked", (sup && d.skipSilence) ? "true" : "false");
+  if (typeof spSyncAll === "function" && LRC_FS && LRC_CLK && (HV_FACE === "sky" || HV_FACE === "haven")) spSyncAll();
 }
-setTimeout(function () { mEqLoad(true); }, 1200);
+setTimeout(function () { mEqLoad(true); mDspLoad(); }, 1200);
+
+/* =====================================================================
+   R1 DESKVIEW 3.0 DUAL SPATIAL ENGINE (ES5 — Live R1 API Wired)
+   ===================================================================== */
+var SP_INIT = false, SP_RAF = 0, SP_DAY = false, SP_PAGE = 0, SP_ISL_MODE = 0;
+var SP_DIAL_MODE = "vol", SP_HDIAL_MODE = "vol", SP_H_SCENE = "sound", SP_H_ATMO = "warm";
+var SP_REDUCE = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+var SP_H_TILT = SP_REDUCE ? "off" : "auto";
+var SP_MX = 0, SP_MY = 0, SP_SX = 0, SP_SY = 0, SP_LAST_MV = 0, SP_SETTLED = true;
+var SP_VOL_PREV = 5, SP_DIAL_DRAG = false, SP_BR_DRAG = false, SP_LOCAL_LUMA = 30;
+var SP_WAVE_H = [24,38,54,42,68,82,58,92,74,48,86,100,72,64,90,78,52,66,94,80,46,60,84,70,56,88,62,40,74,58,44,32];
+var SP_DATA_LOADED = 0;
+
+var SP_ISL_SVGS = {
+  music: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14.5V5.8l7.5-1.6v8.7"/><circle cx="6" cy="14.5" r="2" fill="currentColor"/><circle cx="13.5" cy="13" r="2" fill="currentColor"/></svg>',
+  pomo: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="11" r="5.8"/><path d="M10 8v3l2 1.2M8 2.8h4M10 2.8V5"/></svg>',
+  sleep: '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M15.4 12.6A5.9 5.9 0 0 1 7.4 4.6a6.1 6.1 0 1 0 8 8z"/></svg>'
+};
+
+function spPol(cx, cy, a, r) {
+  var t = (a - 90) * Math.PI / 180;
+  return [cx + r * Math.cos(t), cy + r * Math.sin(t)];
+}
+function spArc(cx, cy, a1, a2, r) {
+  var p1 = spPol(cx, cy, a1, r), p2 = spPol(cx, cy, a2, r);
+  return "M" + p1[0].toFixed(1) + " " + p1[1].toFixed(1) + "A" + r + " " + r + " 0 " + ((a2 - a1) > 180 ? 1 : 0) + " 1 " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+}
+function spWxMiniSvg(code) {
+  if (code === 0) return '<svg viewBox="0 0 20 20" style="color:#fbbf24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="3.2" fill="currentColor" fill-opacity=".35"/><path d="M10 3v1.6M10 15.4V17M3 10h1.6M15.4 10H17M5 5l1.2 1.2M13.8 13.8L15 15M15 5l-1.2 1.2M6.2 13.8L5 15"/></svg>';
+  if (code <= 3) return '<svg viewBox="0 0 20 20" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="7.5" r="2.4" fill="#fbbf24"/><path d="M7.5 15.2a2.8 2.8 0 0 1-.4-5.6 3.8 3.8 0 0 1 7.2 1.3 2.3 2.3 0 0 1-.6 4.5H7.5z" fill="#e2e8f0" stroke="#e2e8f0" stroke-width="1"/></svg>';
+  return '<svg viewBox="0 0 20 20" style="color:#7dd3fc" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12.8a3.2 3.2 0 1 1 .7-6.3 4.2 4.2 0 0 1 8 1.6 2.6 2.6 0 0 1-.7 5H6.5z"/><path d="M7.5 15.2v2M11 15.2v2.2M14.2 15.2v2"/></svg>';
+}
+
+function spInitOnce() {
+  if (SP_INIT) return;
+  SP_INIT = true;
+  try {
+    SP_DAY = localStorage.getItem("r1_sp_day") === "1";
+    var a = localStorage.getItem("r1_sp_atmo");
+    if (a === "warm" || a === "night" || a === "cover") SP_H_ATMO = a;
+    var tl = localStorage.getItem("r1_sp_tilt");
+    if (tl === "auto" || tl === "always" || tl === "off") SP_H_TILT = tl;
+  } catch (e) {}
+
+  /* 1. Night sky stars */
+  var stars = $("spStarsSvg");
+  if (stars) {
+    var st = "";
+    for (var i = 0; i < 110; i++) {
+      var x = (i * 137.5 % 1440).toFixed(1);
+      var y = ((i * 73.1 + (i % 7) * 29) % 480).toFixed(1);
+      var r = (i % 9 === 0) ? 1.8 : ((i % 3 === 0) ? 1.2 : 0.75);
+      var op = (0.35 + (i % 6) * 0.11).toFixed(2);
+      st += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff" opacity="' + op + '"/>';
+    }
+    stars.innerHTML = st;
+  }
+
+  /* 2. Sky 32-bar interactive waveform */
+  var wb = $("spWaveBox");
+  if (wb) {
+    var wh = "";
+    for (var wi = 0; wi < SP_WAVE_H.length; wi++) {
+      wh += '<span class="sp-wbar" style="height:' + SP_WAVE_H[wi] + '%"></span>';
+    }
+    wb.innerHTML = wh;
+    wb.onclick = function (e) {
+      if (DUR_MS <= 0) { toast("当前曲目不支持跳转进度"); return; }
+      var rc = wb.getBoundingClientRect();
+      var ratio = Math.max(0, Math.min(1, (e.clientX - rc.left) / rc.width));
+      var ms = Math.round(ratio * DUR_MS);
+      POS_MS = ms; POS_TS = Date.now();
+      postAct("seek", "ms=" + ms, true);
+      spSyncAll();
+    };
+  }
+
+  /* 3. Sky 270° Dial SVG + Pointer Drag */
+  var sd = $("spDialSvg");
+  if (sd) {
+    sd.innerHTML = '<defs><linearGradient id="spDg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3b82f6"/><stop offset=".55" stop-color="#3cc4b4"/><stop offset="1" stop-color="#bef264"/></linearGradient></defs>'
+      + '<path d="' + spArc(80, 80, -135, 135, 62) + '" fill="none" stroke="rgba(148,163,184,.24)" stroke-width="12" stroke-linecap="round"/>'
+      + '<path id="spDArc" fill="none" stroke="url(#spDg)" stroke-width="12" stroke-linecap="round"/>'
+      + '<circle id="spDKnob" r="7" fill="#fff" stroke="rgba(15,23,42,.25)" stroke-width="1.5"/>';
+  }
+  spBindDial($("spDialWrap"), false);
+
+  /* 4. Haven 270° 30-Tick Glow Dial SVG + Pointer Drag */
+  var hd = $("spHDSvg");
+  if (hd) {
+    var tks = "";
+    for (var ti = 0; ti <= 30; ti++) {
+      var ang = -135 + 270 * ti / 30;
+      var p1 = spPol(130, 130, ang, 78), p2 = spPol(130, 130, ang, (ti % 5) ? 72 : 67);
+      tks += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="rgba(255,255,255,.5)" stroke-width="' + ((ti % 5) ? 1.4 : 2) + '" stroke-linecap="round" data-i="' + ti + '"/>';
+    }
+    hd.innerHTML = '<defs><linearGradient id="spHdg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3cc4b4"/><stop offset=".55" stop-color="#8ef0d6"/><stop offset="1" stop-color="#e3fbb0"/></linearGradient>'
+      + '<filter id="spHglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5.5"/></filter></defs>'
+      + '<path d="' + spArc(130, 130, -135, 135, 102) + '" fill="none" stroke="rgba(22,26,24,.48)" stroke-width="20" stroke-linecap="round"/>'
+      + '<path id="spHDArcG" fill="none" stroke="url(#spHdg)" stroke-width="20" stroke-linecap="round" opacity=".52" filter="url(#spHglow)"/>'
+      + '<path id="spHDArc" fill="none" stroke="url(#spHdg)" stroke-width="20" stroke-linecap="round"/>'
+      + '<g id="spHDTicks">' + tks + '</g>'
+      + '<circle id="spHDKnob" r="9.5" fill="#fff" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/>';
+  }
+  spBindDial($("spHDRing"), true);
+
+  /* 5. Haven 15-LED Physical Ring SVG */
+  var hl = $("spHLedSvg");
+  if (hl) {
+    var lh = '<circle cx="50" cy="50" r="38" fill="none" stroke="rgba(0,0,0,.15)" stroke-width="10"/>';
+    for (var li = 0; li < 15; li++) {
+      var rad = (li * 24 - 90) * Math.PI / 180;
+      var lx = (50 + 38 * Math.cos(rad)).toFixed(1), ly = (50 + 38 * Math.sin(rad)).toFixed(1);
+      lh += '<circle id="spHLed_' + li + '" cx="' + lx + '" cy="' + ly + '" r="4.3" fill="#99f6e4" opacity="0.85"/>';
+    }
+    lh += '<circle cx="50" cy="50" r="22" fill="rgba(0,0,0,.14)"/><text x="50" y="54" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor">15 LED</text>';
+    hl.innerHTML = lh;
+  }
+
+  /* 6. Brightness drag bars */
+  spBindBright($("spBrBar"));
+  spBindBright($("spHBright"));
+
+  /* 7. Pointer parallax tracking */
+  window.addEventListener("pointermove", function (e) {
+    if (!(LRC_FS && LRC_CLK && (HV_FACE === "sky" || HV_FACE === "haven"))) return;
+    SP_MX = e.clientX / (window.innerWidth || 1) - 0.5;
+    SP_MY = e.clientY / (window.innerHeight || 1) - 0.5;
+    if (SP_H_TILT !== "off") {
+      SP_LAST_MV = performance.now();
+      SP_SETTLED = false;
+    }
+  });
+  document.addEventListener("mouseleave", function () { SP_MX = 0; SP_MY = 0; SP_LAST_MV = 0; });
+  window.addEventListener("resize", function () { if (HV_FACE === "haven") spHMoveInd(true); });
+
+  if ($("spSky")) $("spSky").classList.toggle("day", SP_DAY);
+  spHSetAtmo(SP_H_ATMO, true);
+  spHSyncTiltBtn();
+}
+
+function spBindDial(wrap, isHaven) {
+  if (!wrap) return;
+  var dragging = false;
+  var update = function (e) {
+    var r = wrap.getBoundingClientRect();
+    var x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+    var a = Math.atan2(y, x) * 180 / Math.PI + 90;
+    if (a > 180) a -= 360;
+    a = Math.max(-135, Math.min(135, a));
+    var f = (a + 135) / 270;
+    var md = isHaven ? SP_HDIAL_MODE : SP_DIAL_MODE;
+    if (md === "vol") {
+      VOL_STEP = Math.round(f * VOL_MAX);
+      if (VOL_STEP > 0) SP_VOL_PREV = VOL_STEP;
+      VOL_DRAG = true;
+      LOCKS.vol = Date.now() + 2200;
+      if ($("rgVol")) { $("rgVol").value = VOL_STEP; syncSlider($("rgVol")); }
+      if ($("volTxt")) $("volTxt").textContent = VOL_STEP + "/" + VOL_MAX;
+    } else if (md === "pomo") {
+      var mins = Math.round(5 + f * 55);
+      HV_POMO.total = mins * 60;
+      HV_POMO.rem = HV_POMO.total;
+      HV_POMO.running = false;
+    } else if (md === "spd" && SPEED_OK) {
+      CUR_SPEED = Math.round((0.75 + f * 1.25) * 20) / 20;
+      LOCKS.speed = Date.now() + 2500;
+      paintSpeedBtn();
+    }
+    spPaintDials();
+  };
+  wrap.addEventListener("pointerdown", function (e) {
+    if (e.target && e.target.closest && e.target.closest("#spHDPwr")) return;
+    dragging = true; SP_DIAL_DRAG = true;
+    try { wrap.setPointerCapture(e.pointerId); } catch (ex) {}
+    wrap.style.cursor = "grabbing";
+    update(e);
+  });
+  wrap.addEventListener("pointermove", function (e) { if (dragging) update(e); });
+  wrap.addEventListener("pointerup", function () {
+    if (!dragging) return;
+    dragging = false; SP_DIAL_DRAG = false; VOL_DRAG = false;
+    wrap.style.cursor = "";
+    var md = isHaven ? SP_HDIAL_MODE : SP_DIAL_MODE;
+    if (md === "vol") {
+      LOCKS.vol = Date.now() + 2200;
+      postAct("volstep", "v=" + VOL_STEP, true);
+      toast("R1 音量 " + Math.round(VOL_STEP * 100 / (VOL_MAX || 15)) + "% (" + VOL_STEP + "/" + VOL_MAX + ")");
+    } else if (md === "pomo") {
+      toast("专注时长已设 " + Math.round(HV_POMO.total / 60) + " 分钟");
+    } else if (md === "spd") {
+      if (!SPEED_OK) toast("老版 MediaPlayer 引擎不支持倍速");
+      else mPickSpeed(CUR_SPEED);
+    }
+  });
+}
+
+function spBindBright(bar) {
+  if (!bar) return;
+  var on = false;
+  var upd = function (e) {
+    var r = bar.getBoundingClientRect();
+    var p = Math.round(Math.max(5, Math.min(100, (e.clientX - r.left) / r.width * 100)));
+    SP_LOCAL_LUMA = p;
+    if ($("rgNightL")) { $("rgNightL").value = p; syncSlider($("rgNightL")); }
+    if ($("lbNightL")) $("lbNightL").textContent = p + "%";
+    spPaintHalo();
+  };
+  bar.addEventListener("pointerdown", function (e) {
+    on = true; SP_BR_DRAG = true;
+    bar.classList.add("drag");
+    try { bar.setPointerCapture(e.pointerId); } catch (ex) {}
+    upd(e);
+  });
+  bar.addEventListener("pointermove", function (e) { if (on) upd(e); });
+  bar.addEventListener("pointerup", function () {
+    if (!on) return;
+    on = false; SP_BR_DRAG = false;
+    bar.classList.remove("drag");
+    LOCKS.night = Date.now() + 2500;
+    postAct("night", "v=luma:" + SP_LOCAL_LUMA, true);
+    toast("夜灯亮度 " + SP_LOCAL_LUMA + "%");
+  });
+}
+
+function spOnOpen() {
+  spInitOnce();
+  var now = Date.now();
+  if (now - SP_DATA_LOADED > 15000) {
+    SP_DATA_LOADED = now;
+    setTimeout(function () {
+      if (typeof mDspLoad === "function") mDspLoad();
+      if (typeof mAbLoadProgs === "function") mAbLoadProgs();
+      if (typeof mAmbLoad === "function") mAmbLoad();
+      if (typeof mHaLoad === "function") mHaLoad(0);
+    }, 180);
+  }
+  spSyncAll();
+  if (HV_FACE === "haven") setTimeout(function () { spHMoveInd(true); }, 40);
+}
+
+function spSyncLoopState(on) {
+  if (SP_RAF) { cancelAnimationFrame(SP_RAF); SP_RAF = 0; }
+  if (!on) return;
+  spInitOnce();
+  function tick() {
+    if (!(LRC_FS && LRC_CLK && (HV_FACE === "sky" || HV_FACE === "haven"))) { SP_RAF = 0; return; }
+    var w = window.innerWidth || 0;
+    if (HV_FACE === "sky" && !SP_REDUCE && w > 960) {
+      SP_SX += (SP_MX - SP_SX) * 0.05;
+      SP_SY += (SP_MY - SP_SY) * 0.05;
+      var sw = $("spSkyWrap");
+      if (sw) sw.style.transform = "scale(1.035) translate3d(" + (SP_SX * 14).toFixed(1) + "px," + (SP_SY * 9).toFixed(1) + "px,0)";
+    } else if (HV_FACE === "haven" && SP_H_TILT !== "off" && w > 640) {
+      var now = performance.now();
+      var idle = (SP_H_TILT === "auto") && (SP_LAST_MV === 0 || (now - SP_LAST_MV > 1800));
+      var tx = idle ? 0 : SP_MX, ty = idle ? 0 : SP_MY;
+      var ez = idle ? 0.04 : 0.065;
+      SP_SX += (tx - SP_SX) * ez;
+      SP_SY += (ty - SP_SY) * ez;
+      var dep = $("spHDepth"), rm = $("spRoom");
+      if (idle && Math.abs(SP_SX) < 0.0015 && Math.abs(SP_SY) < 0.0015) {
+        if (!SP_SETTLED) {
+          SP_SX = 0; SP_SY = 0; SP_SETTLED = true;
+          if (dep) { dep.classList.remove("tilting"); dep.style.transform = ""; }
+          if (rm) rm.style.transform = "scale(1.04)";
+        }
+      } else if (!SP_SETTLED || SP_H_TILT === "always") {
+        if (dep) {
+          if (!dep.classList.contains("tilting")) dep.classList.add("tilting");
+          dep.style.transform = "rotateY(" + (SP_SX * 4.2).toFixed(2) + "deg) rotateX(" + (-SP_SY * 3.0).toFixed(2) + "deg) translate3d(" + (-SP_SX * 14).toFixed(1) + "px," + (-SP_SY * 10).toFixed(1) + "px,0)";
+        }
+        if (rm) rm.style.transform = "scale(1.05) translate3d(" + (SP_SX * 24).toFixed(1) + "px," + (SP_SY * 16).toFixed(1) + "px,0)";
+      }
+    }
+    SP_RAF = requestAnimationFrame(tick);
+  }
+  SP_RAF = requestAnimationFrame(tick);
+}
+
+/* ---- Sky Controls ---- */
+function spToggleDay(forceVal) {
+  SP_DAY = (typeof forceVal === "boolean") ? forceVal : !SP_DAY;
+  if ($("spSky")) $("spSky").classList.toggle("day", SP_DAY);
+  try { localStorage.setItem("r1_sp_day", SP_DAY ? "1" : "0"); } catch (e) {}
+  toast(SP_DAY ? "已切换晴空绿坡白昼" : "已切换星空夜景黑夜");
+}
+function spSetPage(p) {
+  SP_PAGE = p;
+  if ($("spPage0")) $("spPage0").style.display = p === 0 ? "grid" : "none";
+  if ($("spPage1")) $("spPage1").style.display = p === 1 ? "grid" : "none";
+  var sbs = document.querySelectorAll("#spSky .sp-seg-b");
+  for (var i = 0; i < sbs.length; i++) sbs[i].classList.toggle("on", Number(sbs[i].getAttribute("data-p")) === p);
+  var dts = document.querySelectorAll("#spSky .sp-dot");
+  for (var j = 0; j < dts.length; j++) dts[j].classList.toggle("on", Number(dts[j].getAttribute("data-p")) === p);
+  if (p === 1 && typeof mHaLoad === "function" && (!M_HA_DEVS || !M_HA_DEVS.length)) mHaLoad(0);
+  spSyncAll();
+}
+function spCycleIsland() {
+  SP_ISL_MODE = (SP_ISL_MODE + 1) % 3;
+  spSyncAll();
+}
+function spSetDialMode(m) {
+  SP_DIAL_MODE = m;
+  var bs = document.querySelectorAll("#spSky .sp-mtb");
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-dm") === m);
+  spPaintDials();
+}
+function spDialAction() {
+  if (SP_DIAL_MODE === "vol") {
+    if (VOL_STEP > 0) { SP_VOL_PREV = VOL_STEP; VOL_STEP = 0; }
+    else { VOL_STEP = SP_VOL_PREV || 5; }
+    LOCKS.vol = Date.now() + 2200;
+    postAct("volstep", "v=" + VOL_STEP, true);
+    toast(VOL_STEP === 0 ? "R1 已静音" : ("已恢复音量 " + VOL_STEP + "/" + VOL_MAX));
+  } else {
+    togglePomo();
+    toast(HV_POMO.running ? "专注计时已开始" : "专注计时已暂停");
+  }
+  spSyncAll();
+}
+function spStartPomo() {
+  HV_POMO.running = !HV_POMO.running;
+  if (HV_POMO.running) SP_ISL_MODE = 1;
+  spSyncAll();
+  toast(HV_POMO.running ? "番茄专注计时已开始" : "番茄专注已暂停");
+}
+function spCycleSpd() {
+  if (!SPEED_OK) { toast("老版 MediaPlayer 引擎不支持倍速"); return; }
+  var opts = [1.0, 1.25, 1.5, 2.0, 0.75];
+  var idx = 0;
+  for (var i = 0; i < opts.length; i++) if (Math.abs(CUR_SPEED - opts[i]) < 0.02) { idx = i; break; }
+  mPickSpeed(opts[(idx + 1) % opts.length]);
+  spSyncAll();
+}
+function spToggleHalo() {
+  var ntOn = isSw("swNight"), ambOn = isSw("swAmb");
+  if (ntOn) nightToggle();
+  else ambToggle();
+  setTimeout(spSyncAll, 60);
+}
+function spSetHaloMode(mode) {
+  if (mode === "night") {
+    if (!isSw("swNight")) nightToggle();
+    nightColor("F59E0B");
+    toast("已切至 R1 暖光夜灯");
+  } else {
+    if (isSw("swNight")) nightToggle();
+    if (!isSw("swAmb")) ambToggle();
+    setAmbMode("multi");
+    toast("已切至 R1 15灯随乐氛围");
+  }
+  setTimeout(spSyncAll, 60);
+}
+function spToggleDspMain() {
+  if (typeof M_DSP !== "undefined" && M_DSP && M_DSP.supported !== false) {
+    var on = (M_DSP.leveler > 0 || M_DSP.limiter || M_DSP.clarity || M_DSP.skipSilence);
+    mDspPreset(on ? "off" : "dolby");
+  } else if (typeof mEqToggle === "function") {
+    mEqToggle();
+  }
+}
+function spTapDspChip(key) {
+  if (typeof M_DSP === "undefined" || !M_DSP) { mDspLoad(); return; }
+  if (M_DSP.supported === false) { toast("需切回 ExoPlayer 引擎才支持动态音效"); return; }
+  if (key === "leveler") mDspSet({ leveler: M_DSP.leveler > 0 ? 0 : 2 }, M_DSP.leveler > 0 ? "响度拉平已关" : "已开启类杜比响度拉平");
+  else mDspToggle(key);
+}
+function spToggleSleep30() {
+  if (SLEEP_ST.active) setSleep(0);
+  else setSleep(30);
+  setTimeout(spSyncAll, 120);
+}
+function spQuickBook() {
+  if (typeof M_AB_PROGS !== "undefined" && M_AB_PROGS && M_AB_PROGS.length && typeof mAbPlayItem === "function") {
+    mAbPlayItem(M_AB_PROGS[0]);
+  } else {
+    closeFsLrc(); goTab("music"); mSub("ab");
+  }
+}
+function spQuickAmbient() {
+  if (typeof M_AMB_LIST !== "undefined" && M_AMB_LIST && M_AMB_LIST.length && typeof mAmbPlay === "function") {
+    mAmbPlay(0);
+  } else {
+    closeFsLrc(); goTab("music"); mSub("amb");
+  }
+}
+function spToggleHaFirst() {
+  if (typeof M_HA_DEVS !== "undefined" && M_HA_DEVS && M_HA_DEVS.length && typeof mHaCtrl === "function") {
+    mHaCtrl(0, "toggle", "", "");
+  } else {
+    toast("请先在「点歌 → 家居」配置 Home Assistant");
+  }
+}
+function spApplyRitual(btn, kind) {
+  var bs = document.querySelectorAll("#spSky .sp-dkb");
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("on", bs[i] === btn);
+  if (kind === "music") {
+    spToggleDay(false); spSetHaloMode("amb");
+    if (typeof M_DSP !== "undefined" && M_DSP && M_DSP.supported !== false) mDspPreset("dolby");
+  } else if (kind === "study") {
+    spToggleDay(true);
+    HV_POMO.running = true; SP_ISL_MODE = 1;
+    toast("白昼书房场景 · 番茄专注已启动");
+  } else if (kind === "sleep") {
+    spToggleDay(false); spSetHaloMode("night");
+    if (!SLEEP_ST.active) setSleep(30);
+    SP_ISL_MODE = 2;
+    toast("星空助眠 · 暖光夜灯 + 30分渐弱");
+  } else if (kind === "book") {
+    spToggleDay(false); spSetHaloMode("night");
+    if (typeof M_DSP !== "undefined" && M_DSP && M_DSP.supported !== false) mDspPreset("book");
+    if (SPEED_OK && Math.abs(CUR_SPEED - 1.25) > 0.02) mPickSpeed(1.25);
+    toast("听书剧场 · 跳过静音 + 1.25x 倍速");
+  }
+  spSyncAll();
+}
+
+/* ---- Haven Controls ---- */
+function spHMoveInd(instant) {
+  var b = document.querySelector("#spHTabs .sp-htab.on"), ind = $("spHTabInd"), nav = $("spHTabs");
+  if (!b || !ind || !nav) return;
+  var r = b.getBoundingClientRect(), p = nav.getBoundingClientRect();
+  if (instant) ind.style.transition = "none";
+  ind.style.left = (r.left - p.left + nav.scrollLeft) + "px";
+  ind.style.width = r.width + "px";
+  if (instant) { void ind.offsetWidth; ind.style.transition = ""; }
+}
+function spHSetAtmo(a, silent) {
+  SP_H_ATMO = a;
+  if ($("spRoom")) $("spRoom").setAttribute("data-atmo", a);
+  var bs = document.querySelectorAll("#spHaven .sp-hb[data-a]");
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-a") === a);
+  try { localStorage.setItem("r1_sp_atmo", a); } catch (e) {}
+  if (!silent) toast("背景已切换");
+}
+function spHSyncTiltBtn() {
+  var b = $("spHTiltBtn");
+  if (!b) return;
+  var m = { auto: "3D随动·停手清晰", always: "3D随动·常开", off: "2D极清·无倾斜" };
+  b.textContent = m[SP_H_TILT] || m.auto;
+  b.classList.toggle("on", SP_H_TILT !== "off");
+}
+function spHCycleTilt() {
+  var ord = ["auto", "always", "off"];
+  SP_H_TILT = ord[(ord.indexOf(SP_H_TILT) + 1) % ord.length];
+  try { localStorage.setItem("r1_sp_tilt", SP_H_TILT); } catch (e) {}
+  spHSyncTiltBtn();
+  if (SP_H_TILT === "off") {
+    SP_SX = 0; SP_SY = 0; SP_SETTLED = true;
+    if ($("spHDepth")) { $("spHDepth").classList.remove("tilting"); $("spHDepth").style.transform = ""; }
+    if ($("spRoom")) $("spRoom").style.transform = "scale(1.04)";
+  } else {
+    SP_LAST_MV = performance.now(); SP_SETTLED = false;
+  }
+  toast("随动模式：" + ($("spHTiltBtn") ? $("spHTiltBtn").textContent : ""));
+}
+function spHRailPick(btn, msg) {
+  var bs = document.querySelectorAll("#spHRail .sp-hrb");
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("on", bs[i] === btn);
+  if (msg) toast(msg);
+}
+function spHHeroToggle() {
+  var h = $("spHHero");
+  if (!h) return;
+  var big = h.classList.toggle("big");
+  if ($("spHHint")) $("spHHint").textContent = big ? "轻点任意处收起大字歌词" : "轻点展开大字歌词";
+}
+function spHSetDialMode(m) {
+  if (m === "spd" && !SPEED_OK) { toast("老版 MediaPlayer 引擎不支持倍速"); return; }
+  SP_HDIAL_MODE = m;
+  var bs = document.querySelectorAll("#spHaven .sp-hd-mb");
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("on", bs[i].getAttribute("data-m") === m);
+  spPaintDials();
+}
+function spHDCenterAct() {
+  if (SP_HDIAL_MODE === "pomo") {
+    togglePomo();
+    toast(HV_POMO.running ? "番茄专注已开始" : "番茄钟已暂停");
+  } else if (SP_HDIAL_MODE === "spd") {
+    spCycleSpd();
+  } else {
+    if (VOL_STEP > 0) { SP_VOL_PREV = VOL_STEP; VOL_STEP = 0; }
+    else { VOL_STEP = SP_VOL_PREV || 5; }
+    LOCKS.vol = Date.now() + 2200;
+    postAct("volstep", "v=" + VOL_STEP, true);
+    toast(VOL_STEP === 0 ? "R1 已静音" : ("已恢复音量 " + VOL_STEP + "/" + VOL_MAX));
+  }
+  spSyncAll();
+}
+function spHSwitchScene(k) {
+  if (k === SP_H_SCENE) return;
+  SP_H_SCENE = k;
+  var tabs = document.querySelectorAll("#spHTabs .sp-htab");
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle("on", tabs[i].getAttribute("data-s") === k);
+  spHMoveInd(false);
+  var w = $("spHWipe");
+  if (!SP_REDUCE && w && w.animate) {
+    var a1 = w.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 220, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
+    a1.onfinish = function () {
+      w.animate([{ clipPath: "inset(0 0 0 0)" }, { clipPath: "inset(100% 0 0 0)" }], { duration: 340, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
+    };
+    var cs = document.querySelectorAll("#spHWin .sp-hc:not(#spHHero)");
+    for (var ci = 0; ci < cs.length; ci++) {
+      if (cs[ci].animate) cs[ci].animate([{ transform: "none" }, { transform: "translateY(8px) scale(.985)" }, { transform: "none" }], { duration: 520, delay: ci * 38, easing: "cubic-bezier(.16,1,.3,1)" });
+    }
+  }
+  var map = {
+    sound:   { tit: "沉浸听歌", sub: "联动 15灯随乐 + 类杜比动态", atmo: "warm", dm: "vol" },
+    focus:   { tit: "专注 25 分钟", sub: "联动 番茄倒计时 + 柔和灯效", atmo: "warm", dm: "pomo" },
+    bedside: { tit: "助眠 30 分钟", sub: "联动 暖光夜灯 + 30分渐弱", atmo: "night", dm: "vol" },
+    book:    { tit: "听书 1.25x", sub: "联动 跳过静音 + 听书倍速", atmo: "cover", dm: SPEED_OK ? "spd" : "vol" }
+  };
+  var cfg = map[k] || map.sound;
+  if ($("spHScTit")) $("spHScTit").textContent = cfg.tit;
+  if ($("spHScSub")) $("spHScSub").textContent = cfg.sub;
+  spHSetAtmo(cfg.atmo, true);
+  spHSetDialMode(cfg.dm);
+  toast("已切至「" + cfg.tit + "」场景，轻点仪式键一键执行");
+}
+function spHRunRitual(e) {
+  var sc = $("spHScene");
+  if (sc && !SP_REDUCE) {
+    var r = sc.getBoundingClientRect(), rp = document.createElement("span");
+    rp.className = "sp-ripple";
+    var sz = Math.max(r.width, r.height) * 2.4;
+    rp.style.left = ((e && e.clientX ? (e.clientX - r.left) : (r.width - 28))) + "px";
+    rp.style.top = ((e && e.clientY ? (e.clientY - r.top) : (r.height / 2))) + "px";
+    rp.style.width = sz + "px"; rp.style.height = sz + "px";
+    sc.appendChild(rp);
+    if (rp.animate) {
+      rp.animate([{ transform: "translate(-50%,-50%) scale(0)", opacity: 1 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 0 }], { duration: 780, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = function () { if (rp.parentNode) rp.parentNode.removeChild(rp); };
+    } else if (rp.parentNode) rp.parentNode.removeChild(rp);
+    sc.classList.add("run");
+    setTimeout(function () { sc.classList.remove("run"); }, 2200);
+  }
+  if (SP_H_SCENE === "sound") {
+    spSetHaloMode("amb");
+    if (typeof M_DSP !== "undefined" && M_DSP && M_DSP.supported !== false) mDspPreset("dolby");
+    if (!IS_PLAY) togglePlay();
+  } else if (SP_H_SCENE === "focus") {
+    if (!HV_POMO.running) togglePomo();
+  } else if (SP_H_SCENE === "bedside") {
+    spSetHaloMode("night");
+    if (!SLEEP_ST.active) setSleep(30);
+  } else if (SP_H_SCENE === "book") {
+    if (typeof M_DSP !== "undefined" && M_DSP && M_DSP.supported !== false) mDspPreset("book");
+    if (SPEED_OK) mPickSpeed(1.25);
+    spQuickBook();
+  }
+  toast("已执行「" + ($("spHScTit") ? $("spHScTit").textContent : "") + "」联动");
+}
+function spHSeekClick(e) {
+  if (DUR_MS <= 0) return;
+  var el = $("spHProg"); if (!el) return;
+  var r = el.getBoundingClientRect();
+  var ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  var ms = Math.round(ratio * DUR_MS);
+  POS_MS = ms; POS_TS = Date.now();
+  postAct("seek", "ms=" + ms, true);
+  spSyncAll();
+}
+
+/* ---- Live Renderers for Dials, Halo & Full Sync ---- */
+function spPaintDials() {
+  var volPct = VOL_MAX > 0 ? Math.round(VOL_STEP * 100 / VOL_MAX) : 0;
+  /* Sky Dial */
+  var sf = (SP_DIAL_MODE === "vol") ? (volPct / 100) : Math.max(0, Math.min(1, (HV_POMO.rem / 60 - 5) / 55));
+  var sa2 = -135 + 270 * Math.max(0.005, Math.min(1, sf));
+  if ($("spDArc")) $("spDArc").setAttribute("d", spArc(80, 80, -135, sa2, 62));
+  var spk = spPol(80, 80, sa2, 62);
+  if ($("spDKnob")) { $("spDKnob").setAttribute("cx", spk[0].toFixed(1)); $("spDKnob").setAttribute("cy", spk[1].toFixed(1)); }
+  if (SP_DIAL_MODE === "vol") {
+    if ($("spDialVal")) $("spDialVal").textContent = VOL_STEP === 0 ? "静音" : (volPct + "%");
+    if ($("spDialLbl")) $("spDialLbl").textContent = "R1 音量";
+    if ($("spDialHint")) $("spDialHint").textContent = "R1 媒体流 " + VOL_STEP + "/" + VOL_MAX + " 档";
+    if ($("spDialAct")) $("spDialAct").textContent = VOL_STEP === 0 ? "恢复" : "静音";
+  } else {
+    if ($("spDialVal")) $("spDialVal").textContent = HV_POMO.running ? fmtClockSec(HV_POMO.rem) : (Math.round(HV_POMO.total / 60) + "m");
+    if ($("spDialLbl")) $("spDialLbl").textContent = HV_POMO.running ? "专注中" : "拖动设时长";
+    if ($("spDialHint")) $("spDialHint").textContent = "番茄专注 · 顶部灵动岛同步";
+    if ($("spDialAct")) $("spDialAct").textContent = HV_POMO.running ? "暂停" : "开始";
+  }
+
+  /* Haven Giant Dial */
+  var hf = 0.5;
+  if (SP_HDIAL_MODE === "vol") hf = volPct / 100;
+  else if (SP_HDIAL_MODE === "pomo") hf = Math.max(0, Math.min(1, (HV_POMO.rem / 60 - 5) / 55));
+  else hf = Math.max(0, Math.min(1, (CUR_SPEED - 0.75) / 1.25));
+  var ha2 = -135 + 270 * Math.max(0.004, Math.min(1, hf));
+  var hdPath = spArc(130, 130, -135, ha2, 102);
+  if ($("spHDArc")) $("spHDArc").setAttribute("d", hdPath);
+  if ($("spHDArcG")) $("spHDArcG").setAttribute("d", hdPath);
+  var hpk = spPol(130, 130, ha2, 102);
+  if ($("spHDKnob")) { $("spHDKnob").setAttribute("cx", hpk[0].toFixed(1)); $("spHDKnob").setAttribute("cy", hpk[1].toFixed(1)); }
+  var tks = document.querySelectorAll("#spHDTicks line");
+  for (var ti = 0; ti < tks.length; ti++) {
+    tks[ti].setAttribute("stroke", (Number(tks[ti].getAttribute("data-i")) / 30 <= hf) ? "rgba(255,255,255,.95)" : "rgba(255,255,255,.30)");
+  }
+  if ($("spHDPwr")) $("spHDPwr").classList.toggle("on", SP_HDIAL_MODE === "pomo" ? HV_POMO.running : (VOL_STEP > 0));
+  if (SP_HDIAL_MODE === "vol") {
+    if ($("spHDNum")) $("spHDNum").textContent = VOL_STEP === 0 ? "静音" : (volPct + "%");
+    if ($("spHDSub")) $("spHDSub").textContent = "R1 媒体流 " + VOL_STEP + "/" + VOL_MAX + " 档 · 中心键静音";
+    if ($("spHDChip")) $("spHDChip").textContent = VOL_STEP === 0 ? "已静音" : "R1 声学直通";
+  } else if (SP_HDIAL_MODE === "pomo") {
+    if ($("spHDNum")) $("spHDNum").textContent = HV_POMO.running ? fmtClockSec(HV_POMO.rem) : (Math.round(HV_POMO.total / 60) + " 分");
+    if ($("spHDSub")) $("spHDSub").textContent = HV_POMO.running ? "番茄专注中 · 点中心键暂停" : "拖动设时长 · 点中心键开始";
+    if ($("spHDChip")) $("spHDChip").textContent = HV_POMO.running ? "专注倒计时中" : "番茄钟待机";
+  } else {
+    if ($("spHDNum")) $("spHDNum").textContent = mFmtSpeed(CUR_SPEED);
+    if ($("spHDSub")) $("spHDSub").textContent = "ExoPlayer 无级倍速 · 拖动调节";
+    if ($("spHDChip")) $("spHDChip").textContent = SPEED_OK ? "ExoPlayer 倍速" : "旧引擎锁定";
+  }
+}
+
+function spPaintHalo() {
+  var nt = (S && S.night) || {};
+  var ntOn = isSw("swNight"), ambOn = isSw("swAmb");
+  var on = ntOn || ambOn;
+  var warm = ntOn;
+  if (!SP_BR_DRAG && nt.luma != null) SP_LOCAL_LUMA = +nt.luma || 30;
+  var br = SP_LOCAL_LUMA;
+
+  if ($("spHaloCard")) {
+    $("spHaloCard").classList.toggle("off", !on);
+    $("spHaloCard").classList.toggle("warm", warm);
+  }
+  if ($("spHaloTg")) $("spHaloTg").classList.toggle("on", on);
+  if ($("spHmAmb")) $("spHmAmb").classList.toggle("mode-on", ambOn && !ntOn);
+  if ($("spHmNight")) $("spHmNight").classList.toggle("mode-on", ntOn);
+  if ($("spHaloSub")) $("spHaloSub").textContent = ntOn ? ("暖光夜灯 · 亮度 " + br + "%") : (ambOn ? "15灯随乐律动中" : "底环灯已熄灭");
+  if ($("spBrFill")) $("spBrFill").style.width = (on ? br : 0) + "%";
+  if ($("spBrVal")) $("spBrVal").textContent = on ? (br + "%") : "关";
+  if ($("spSkyDim")) $("spSkyDim").style.opacity = on ? ((100 - br) / 100 * 0.28).toFixed(2) : "0.32";
+
+  if ($("spHHalo")) {
+    $("spHHalo").classList.toggle("off", !on);
+    $("spHHalo").classList.toggle("warm", warm);
+  }
+  if ($("spHHaloTg")) $("spHHaloTg").classList.toggle("on", on);
+  if ($("spHHaloSt")) $("spHHaloSt").textContent = on ? "已开" : "已关";
+  if ($("spHHaloSub")) $("spHHaloSub").textContent = ntOn ? ("暖光夜灯 · " + br + "%") : (ambOn ? "流光随乐运行中" : "底环灯已熄灭");
+  if ($("spHBright")) {
+    $("spHBright").classList.toggle("warm", warm);
+    $("spHBright").classList.toggle("dis", !on);
+  }
+  if ($("spHBFill")) $("spHBFill").style.width = Math.max(14, br) + "%";
+  if ($("spHBVal")) $("spHBVal").textContent = on ? (br + "%") : "关";
+  if ($("spRoomDim")) $("spRoomDim").style.opacity = on ? ((100 - br) / 100 * 0.30).toFixed(2) : "0.38";
+  if ($("spSunGlow")) $("spSunGlow").style.opacity = on ? (br / 100 * 0.92).toFixed(2) : "0";
+
+  var ntHex = "#" + String(nt.color || "F59E0B").replace("#", "");
+  var soloHex = "#" + String((S && S.amb7solo) || COV_HEX || "38BDF8").replace("#", "");
+  var mode = (S && S.amb7mode != null) ? S.amb7mode : 2;
+  for (var k = 0; k < 15; k++) {
+    var dot = $("spHLed_" + k);
+    if (!dot) continue;
+    if (!on) { dot.setAttribute("fill", "rgba(255,255,255,.18)"); dot.setAttribute("opacity", "0.45"); }
+    else if (ntOn) { dot.setAttribute("fill", ntHex); dot.setAttribute("opacity", "0.95"); }
+    else if (mode === 1) { var c = hsvToRgb((k * 24 + Date.now() / 60) % 360, 0.85, 0.96); dot.setAttribute("fill", rgbToHex(c.r, c.g, c.b)); dot.setAttribute("opacity", "0.95"); }
+    else { dot.setAttribute("fill", soloHex); dot.setAttribute("opacity", "0.92"); }
+  }
+}
+
+function spSyncAll() {
+  if (!SP_INIT) spInitOnce();
+  var d = new Date(), p2 = function (n) { return (n < 10 ? "0" : "") + n; };
+  var wds = ["周日","周一","周二","周三","周四","周五","周六"];
+  var hm = p2(d.getHours()) + ":" + p2(d.getMinutes()), ss = p2(d.getSeconds());
+  var dtStr = (d.getMonth() + 1) + "月" + d.getDate() + "日 " + wds[d.getDay()];
+  var m = (S && S.music) || {}, sr = (S && S.sunrise) || DEMO_SR || {};
+  var curPos = (IS_PLAY && DUR_MS > 0) ? Math.min(DUR_MS, POS_MS + (Date.now() - POS_TS) * CUR_SPEED) : POS_MS;
+  var ratio = DUR_MS > 0 ? Math.max(0, Math.min(1, curPos / DUR_MS)) : 0;
+  var title = m.curTitle || "R1 待机中";
+  var artist = [m.curArtist, m.curAlbum].filter(Boolean).join(" · ") || (IS_PLAY ? "正在播放" : "轻点下方播放");
+  var srcTag = ($("npTag") && $("npTag").style.display !== "none" && $("npTag").textContent) ? $("npTag").textContent : "R1 播放器";
+  var playSvg = IS_PLAY
+    ? '<rect x="5.5" y="4" width="3" height="12" rx="1" fill="currentColor"/><rect x="11.5" y="4" width="3" height="12" rx="1" fill="currentColor"/>'
+    : '<path d="M6.5 4v12l10-6z" fill="currentColor"/>';
+
+  /* Clock & Weather */
+  if ($("spHM")) $("spHM").textContent = hm;
+  if ($("spSecBdg")) $("spSecBdg").textContent = ss + "s";
+  if ($("spDateSub")) $("spDateSub").textContent = dtStr + " · " + (HV_WX.city || "上海") + " " + HV_WX.temp + "°";
+  if ($("spHHM")) $("spHHM").textContent = hm;
+  if ($("spHDT")) $("spHDT").textContent = dtStr;
+  if ($("spHSec")) $("spHSec").textContent = "R1 · " + (S.ip ? S.ip.split(".").pop() : "201") + " · " + hm + ":" + ss;
+  if ($("spHWx")) $("spHWx").textContent = (HV_WX.city || "上海") + " " + HV_WX.temp + "° · " + (HV_WX.cond || "多云");
+
+  /* Lyrics */
+  var li = LRC_LAST_IDX, lp = "", lc = m.curTitle ? "轻点查看全屏同步歌词" : "R1 待机中", ln = "";
+  if (LRC_LINES && LRC_LINES.length) {
+    if (li < 0) {
+      for (var lx = 0; lx < LRC_LINES.length; lx++) if (LRC_LINES[lx].t >= 0 && LRC_LINES[lx].t <= curPos) li = lx;
+      if (li < 0) li = 0;
+    }
+    lp = li > 0 ? LRC_LINES[li - 1].s : "";
+    lc = LRC_LINES[li] ? LRC_LINES[li].s : "♪";
+    ln = (li + 1 < LRC_LINES.length) ? LRC_LINES[li + 1].s : "";
+  }
+  if ($("spLrcC")) $("spLrcC").textContent = lc;
+  if ($("spLrcN")) $("spLrcN").textContent = ln || artist;
+  if ($("spHLP")) $("spHLP").textContent = lp || "—";
+  if ($("spHLC")) $("spHLC").textContent = lc;
+  if ($("spHLN")) $("spHLN").textContent = ln || "—";
+
+  /* Playback, Waveform & Haven Music */
+  if ($("spTrk")) $("spTrk").textContent = title;
+  if ($("spArt")) $("spArt").textContent = artist;
+  if ($("spPlaySvg")) $("spPlaySvg").innerHTML = playSvg;
+  if ($("spSpdBtn")) {
+    $("spSpdBtn").textContent = mFmtSpeed(CUR_SPEED);
+    $("spSpdBtn").style.opacity = SPEED_OK ? "" : "0.42";
+  }
+  var wbs = document.querySelectorAll("#spWaveBox .sp-wbar");
+  var cut = Math.floor(ratio * wbs.length);
+  for (var wi = 0; wi < wbs.length; wi++) wbs[wi].classList.toggle("on", DUR_MS > 0 && wi <= cut);
+
+  if ($("spHMusic")) $("spHMusic").classList.toggle("paused", !IS_PLAY);
+  if ($("spHTrk")) $("spHTrk").textContent = title;
+  if ($("spHArtTxt")) $("spHArtTxt").textContent = artist;
+  if ($("spHSrc")) $("spHSrc").textContent = srcTag;
+  if ($("spHTime")) $("spHTime").textContent = DUR_MS > 0 ? (fmtMs(curPos) + " / " + fmtMs(DUR_MS)) : "—";
+  if ($("spHProgF")) $("spHProgF").style.width = (ratio * 100).toFixed(1) + "%";
+  if ($("spHPpSvg")) $("spHPpSvg").innerHTML = playSvg;
+  if ($("spHSpdBtn")) { $("spHSpdBtn").textContent = mFmtSpeed(CUR_SPEED); $("spHSpdBtn").style.opacity = SPEED_OK ? "" : "0.42"; }
+  if ($("spHQBtn")) $("spHQBtn").textContent = (Q && Q.total > 0) ? ("队列 " + Q.total) : "队列";
+  setCoverImg($("spHArtImg"), m.curPic || "");
+
+  /* Dynamic Island */
+  var art = $("spIslArt");
+  if (art) {
+    art.classList.remove("mode-pomo", "mode-sleep");
+    if (SP_ISL_MODE === 0) {
+      art.innerHTML = SP_ISL_SVGS.music;
+      if ($("spIslTxt")) $("spIslTxt").textContent = srcTag + " · " + title;
+      if ($("spIslTm")) $("spIslTm").textContent = DUR_MS > 0 ? fmtMs(curPos) : (IS_PLAY ? "LIVE" : "待机");
+      if ($("spIslArc")) $("spIslArc").setAttribute("stroke-dashoffset", (69.1 * (1 - ratio)).toFixed(1));
+    } else if (SP_ISL_MODE === 1) {
+      art.classList.add("mode-pomo");
+      art.innerHTML = SP_ISL_SVGS.pomo;
+      if ($("spIslTxt")) $("spIslTxt").textContent = HV_POMO.running ? "番茄专注计时中" : "专注番茄待机";
+      if ($("spIslTm")) $("spIslTm").textContent = fmtClockSec(HV_POMO.rem);
+      if ($("spIslArc")) $("spIslArc").setAttribute("stroke-dashoffset", (69.1 * (1 - HV_POMO.rem / (HV_POMO.total || 1500))).toFixed(1));
+    } else {
+      art.classList.add("mode-sleep");
+      art.innerHTML = SP_ISL_SVGS.sleep;
+      if ($("spIslTxt")) $("spIslTxt").textContent = SLEEP_ST.active ? "睡前渐弱计时中" : "睡前助眠未开启";
+      if ($("spIslTm")) $("spIslTm").textContent = SLEEP_ST.active ? ("-" + fmtClockSec(SLEEP_ST.remSec)) : "30:00";
+      if ($("spIslArc")) $("spIslArc").setAttribute("stroke-dashoffset", SLEEP_ST.active && SLEEP_ST.totalSec ? (69.1 * (1 - SLEEP_ST.remSec / SLEEP_ST.totalSec)).toFixed(1) : "69.1");
+    }
+  }
+
+  /* Hardware Telemetry */
+  if ($("spCpuVal")) $("spCpuVal").textContent = HV_DEV.cpu + "%";
+  if ($("spTmpVal")) $("spTmpVal").textContent = HV_DEV.temp + "°C";
+  if ($("spMemSub")) $("spMemSub").textContent = "内存 " + HV_DEV.mem + "% · " + (S.ver || "V2.0.8");
+  if ($("spIpBdg")) $("spIpBdg").textContent = S.ip ? S.ip.split(".").pop() : "R1";
+  if ($("spEngSub")) $("spEngSub").textContent = (S.engine === "mp" ? "MediaPlayer" : "ExoPlayer") + " · 运行平稳";
+  if ($("spHDevStat")) $("spHDevStat").textContent = "CPU " + HV_DEV.cpu + "% · " + HV_DEV.temp + "°C";
+  if ($("spHBadge")) $("spHBadge").textContent = (IS_PLAY ? "LIVE" : "IDLE") + " · " + (S.engine === "mp" ? "MediaPlayer" : "ExoPlayer") + (typeof M_DSP !== "undefined" && M_DSP && M_DSP.leveler > 0 ? " · 类杜比动态" : "");
+
+  /* DSP & EQ Chips */
+  var dsp = (typeof M_DSP !== "undefined" && M_DSP) ? M_DSP : null;
+  var dspOn = !!(dsp && dsp.supported !== false && (dsp.leveler > 0 || dsp.limiter || dsp.clarity || dsp.skipSilence));
+  var eqOn = !!(typeof M_EQ !== "undefined" && M_EQ && M_EQ.enabled);
+  if ($("spDspTg")) $("spDspTg").classList.toggle("on", dspOn || eqOn);
+  if ($("spHDspTg")) $("spHDspTg").classList.toggle("on", dspOn || eqOn);
+  var dSub = dsp && dsp.supported === false ? "老引擎仅支持 NXP EQ" : (dspOn ? "类杜比动态 · 运行中" : (eqOn ? "NXP EQ 已开启" : "原声直通模式"));
+  if ($("spDspSub")) $("spDspSub").textContent = dSub;
+  if ($("spHDspSub")) $("spHDspSub").textContent = dSub;
+  var lvOn = !!(dsp && dsp.leveler > 0), limOn = !!(dsp && dsp.limiter), clrOn = !!(dsp && dsp.clarity), skOn = !!(dsp && dsp.skipSilence);
+  if ($("spDcLv")) $("spDcLv").classList.toggle("on", lvOn);
+  if ($("spDcLim")) $("spDcLim").classList.toggle("on", limOn);
+  if ($("spDcClr")) $("spDcClr").classList.toggle("on", clrOn);
+  if ($("spDcSkip")) $("spDcSkip").classList.toggle("on", skOn);
+  if ($("spHDcLv")) $("spHDcLv").classList.toggle("on", lvOn);
+  if ($("spHDcLim")) $("spHDcLim").classList.toggle("on", limOn);
+  if ($("spHDcClr")) $("spHDcClr").classList.toggle("on", clrOn);
+  if ($("spHDcSkip")) $("spHDcSkip").classList.toggle("on", skOn);
+
+  /* Audiobook & Sleep Quick Strip */
+  if ($("spSlpBdg")) $("spSlpBdg").textContent = SLEEP_ST.active ? ("助眠 " + fmtClockSec(SLEEP_ST.remSec)) : "30m 助眠";
+  if (typeof M_AB_PROGS !== "undefined" && M_AB_PROGS && M_AB_PROGS.length) {
+    var b0 = M_AB_PROGS[0];
+    if ($("spBkTit")) $("spBkTit").textContent = b0.book || b0.title || "我的有声书";
+    if ($("spBkSub")) $("spBkSub").textContent = "第 " + (b0.lastEp || b0.ep || 1) + " 集 · 续播";
+    if ($("spBkCnt")) $("spBkCnt").textContent = M_AB_PROGS.length + "本";
+  }
+  if (typeof M_AMB_LIST !== "undefined" && M_AMB_LIST && M_AMB_LIST.length) {
+    if ($("spAmbTit")) $("spAmbTit").textContent = M_AMB_LIST[0].name || "睡前白噪音";
+  }
+
+  /* Page 2: Notes, Weather, HA, Sunrise, Calendar */
+  if ($("spPomoBtn")) $("spPomoBtn").textContent = HV_POMO.running ? ("暂停 " + fmtClockSec(HV_POMO.rem)) : ("开始 " + fmtClockSec(HV_POMO.rem));
+  var nb = $("spNotesBox");
+  if (nb) {
+    var doneCnt = 0, nh = "";
+    for (var ni = 0; ni < HV_NOTES.length && ni < 3; ni++) {
+      if (HV_NOTES[ni].done) doneCnt++;
+      nh += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.3;cursor:pointer' + (HV_NOTES[ni].done ? ';opacity:.55;text-decoration:line-through' : '') + '">'
+        + '<input type="checkbox"' + (HV_NOTES[ni].done ? " checked" : "") + ' onchange="toggleHvNote(' + ni + ');spSyncAll()" style="width:15px;height:15px;accent-color:var(--v3-accent);flex:none"> '
+        + esc(HV_NOTES[ni].t) + '</label>';
+    }
+    nb.innerHTML = nh || '<div class="sp-sub">暂无待办，点下方添加</div>';
+    if ($("spNotesStat")) $("spNotesStat").textContent = doneCnt + "/" + HV_NOTES.length;
+  }
+  if ($("spWxCity")) $("spWxCity").textContent = (HV_WX.city || "上海") + "天气";
+  if ($("spWxCond")) $("spWxCond").textContent = HV_WX.cond || "多云";
+  if ($("spWxTmp")) $("spWxTmp").textContent = HV_WX.temp + "°";
+  if ($("spWxHL")) $("spWxHL").textContent = "最高 " + HV_WX.hi + "° · 最低 " + HV_WX.lo + "°";
+  var wxg = $("spWxGrid");
+  if (wxg && HV_WX.hourly && HV_WX.hourly.length) {
+    var wh2 = "";
+    for (var hi = 0; hi < 4 && hi < HV_WX.hourly.length; hi++) {
+      var hr = HV_WX.hourly[hi];
+      wh2 += '<div class="sp-wxi"><span class="wxl">' + spWxMiniSvg(hr.c) + '<span class="wxt">' + esc(hr.h) + '</span></span><span>' + hr.t + '°</span></div>';
+    }
+    wxg.innerHTML = wh2;
+  }
+  if (typeof M_HA_DEVS !== "undefined" && M_HA_DEVS && M_HA_DEVS.length) {
+    var h0 = M_HA_DEVS[0];
+    var hOn = (h0.state === "on" || h0.state === "open");
+    if ($("spHaName")) $("spHaName").textContent = h0.name || h0.id;
+    if ($("spHaTg")) $("spHaTg").classList.toggle("on", hOn);
+    if ($("spHaDetail")) $("spHaDetail").textContent = "共接入 " + M_HA_DEVS.length + " 个 HA 设备 · " + (hOn ? "已开启" : "已关闭");
+    if ($("spHaStat")) $("spHaStat").textContent = "HA 在线";
+  }
+  if ($("spSrTg")) $("spSrTg").classList.toggle("on", !!sr.on);
+  if ($("spSrSub")) $("spSrSub").textContent = "提前 " + (sr.mins || 10) + " 分钟 15灯渐亮";
+  var als = (S && S.alarms) || [], alT = "未设闹钟", alL = "点闹钟页新建";
+  for (var ai = 0; ai < als.length; ai++) {
+    if (als[ai] && als[ai].enabled) {
+      alT = p2(als[ai].hour || als[ai].h || 0) + ":" + p2(als[ai].min || als[ai].m || 0);
+      alL = als[ai].label || als[ai].text || "下次响铃";
+      break;
+    }
+  }
+  if ($("spAlTime")) $("spAlTime").textContent = alT;
+  if ($("spAlLbl")) $("spAlLbl").textContent = alL;
+  if ($("spCalYM")) $("spCalYM").textContent = d.getFullYear() + "年 " + (d.getMonth() + 1) + "月";
+  if ($("spCalWd")) $("spCalWd").textContent = wds[d.getDay()];
+  if ($("spCalDay")) $("spCalDay").textContent = String(d.getDate());
+  if ($("spWakeBtn")) $("spWakeBtn").classList.toggle("on", !!WAKE_ON);
+
+  if (!SP_DIAL_DRAG) spPaintDials();
+  if (!SP_BR_DRAG) spPaintHalo();
+}
+
+/* Boot spatial DeskView cleanly if ?clock=1 opened before engine definition */
+if (LRC_FS && LRC_CLK && (HV_FACE === "sky" || HV_FACE === "haven")) {
+  spOnOpen();
+  spSyncLoopState(true);
+}
 </script>
 </body>
 </html>
