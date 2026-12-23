@@ -8148,7 +8148,7 @@ setTimeout(function () { mEqLoad(true); mDspLoad(); }, 1200);
 /* =====================================================================
    R1 DESKVIEW 3.0 DUAL SPATIAL ENGINE (ES5 — Live R1 API Wired)
    ===================================================================== */
-var SP_INIT = false, SP_RAF = 0, SP_DAY = false, SP_PAGE = 0, SP_ISL_MODE = 0;
+var SP_READY = false, SP_INIT = false, SP_RAF = 0, SP_DAY = false, SP_PAGE = 0, SP_ISL_MODE = 0;
 var SP_DIAL_MODE = "vol", SP_HDIAL_MODE = "vol", SP_H_SCENE = "sound", SP_H_ATMO = "warm";
 var SP_REDUCE = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 var SP_H_TILT = SP_REDUCE ? "off" : "auto";
@@ -8178,8 +8178,7 @@ function spWxMiniSvg(code) {
 }
 
 function spInitOnce() {
-  if (SP_INIT) return;
-  SP_INIT = true;
+  if (!SP_READY || SP_INIT) return;
   try {
     SP_DAY = localStorage.getItem("r1_sp_day") === "1";
     var a = localStorage.getItem("r1_sp_atmo");
@@ -8283,6 +8282,7 @@ function spInitOnce() {
   if ($("spSky")) $("spSky").classList.toggle("day", SP_DAY);
   spHSetAtmo(SP_H_ATMO, true);
   spHSyncTiltBtn();
+  SP_INIT = true;
 }
 
 function spBindDial(wrap, isHaven) {
@@ -8370,6 +8370,7 @@ function spBindBright(bar) {
 }
 
 function spOnOpen() {
+  if (!SP_READY) return;
   spInitOnce();
   var now = Date.now();
   if (now - SP_DATA_LOADED > 15000) {
@@ -8387,7 +8388,7 @@ function spOnOpen() {
 
 function spSyncLoopState(on) {
   if (SP_RAF) { cancelAnimationFrame(SP_RAF); SP_RAF = 0; }
-  if (!on) return;
+  if (!on || !SP_READY) return;
   spInitOnce();
   function tick() {
     if (!(LRC_FS && LRC_CLK && (HV_FACE === "sky" || HV_FACE === "haven"))) { SP_RAF = 0; return; }
@@ -8809,6 +8810,7 @@ function spPaintHalo() {
 }
 
 function spSyncAll() {
+  if (!SP_READY) return;
   if (!SP_INIT) spInitOnce();
   var d = new Date(), p2 = function (n) { return (n < 10 ? "0" : "") + n; };
   var wds = ["周日","周一","周二","周三","周四","周五","周六"];
@@ -8993,7 +8995,8 @@ function spSyncAll() {
   if (!SP_BR_DRAG) spPaintHalo();
 }
 
-/* Boot spatial DeskView cleanly if ?clock=1 opened before engine definition */
+/* Mark Spatial Engine ready after all var constants are initialized, then boot if ?clock=1 opened early */
+SP_READY = true;
 if (LRC_FS && LRC_CLK && (HV_FACE === "sky" || HV_FACE === "haven")) {
   spOnOpen();
   spSyncLoopState(true);
