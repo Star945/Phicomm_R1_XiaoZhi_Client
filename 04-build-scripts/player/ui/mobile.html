@@ -2234,10 +2234,10 @@ body.party-mode .shell{padding-bottom:28px}
   --sp-ease:cubic-bezier(.65,0,.35,1);
   --sp-spring:cubic-bezier(.34,1.56,.64,1);
 }
-.sp-root *{box-sizing:border-box}
-.sp-root button{font:inherit;color:inherit;background:none;border:0;outline:none;cursor:pointer}
+:where(.sp-root *){box-sizing:border-box}
+:where(.sp-root button){font:inherit;color:inherit;background:none;border:0;outline:none;cursor:pointer}
 .sp-root button:focus-visible{outline:2px solid var(--sp-m2);outline-offset:2px}
-.sp-root svg{display:block;flex-shrink:0}
+:where(.sp-root svg){display:block;flex-shrink:0}
 
 .lrc-fs.clock-mode.sp-sky #spSky{display:block}
 .lrc-fs.clock-mode.sp-haven #spHaven{display:block}
@@ -2745,7 +2745,6 @@ body.party-mode .shell{padding-bottom:28px}
 #spHHalo.off{background:var(--hv-card);color:#fff;border:1px solid var(--hv-cb)}
 #spHHalo .sp-hlbl{color:currentColor;opacity:.76}
 .sp-hled-svg{width:62px;height:62px;flex:none}
-#spHHalo:not(.off) .sp-hled-svg{animation:spSpin 14s linear infinite}
 .sp-hpill{
   height:26px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:700;line-height:1;
   display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.40);color:inherit;transition:background .2s;
